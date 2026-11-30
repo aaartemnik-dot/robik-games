@@ -1,28 +1,21 @@
 // Робик — маскот сайта: анимации, реакции на нажатие и бот-помощник с готовыми вопросами.
 (() => {
   const BASE = (document.currentScript && document.currentScript.src.replace(/robik\.js.*$/, "")) || "";
-  const SRC = n => `${BASE}media/robik/${n}.webp`;
-  const POSES = ["idle", "happy", "shock", "sleep", "squint", "what", "love", "gamer", "run", "flat", "peek", "side"];
-  POSES.forEach(n => { const i = new Image(); i.src = SRC(n); });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SITE = window.SITE || {}, GAMES = window.GAMES || [];
 
-  // Пиксельная лапка (для маханий), в цветах Робика
-  const PAW = `<svg class="rb-paw" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true">
-    <path fill="#162a66" d="M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h1v3H1zM3 4h1v3H3z"/>
-    <path fill="#c8e0fa" d="M1 1h3v3H1zM2 4h1v3H2z"/><path fill="#85b4f5" d="M1 3h3v1H1z"/></svg>`;
 
   const css = `
-  .rb { position: relative; display: inline-block; width: var(--rb-w, 120px); aspect-ratio: 209 / 150; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .rb { position: relative; display: inline-block; width: var(--rb-w, 120px); aspect-ratio: 36 / 24; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
   .rb .rb-body { position: absolute; inset: 0; transform-origin: 50% 100%; animation: rbBreath 2.8s ease-in-out infinite; }
-  .rb img { position: absolute; left: 50%; bottom: 0; width: 100%; height: auto; transform: translateX(-50%); image-rendering: auto; pointer-events: none; }
-  .rb .rb-shadow { position: absolute; left: 14%; right: 18%; bottom: -6%; height: 9%; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(3px); animation: rbShadow 2.8s ease-in-out infinite; }
-  .rb .rb-paw { position: absolute; width: 14%; left: -3%; bottom: 10%; transform-origin: 50% 100%; opacity: 0; transform: rotate(-20deg) scale(.6); transition: opacity .2s, transform .3s; }
-  .rb.waving .rb-paw { opacity: 1; animation: rbWave .5s ease-in-out infinite alternate; }
+  .rb canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+  .rb .rb-shadow { position: absolute; left: 16%; right: 20%; bottom: 7%; height: 9%; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(3px); animation: rbShadow 2.8s ease-in-out infinite; }
   .rb .rb-fx { position: absolute; left: 50%; top: -6%; font-size: calc(var(--rb-w, 120px) * .2); pointer-events: none; }
   .rb .rb-fx i { position: absolute; font-style: normal; animation: rbFx 1.3s cubic-bezier(.2,.7,.1,1) forwards; }
   .rb.hop .rb-body { animation: rbHop .55s cubic-bezier(.3,.7,.2,1); }
   .rb.shake .rb-body { animation: rbShake .45s linear; }
+  .rb.walk .rb-body { animation: rbWalk 2.4s ease-in-out; }
+  @keyframes rbWalk { 0%,100% { transform: none; } 25% { transform: translateX(-22%); } 50% { transform: translateX(-22%) scaleX(-1); } 75% { transform: translateX(12%) scaleX(-1); } }
   .rb.dash .rb-body { animation: rbDash .8s cubic-bezier(.5,0,.2,1); }
   .rb.spin .rb-body { animation: rbSpin .7s cubic-bezier(.3,.7,.2,1); }
   .rb.sleepy .rb-body { animation: rbBreath 4.5s ease-in-out infinite; }
@@ -73,36 +66,46 @@
 
   // ---------- Сам Робик ----------
   function make(opts = {}) {
+    const PX = window.RobikPX;
     const el = document.createElement("div");
     el.className = "rb"; if (opts.w) el.style.setProperty("--rb-w", opts.w + "px");
-    el.innerHTML = `<div class="rb-shadow"></div><div class="rb-body"><img alt="Робик" src="${SRC(opts.pose || "idle")}" draggable="false">${PAW}</div><div class="rb-fx"></div>`;
-    const img = el.querySelector("img"), fx = el.querySelector(".rb-fx");
-    let base = opts.pose || "idle", tm = 0;
+    el.innerHTML = `<div class="rb-shadow"></div><div class="rb-body"><canvas width="${PX.W}" height="${PX.H}" role="img" aria-label="Робик"></canvas></div><div class="rb-fx"></div>`;
+    const cv = el.querySelector("canvas"), fx = el.querySelector(".rb-fx");
+    let base = opts.pose || "idle", cur = "", tm = 0, loop = 0;
+    const show = n => { if (n !== cur) { cur = n; PX.draw(cv, n); } };
+    // покадровые анимации: махание, шаги, бег
+    const LOOPS = { wave: [["wave0", 200], ["wave1", 200]], walk: [["walk0", 220], ["walk1", 220]], run: [["run0", 110], ["run1", 110]], wig: [["wig", 160], ["happy", 160]] };
+    const stopLoop = () => { clearInterval(loop); loop = 0; };
+    const playLoop = name => { stopLoop(); const f = LOOPS[name]; let i = 0; show(f[0][0]); if (reduce) return; loop = setInterval(() => { i = (i + 1) % f.length; show(f[i][0]); }, f[0][1]); };
+    const pose = n => { stopLoop(); if (LOOPS[n]) playLoop(n); else show(n); };
+    show(base);
     const api = {
       el,
-      pose(n) { img.src = SRC(n); },
-      base(n) { base = n; img.src = SRC(n); },
-      // реакция: поза + движение + эмодзи-эффект, потом возврат к базовой позе
-      react(pose, move, emo, ms = 1400) {
-        clearTimeout(tm); img.src = SRC(pose);
-        el.classList.remove("hop", "shake", "dash", "spin"); void el.offsetWidth;
+      pose,
+      base(n) { base = n; pose(n); },
+      react(p, move, emo, ms = 1400) {
+        clearTimeout(tm); pose(p);
+        el.classList.remove("hop", "shake", "dash", "spin", "walk"); void el.offsetWidth;
         if (move && !reduce) el.classList.add(move);
         if (emo) [...emo].forEach((e, i) => { const s = document.createElement("i"); s.textContent = e; s.style.setProperty("--x", ((i - (emo.length - 1) / 2) * 26) + "px"); s.style.animationDelay = i * .12 + "s"; fx.appendChild(s); setTimeout(() => s.remove(), 1600 + i * 120); });
-        tm = setTimeout(() => { img.src = SRC(base); el.classList.remove("hop", "shake", "dash", "spin"); }, ms);
+        tm = setTimeout(() => { pose(base); el.classList.remove("hop", "shake", "dash", "spin", "walk"); }, ms);
       },
-      wave(ms = 2600) { clearTimeout(tm); img.src = SRC("happy"); el.classList.add("waving"); tm = setTimeout(() => { el.classList.remove("waving"); img.src = SRC(base); }, ms); },
+      wave(ms = 2600) { clearTimeout(tm); playLoop("wave"); tm = setTimeout(() => pose(base), ms); },
+      get busy() { return !!loop || cur !== base; },
     };
-    // моргание: на мгновение «счастливые» глаза-дуги не подходят, поэтому закрываем глаза позой flat-лица нет — используем squint
-    if (!reduce) (function blink() { setTimeout(() => { if (img.src.endsWith(base + ".webp") && base === "idle") { img.src = SRC("squint"); setTimeout(() => { if (img.src.endsWith("squint.webp")) img.src = SRC(base); }, 140); } blink(); }, 2600 + Math.random() * 3000); })();
+    // моргание
+    if (!reduce) (function blink() { setTimeout(() => { if (cur === "idle" && !loop) { show("blink"); setTimeout(() => { if (cur === "blink") show("idle"); }, 130); if (Math.random() < .3) setTimeout(() => { if (cur === "idle") { show("blink"); setTimeout(() => { if (cur === "blink") show("idle"); }, 110); } }, 260); } blink(); }, 2200 + Math.random() * 2800); })();
+    // иногда сам по себе шевелит лапками или прохаживается
+    if (!reduce && opts.alive !== false) (function fidget() { setTimeout(() => { if (cur === base && base === "idle" && !loop && !el.matches(":hover")) { const r = Math.random(); if (r < .45) { pose("wig"); tm = setTimeout(() => pose(base), 900); } else { el.classList.add("walk"); pose("walk"); tm = setTimeout(() => { el.classList.remove("walk"); pose(base); }, 2400); } } fidget(); }, 6000 + Math.random() * 6000); })();
     return api;
   }
 
   const REACT = [
-    ["love", "hop", "💙"], ["shock", "shake", "!!"], ["happy", "spin", "✨"], ["gamer", "hop", "🎮"],
-    ["what", null, "?"], ["run", "dash", "💨"], ["squint", "shake", "😏"], ["happy", "hop", "⭐"],
+    ["love", "hop", null], ["shock", "shake", null], ["star", "spin", null], ["gamer", "hop", "🎮"],
+    ["what", null, null], ["run", "dash", "💨"], ["wave", null, "👋"], ["squint", "shake", "😏"], ["walk", "walk", null], ["wig", "hop", null],
   ];
   let ri = 0;
-  const randomReact = r => { const [p, m, e] = REACT[ri++ % REACT.length]; r.react(p, m, e); };
+  const randomReact = r => { const [p, m, e] = REACT[ri++ % REACT.length]; r.react(p, m, e, m === "walk" ? 2400 : 1400); };
 
   // ---------- Помощник ----------
   const link = (href, t) => `<a href="${href}" target="_blank" rel="noopener">${t}</a>`;
