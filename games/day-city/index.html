@@ -109,7 +109,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 <div id="vig"></div><div id="sl"></div>
 <script src="../../online/firebase-config.js"></script>
 <script src="../../online/net.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"../../vendor/three-0.187.0/build/three.module.min.js","three/addons/":"../../vendor/three-0.187.0/examples/jsm/"}}</script>
 <script type="module">
 // ЗАГРУЗЧИК: качает three.js r187 и эффекты (свечение), потом запускает код игры из блока <script id="game"> ниже. Нужен интернет.
 try{const THREE=await import('three'),[a,b,c,d,f]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import('three/addons/postprocessing/'+n+'.js')));
@@ -1093,7 +1093,7 @@ const GLBS={
 let GLBL=null;const GLBC={},GLBU={},GFLIP=(()=>{try{return JSON.parse(localStorage.getItem('dc_flip'))||{}}catch(e){return{}}})();   // GLBU[имя машины|'police'] = ключ своей модели; GFLIP — модель развернуть на 180°
 function glbKey(d){const n=d&&d[0];return GLBU[n]||(d&&d[17]&&d[17].glb)}
 async function glbLoad(k){const c=GLBC[k]||(GLBC[k]={wait:[]});if(c.p)return c.p;const G=GLBS[k];
- c.p=(async()=>{if(!GLBL){const[{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);GLBL=new GLTFLoader();const dl=new DRACOLoader();dl.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/');GLBL.setDRACOLoader(dl)}
+ c.p=(async()=>{if(!GLBL){const[{GLTFLoader},{DRACOLoader}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/DRACOLoader.js')]);GLBL=new GLTFLoader();const dl=new DRACOLoader();dl.setDecoderPath('../../vendor/three-0.187.0/examples/jsm/libs/draco/gltf/');GLBL.setDRACOLoader(dl)}
   const g=G.buf?await GLBL.parseAsync(G.buf,''):await GLBL.loadAsync(G.url);c.scene=g.scene;c.wait.forEach(([V,col])=>glbApply(V,k,col));c.wait=[]})().catch(e=>{console.warn('GLB не загрузилась:',k,e);errBox('3D-модель '+(G.name||k)+' не загрузилась: '+(e&&e.message||e))});return c.p}
 function glbUse(V,k,col){if(!k||!GLBS[k])return;const c=GLBC[k];if(c&&c.scene)glbApply(V,k,col);else{glbLoad(k);GLBC[k].wait.push([V,col])}}
 // разбор модели один раз на ключ: ориентация, колёса (группы мешей по четвертям), краска

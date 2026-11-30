@@ -194,7 +194,7 @@ canvas{display:block;touch-action:none}html,body{overscroll-behavior:none}body{u
 <small style="color:#9aa8b6;display:block;margin-top:6px">Новый город — выбери тип карты (текущий город сохранится как «Предыдущий город»):</small><div class="mr" id="maps" style="display:flex"></div>
 <textarea id="mcode" placeholder="Здесь появится код сохранения. Чтобы загрузить, вставь код и нажми «Загрузить из кода»."></textarea>
 <div class="mr"><button id="mx">Закрыть</button></div><small style="color:#9aa8b6">Игра сама сохраняется каждые 15 секунд.</small></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../vendor/three-r128/three.min.js"></script>
 <script src="../../online/firebase-config.js"></script>
 <script src="../../online/net.js"></script>
 <script>
@@ -1531,7 +1531,7 @@ function tlMakeLink(blob,name){
 async function tlEncodeMP4(bitmaps,fr,dur){
  // Настоящий MP4 через WebCodecs (работает в Яндекс / Chrome)
  if(typeof VideoEncoder==='undefined'||typeof VideoFrame==='undefined')throw new Error('WebCodecs нет');
- const mod=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/+esm');
+ const mod=await import('../../vendor/mp4-muxer-5.2.1/mp4-muxer.js');
  const Muxer=mod.Muxer||(mod.default&&mod.default.Muxer),ArrayBufferTarget=mod.ArrayBufferTarget||(mod.default&&mod.default.ArrayBufferTarget);
  if(!Muxer||!ArrayBufferTarget)throw new Error('mp4-muxer не загрузился (нужен интернет)');
  let W=bitmaps[0].width|0,H=bitmaps[0].height|0;
@@ -1792,7 +1792,7 @@ const cfgText=c=>'Карта: '+(MAPN[c.type]||c.type)+' · Цель: '+(c.mode=
 function lobbyUI(){const c=!!(NET.conn&&NET.conn.open);$('olob').style.display=c?'block':'none';$('ohost').style.display=(c&&NET.host)?'block':'none';$('oguest').style.display=(c&&!NET.host)?'block':'none';$('oguest').textContent='Ждём, пока хост запустит игру. '+cfgText(NET.cfg);
  $('ocode').textContent=NET.code?NET.code.slice(0,3)+'-'+NET.code.slice(3):'…'}
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
-const PEER_SRC=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+const PEER_SRC=['../../vendor/peerjs-1.5.4/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
 function loadPeer(cb,fail,k){k=k||0;if(window.Peer)return cb();if(k>=PEER_SRC.length)return fail();const sc=document.createElement('script');let done=0;
  const nx=()=>{if(done)return;done=1;clearTimeout(tm);sc.remove();loadPeer(cb,fail,k+1)},tm=setTimeout(nx,7000);
  sc.onload=()=>{if(done)return;done=1;clearTimeout(tm);if(window.Peer)cb();else{done=0;nx()}};sc.onerror=nx;sc.src=PEER_SRC[k];document.head.appendChild(sc)}
