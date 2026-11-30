@@ -95,9 +95,22 @@
     `,
     "war-of-island": `
       html.ui-phone #hint{display:none!important}
-      html.ui-phone button{min-height:44px}
-      html.ui-phone #battleBar button{min-height:46px;font-size:15px}
       html.ui-phone canvas{touch-action:manipulation}
+      /* Кнопки боя — под полем, а не поверх него */
+      #battleBar{position:static!important;inset:auto!important;display:flex;flex-wrap:wrap;justify-content:center;gap:6px!important;margin:8px 0 2px;max-width:none!important}
+      #battleBar.hidden{display:none!important}
+      #battleBar button{flex:0 1 auto!important;min-height:38px!important;height:auto!important;padding:7px 14px!important;font-size:13px!important;line-height:1.2}
+      @media (max-width:700px){
+        #battleBar{gap:5px!important;margin-top:6px}
+        #battleBar button{flex:1 1 28%!important;min-height:40px!important;font-size:12px!important;padding:6px 8px!important}
+      }
+      /* Телефон горизонтально: поле по высоте экрана, чтобы кнопки помещались под ним */
+      @media (max-height:520px) and (orientation:landscape){
+        #stage{text-align:center}
+        #cv{width:auto!important;max-width:100%!important;height:calc(100vh - 60px)!important;max-height:none!important;margin:0 auto}
+        #battleBar{margin-top:5px}
+        #battleBar button{min-height:36px!important;padding:5px 12px!important}
+      }
     `,
     "tribe-kingdom": `
       html.ui-phone #c{touch-action:none}
