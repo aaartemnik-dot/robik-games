@@ -101,14 +101,40 @@
     `,
     "tribe-kingdom": `
       html.ui-phone #c{touch-action:none}
-      html.ui-phone button{min-height:40px}
-      #ttm{display:none}
-      html.ui-phone #ttm{display:flex}
-      #ttm{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(var(--pnH,0px) + 12px);gap:6px;padding:6px;border-radius:16px;background:rgba(30,12,12,.8);border:1px solid #ffffff2a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:800 14px system-ui,sans-serif}
-      #ttm button{all:unset;box-sizing:border-box;border-radius:11px;padding:10px 14px;background:#ffffff12;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-      #ttm button::before,#ttm button::after,#rgb button::before,#rgb button::after,#rgp button::before,#rgp button::after{content:none!important;display:none!important}
-      #ttm button.on{background:#c9a227;color:#2a1a00}
-      html.ui-phone.tk-fold #pn{display:none!important}
+      #tkHandle::before,#tkHandle::after,#tkTabs button::before,#tkTabs button::after,#rgb button::before,#rgb button::after,#rgp button::before,#rgp button::after{content:none!important;display:none!important}
+      /* ПК: ручка «Свернуть панель» — чтобы во время боя видеть всё поле */
+      #tkHandle{all:unset;box-sizing:border-box;position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:280px;padding:4px 18px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,rgba(48,20,22,.98),rgba(30,12,14,.98));border:2px solid #8a6a3a;border-bottom:0;color:#f0c674;font:800 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 -4px 12px rgba(0,0,0,.4)}
+      #tkHandle:hover{color:#ffe29a}
+      html.tk-fold #pn{display:none!important}
+      html.tk-fold #tkHandle{bottom:max(10px,env(safe-area-inset-bottom));border-radius:12px;border-bottom:2px solid #8a6a3a;padding:9px 20px}
+      html.tk-fold #minimap{bottom:60px!important}
+      html.ui-phone #tkHandle{display:none}
+      /* Телефон: вместо большой панели — строка вкладок, раздел выезжает снизу */
+      #tkTabs{display:none}
+      html.ui-phone #tkTabs{display:flex}
+      #tkTabs{position:fixed;left:0;right:0;bottom:0;z-index:8;gap:4px;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(34,14,16,.97),rgba(8,4,6,.99));border-top:2px solid #8a6a3a;box-shadow:0 -6px 20px rgba(0,0,0,.5)}
+      #tkTabs button{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;color:#e8d8c0;font:700 10.5px system-ui,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      #tkTabs button b{font-size:18px;line-height:1.1;font-weight:400}
+      #tkTabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #tkTabs button.on{background:rgba(201,162,39,.22);color:#ffd970}
+      #tkTabs button.ord{background:#c9a227;color:#2a1a00}
+      html.ui-phone #pn{display:none;bottom:var(--tkTabH,56px)!important;height:min(46vh,300px)!important;padding:10px 12px!important;border-radius:16px 16px 0 0;border:2px solid #8a6a3a;border-bottom:0}
+      html.ui-phone.tk-sheet #pn{display:block}
+      html.ui-phone #pn .shop-scroll{overflow:hidden}
+      html.ui-phone #pn .shop-col{display:none!important;width:100%!important;min-width:0!important;flex:1 1 100%!important;border:0!important;padding:0!important}
+      html.ui-phone #pn .shop-col.tk-on{display:flex!important}
+      html.ui-phone #top{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;padding:4px 6px}
+      html.ui-phone #top::-webkit-scrollbar{display:none}
+      html.ui-phone #top > *{flex:0 0 auto;white-space:nowrap}
+      html.ui-phone #top span{font-size:11px;padding:3px 7px}
+      html.ui-phone #hudRight{display:none;top:calc(44px + env(safe-area-inset-top,0px))}
+      html.ui-phone.tk-more #hudRight{display:flex}
+      html.ui-phone #minimap{width:88px!important;height:88px!important;right:auto!important;left:8px!important;bottom:auto!important;top:calc(44px + env(safe-area-inset-top,0px))!important}
+      @media (max-height:500px){
+        html.ui-phone #pn{height:min(50vh,190px)!important;padding:6px 10px!important}
+        #tkTabs button{flex-direction:row;justify-content:center;gap:5px;padding:7px 2px}
+        #tkTabs button b{font-size:15px}
+      }
     `,
     "bob": ``,
   };
@@ -201,23 +227,45 @@
 
   /* ---------- Телефонный режим: Племя и Королевство ---------- */
   function setupTribe() {
-    const bar = document.createElement("div");
-    bar.id = "ttm";
-    bar.innerHTML = `<button type="button" data-t="sel" class="on">👆 Выбор</button><button type="button" data-t="ord">🎯 Приказ / карта</button><button type="button" id="ttmFold">▾ Панель</button>`;
-    document.body.appendChild(bar);
-    let order = false;
-    bar.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      if (b.id === "ttmFold") { const f = html.classList.toggle("tk-fold"); b.textContent = f ? "▴ Панель" : "▾ Панель"; syncH(); return; }
-      order = b.dataset.t === "ord";
-      bar.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b));
-    });
-    const syncH = () => {
-      const pn = document.getElementById("pn");
-      const r = pn && getComputedStyle(pn).display !== "none" ? pn.getBoundingClientRect() : null;
-      html.style.setProperty("--pnH", (r && r.height ? Math.max(0, innerHeight - r.top) : 0) + "px");
+    // ПК: ручка «Свернуть / показать панель»
+    const handle = document.createElement("button");
+    handle.id = "tkHandle"; handle.type = "button";
+    const syncHandle = () => { handle.textContent = html.classList.contains("tk-fold") ? "▴ Показать панель" : "▾ Свернуть панель"; };
+    handle.addEventListener("click", () => { html.classList.toggle("tk-fold"); syncHandle(); });
+    syncHandle(); document.body.appendChild(handle);
+
+    // Телефон: строка вкладок внизу, раздел панели выезжает по нажатию
+    const cols = [...document.querySelectorAll("#pn .shop-col")];
+    const names = [["👥", "Работы"], ["⭐", "Эпоха"], ["🏗", "Стройка"], ["⚔", "Войско"]];
+    const tabs = document.createElement("div");
+    tabs.id = "tkTabs";
+    tabs.innerHTML = `<button type="button" data-k="ord"><b>👆</b><span>Выбор</span></button>` +
+      names.map((n, i) => `<button type="button" data-k="${i}"><b>${n[0]}</b><span>${n[1]}</span></button>`).join("") +
+      `<button type="button" data-k="more"><b>⋯</b><span>Меню</span></button>`;
+    document.body.appendChild(tabs);
+    let order = false, active = -1;
+    const setTab = i => {
+      active = active === i ? -1 : i;
+      cols.forEach((c, j) => c.classList.toggle("tk-on", j === active));
+      html.classList.toggle("tk-sheet", active >= 0);
+      tabs.querySelectorAll("[data-k]").forEach(b => { if (/^\d$/.test(b.dataset.k)) b.classList.toggle("on", +b.dataset.k === active); });
     };
-    setInterval(syncH, 800); syncH();
+    tabs.addEventListener("click", e => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      const k = b.dataset.k;
+      if (k === "ord") {
+        order = !order; b.classList.toggle("ord", order);
+        b.innerHTML = order ? "<b>🎯</b><span>Приказ</span>" : "<b>👆</b><span>Выбор</span>";
+        return;
+      }
+      if (k === "more") { b.classList.toggle("on", html.classList.toggle("tk-more")); return; }
+      setTab(+k);
+    });
+    // Выбрали здание в «Стройке» — прячем раздел, чтобы было куда поставить
+    const bl = document.getElementById("bl");
+    if (bl) bl.addEventListener("click", () => { if (html.classList.contains("ui-phone") && active === 2) setTimeout(() => setTab(2), 120); });
+    const syncTabH = () => { if (tabs.offsetHeight) html.style.setProperty("--tkTabH", tabs.offsetHeight + "px"); };
+    setInterval(syncTabH, 1000); syncTabH();
     // В режиме «Приказ» касание = правая кнопка мыши (двигать карту / отдать приказ)
     const cv = () => document.getElementById("c");
     const touches = new Map(); let pinch = 0;
