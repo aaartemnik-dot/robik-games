@@ -19,6 +19,7 @@ window.SITE = {
   // Каналы с новостями игр (кнопки на сайте)
   max: "https://max.ru/join/UaPUQ2AF6-SZJd1f6csbJUfQSeixj6hW9tbetxnV3Gw",
   telegram: "https://t.me/fjfjf64",
+  tiktok: "https://www.tiktok.com/@extrim_ai",
 };
 
 window.GAMES = [
