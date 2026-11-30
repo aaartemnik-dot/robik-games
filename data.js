@@ -26,6 +26,7 @@ window.GAMES = [
     tags: ["Гонки", "3D"],
     emoji: "🏎️", deco: ["🏙️", "🚦", "💨"],
     colors: ["#ff8a3d", "#ff2e63"],
+    cover: "media/day-city/cover-3.jpg", // обложка на сайте
     media: ["media/day-city/1.jpg", "media/day-city/2.jpg", "media/day-city/3.jpg", "media/day-city/4.jpg", "media/day-city/5.jpg"], // 1-й кадр — обложка, остальные — трейлер
     version: "бета",
     device: "all",          // "pc" — компьютер, "all" — телефон и компьютер
@@ -37,6 +38,7 @@ window.GAMES = [
     tags: ["Стратегия"],
     emoji: "⚔️", deco: ["🏝️", "🚀", "🛡️"],
     colors: ["#2f80ed", "#00c9a7"],
+    cover: "media/war-of-island/cover-2.jpg", // обложка на сайте
     media: ["media/war-of-island/1.jpg", "media/war-of-island/2.jpg", "media/war-of-island/3.jpg", "media/war-of-island/4.jpg"], // 1-й кадр — обложка, остальные — трейлер
     version: "v32",
     device: "all",
@@ -48,6 +50,7 @@ window.GAMES = [
     tags: ["Строительство", "3D", "2 игрока"],
     emoji: "🏗️", deco: ["🏘️", "🚍", "🌳"],
     colors: ["#56ab2f", "#11998e"],
+    cover: "media/my-city/cover-1.jpg", // обложка на сайте
     media: ["media/my-city/1.jpg", "media/my-city/2.jpg", "media/my-city/3.jpg", "media/my-city/4.jpg"], // 1-й кадр — обложка, остальные — трейлер
     version: "v12",
     device: "all",
@@ -59,6 +62,7 @@ window.GAMES = [
     tags: ["Стратегия", "Строительство"],
     emoji: "🛖", deco: ["👑", "🌪️", "🪓"],
     colors: ["#e0a04a", "#9b4a1c"],
+    cover: "media/tribe-kingdom/cover-1.jpg", // обложка на сайте
     media: ["media/tribe-kingdom/1.jpg", "media/tribe-kingdom/2.jpg", "media/tribe-kingdom/3.jpg", "media/tribe-kingdom/4.jpg"], // 1-й кадр — обложка, остальные — трейлер
     version: "v2",
     device: "all",
@@ -70,6 +74,7 @@ window.GAMES = [
     tags: ["Симулятор", "Обучение"],
     emoji: "🩺", deco: ["🧪", "❤️", "💊"],
     colors: ["#8e54e9", "#e9458f"],
+    cover: "media/bob/cover-1.jpg", // обложка на сайте
     media: ["media/bob/1.jpg", "media/bob/2.jpg", "media/bob/3.jpg"], // 1-й кадр — обложка, остальные — трейлер
     version: "",
     device: "all",

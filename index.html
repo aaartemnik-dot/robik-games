@@ -398,6 +398,11 @@
   .playing .arm { opacity: 0; }
   .feature-card .poster { z-index: 0; }
   .feature-card.has-media .rings, .feature-card.has-media .orb, .feature-card.has-media .big { display: none; }
+  .cover.has-media .chips { top: auto; bottom: 12px; left: 60px; }
+  .feature-card.has-media, html .feature-card.has-media { aspect-ratio: 16 / 9 !important; }
+  .feature-card.has-media .poster { object-position: center top; }
+  .feature-card.has-media .info { padding-top: 40px; }
+  .feature-card.has-media .info p { display: none; }
   .feature-card .trailer { z-index: 1; }
   .feature-card .info { z-index: 2; }
   .feature-card .play-round { z-index: 3; }
@@ -680,7 +685,7 @@
   function makeTrailer(el, g) {
     const box = el.querySelector(".trailer");
     if (!box || !g || !g.media || !g.media.length) return null;
-    const frames = g.media.length > 1 ? [...g.media.slice(1), g.media[0]] : g.media.slice();
+    const frames = g.cover ? g.media.slice() : g.media.length > 1 ? [...g.media.slice(1), g.media[0]] : g.media.slice();
     let built = false, idx = -1, frameT = 0, armT = 0;
     const build = () => {
       if (built) return; built = true;
@@ -745,7 +750,7 @@
     $("feature").innerHTML = `
       <a class="feature-card ${feat.media && feat.media.length ? "has-media" : ""}" id="featCard" target="_blank" rel="noopener" href="${url(feat)}" data-id="${esc(feat.id)}">
         <div class="bg" style="background:${grad(feat)}"></div>
-        ${feat.media && feat.media.length ? `<img class="poster" src="${esc(feat.media[0])}" alt="${esc(feat.title)} — кадр из игры"><div class="trailer" aria-hidden="true"></div>` : ""}
+        ${feat.media && feat.media.length ? `<img class="poster" src="${esc(feat.cover || feat.media[0])}" alt="${esc(feat.title)} — обложка"><div class="trailer" aria-hidden="true"></div>` : ""}
         <div class="rings"><span style="width:62%;aspect-ratio:1"></span><span style="width:92%;aspect-ratio:1"></span><span style="width:124%;aspect-ratio:1"></span></div>
         ${orbs}
         <span class="big">${feat.emoji}</span>
@@ -783,7 +788,7 @@
     const dev = g.device === "all" ? "📱 Телефон и ПК" : "💻 Лучше на компьютере";
     const media = g.media && g.media.length;
     const art = media
-      ? `<img class="poster" src="${esc(g.media[0])}" alt="${esc(g.title)} — кадр из игры" loading="lazy">
+      ? `<img class="poster" src="${esc(g.cover || g.media[0])}" alt="${esc(g.title)} — обложка" loading="lazy">
          <div class="trailer" aria-hidden="true"></div>
          <div class="shine"></div>
          <span class="mini-emoji" style="background:${grad(g)}">${g.emoji}</span>
