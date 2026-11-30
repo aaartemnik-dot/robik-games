@@ -294,5 +294,8 @@
 
   async function onConnected(cb) { const D = await db(); return D.onConnected(cb); }
 
-  window.RobikNet = { mode, configured, normalize, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected };
+  // ready — онлайн включён для игроков: настроен Firebase, или явно включён тестовый режим (?net=local).
+  // Пока не настроен — игры и сайт показывают онлайн как «скоро».
+  const ready = mode === "firebase" || /[?&]net=local\b/.test(location.search);
+  window.RobikNet = { mode, configured, ready, normalize, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected };
 })();

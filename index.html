@@ -604,7 +604,7 @@
   <footer>
     <div class="wrap">
       <span>© <span id="year"></span> Робик · Сделано с 🛠️ и любовью к играм</span>
-      <span>Прогресс в играх сохраняется в твоём браузере · <a href="online/check.html" style="color:inherit">Проверка связи</a> · <a href="admin.html" style="color:inherit">Вход для админа</a></span>
+      <span>Прогресс в играх сохраняется в твоём браузере<span id="onlineLinks" hidden> · <a href="online/check.html" style="color:inherit">Проверка связи</a> · <a href="admin.html" style="color:inherit">Вход для админа</a></span></span>
     </div>
   </footer>
 
@@ -945,7 +945,9 @@
 
   // Новости из онлайн-базы (их публикует админ на странице admin.html)
   let dbFirst = true;
-  const startDbNews = () => window.RobikNet ? RobikNet.news.watch(list => {
+  const onlineOn = !!(window.RobikNet && RobikNet.ready);
+  $("onlineLinks").hidden = !onlineOn;
+  const startDbNews = () => onlineOn ? RobikNet.news.watch(list => {
     if (!list) return;
     const ids = new Set(list.map(n => n.id));
     news = sortNews([...list, ...NEWS.filter(n => !ids.has(n.id))]);

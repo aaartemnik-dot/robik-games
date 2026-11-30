@@ -123,7 +123,7 @@ canvas{display:block;touch-action:none}html,body{overscroll-behavior:none}body{u
 <small id="nmode" style="color:#e0b45a;display:block"></small>
 </div>
 
-<details style="margin:6px 0 10px"><summary style="cursor:pointer;color:#9aa8b6">Другие способы подключения (без сервера)</summary>
+<details id="nother" style="margin:6px 0 10px"><summary style="cursor:pointer;color:#9aa8b6">Другие способы подключения (без сервера)</summary>
 <div style="background:#0f141a;border:1px solid #3a4756;border-radius:12px;padding:12px;margin:10px 0 12px">
 <div style="font-weight:700;margin-bottom:8px;color:#5ec27a">✅ Обмен длинным кодом (без сервера)</div>
 <small style="color:#9aa8b6;display:block;margin-bottom:10px;line-height:1.4">
@@ -1964,7 +1964,11 @@ $('mrand').onclick=startRandomSearch;$('mcancel').onclick=()=>stopRandomSearch()
  const busy=()=>NET.conn&&NET.conn.open;
  const useConn=(c,host)=>{c.on('open',()=>{NET.conn=c;NET.host=host;nst('✅ Друг подключён! '+(host?'Выберите карту и нажмите «Старт игры».':'Ждём, пока хост запустит игру.'))});
   c.on('close',()=>{nst(host?'Друг вышел. Комната открыта — можно позвать снова.':'Соединение закрыто');if(!host)showCode('')});NET.code=c.code;attach(c,host);lobbyUI()};
- if(!RN){$('nbox').style.display='none'}else{
+ if(!RN||!RN.ready){
+  // Онлайн через сервер ещё не включён — анонс «скоро», а играть вдвоём можно старыми способами
+  $('nbox').innerHTML='<div style="font-weight:800;color:#7fe29a;font-size:16px;margin-bottom:4px">🌐 Онлайн через сервер — скоро!</div><small style="color:#b6c6d4;display:block;line-height:1.4">Скоро можно будет подключаться к другу по короткому коду, без VPN. А пока играйте вдвоём способами ниже.</small>';
+  $('nother').open=true;if($('mcs'))$('mcs').parentElement.style.display='none';if($('mcst'))$('mcst').style.display='none';
+ }else{
   if(RN.mode==='local')$('nmode').textContent='⚙ Тестовый режим: сервер ещё не подключён, связь работает только между вкладками этого браузера.';
   $('ncreate').onclick=async()=>{if(busy()){nst('Вы уже играете с другом');return}stopQuick();if(myRoom){showCode(myRoom.code);nst('Комната уже создана. Отправьте код другу.');return}
    nst('Создаём комнату…');try{const c=await RN.createRoom(GAME);myRoom=c;showCode(c.code);nst('Отправьте этот код другу и ждите — он подключится сам.');useConn(c,true)}catch(e){nst('Ошибка: '+e.message)}};

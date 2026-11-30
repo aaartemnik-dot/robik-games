@@ -52,6 +52,19 @@
     const story = document.getElementById("story");
     const tab = el(`<button id="olTab" class="tab">🌐 С другом</button>`);
     story.after(tab);
+
+    // Онлайн ещё не включён — показываем анонс «скоро»
+    if (!RN.ready) {
+      tab.textContent = "🌐 С другом · скоро";
+      document.body.appendChild(el(`<div id="olm"><div class="bx">
+        <h3>🌐 Онлайн-гонки 1 на 1 — скоро!</h3>
+        <p class="sub">Скоро можно будет гонять с другом на одной трассе: создаёшь комнату, отправляешь другу короткий код — и старт. Следите за новостями на сайте.</p>
+        <div class="rw"><button id="olClose" class="pr grow">Понятно</button></div>
+      </div></div>`));
+      tab.onclick = () => document.getElementById("olm").classList.add("on");
+      document.getElementById("olClose").onclick = () => document.getElementById("olm").classList.remove("on");
+      return;
+    }
     document.body.appendChild(el(`<div id="olm"><div class="bx">
       <h3>🌐 Гонка с другом 1 на 1</h3>
       <p class="sub">Один создаёт комнату и отправляет другу код. Второй вводит код и жмёт «Войти». Хост выбирает маршрут и запускает заезд.</p>

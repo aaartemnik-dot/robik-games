@@ -168,6 +168,13 @@
   };
 
   if (!RN) { say($("loginMsg"), "Не загрузился online/net.js", false); return; }
+  if (!RN.ready) {
+    // Онлайн-база ещё не подключена — админка заработает вместе с онлайном
+    $("loginForm").hidden = true;
+    $("modeNote").hidden = false;
+    $("modeNote").textContent = "Админка заработает, когда на сайте включится онлайн (база Firebase). Пока новости добавляются в файл data.js.";
+    return;
+  }
   if (RN.mode === "local") {
     $("modeNote").hidden = false;
     $("modeNote").textContent = "⚙ Тестовый режим: сервер ещё не подключён. Войти можно с любой почтой и паролем, а новости будут видны только в этом браузере.";
