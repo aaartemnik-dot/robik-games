@@ -16,6 +16,9 @@ window.SITE = {
   title: "Игры Робика",
   tagline: "Небольшие игры, которые я делаю сам. Работают прямо в браузере, без установки и регистрации.",
   featured: "day-city", // id игры для большого баннера наверху
+  // Каналы с новостями игр (кнопки на сайте)
+  max: "https://max.ru/join/UaPUQ2AF6-SZJd1f6csbJUfQSeixj6hW9tbetxnV3Gw",
+  telegram: "https://t.me/fjfjf64",
 };
 
 window.GAMES = [
