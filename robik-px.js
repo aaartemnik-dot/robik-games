@@ -81,6 +81,7 @@ window.RobikPX = (() => {
     sleep: ["closed", null, null, "zz"], squint: ["squint", "smile"], gamer: ["open", null, null, "pad"],
     run: ["open", "o", null, "speed"], star: ["happy", "smile", null, "star"],
     walk0: ["open", null, null, null, 0], walk1: ["open", null, null, null, 1], wig: ["happy", "smile", null, null, 2],
+    talk: ["open", "o"], talkh: ["happy", "o"], talk0: ["open", "smile"],
     run0: ["open", "o", null, "speed", 0], run1: ["open", "o", null, "speed", 1],
   };
   const cache = {};
