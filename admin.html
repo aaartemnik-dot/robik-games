@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Админка новостей</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f3f1fb; --surface:#ffffff; --surface-2:#f1eefb; --border:rgba(40,30,90,.12); --border-strong:rgba(40,30,90,.2);
+    --ink:#15112b; --ink-soft:#5d5878; --ink-faint:#8f8aa8; --accent:#ff4d6d; --accent-2:#7c4dff; --accent-3:#00b8d9;
+    --ok:#12a46b; --bad:#e0304e; --grad:linear-gradient(100deg,#ff4d6d 0%,#b14dff 50%,#2fb9ff 100%);
+    --shadow:0 18px 40px -18px rgba(40,20,120,.28);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#09071a; --surface:#151131; --surface-2:rgba(255,255,255,.07); --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.16);
+    --ink:#f4f1ff; --ink-soft:#aaa4cc; --ink-faint:#736d96; --accent:#ff5c7a; --accent-2:#9a74ff; --accent-3:#3cd2ff; --ok:#3ee0a0; --bad:#ff5c7a;
+    --shadow:0 20px 50px -20px rgba(0,0,0,.7);
+  } }
+  :root[data-theme="dark"] {
+    --bg:#09071a; --surface:#151131; --surface-2:rgba(255,255,255,.07); --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.16);
+    --ink:#f4f1ff; --ink-soft:#aaa4cc; --ink-faint:#736d96; --accent:#ff5c7a; --accent-2:#9a74ff; --accent-3:#3cd2ff; --ok:#3ee0a0; --bad:#ff5c7a;
+    --shadow:0 20px 50px -20px rgba(0,0,0,.7);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Manrope",system-ui,sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { display:flex; align-items:center; gap:14px; padding:22px 0; border-bottom:1px solid var(--border); margin-bottom:32px; flex-wrap:wrap; }
+  .mark { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--grad); font-size:19px; }
+  header h1 { font:800 18px "Unbounded",sans-serif; margin:0; }
+  header .sp { flex:1; }
+  a { color:var(--accent-2); font-weight:800; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .who { font-size:14px; color:var(--ink-soft); font-weight:600; }
+  button { font:inherit; cursor:pointer; }
+  .btn { font-weight:800; font-size:15px; padding:11px 18px; border-radius:12px; border:1px solid var(--border-strong); background:var(--surface); color:var(--ink); }
+  .btn:hover { background:var(--surface-2); }
+  .btn-primary { background:var(--grad); color:#fff; border:0; box-shadow:0 12px 26px -12px var(--accent); }
+  .btn-primary:hover { background:var(--grad); filter:brightness(1.06); }
+  .btn-danger { color:var(--bad); }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:22px; padding:24px; box-shadow:var(--shadow); }
+  h2 { font:700 22px "Unbounded",sans-serif; margin:0 0 6px; letter-spacing:-.02em; }
+  .muted { color:var(--ink-soft); margin:0 0 18px; }
+  label { display:block; font-weight:800; font-size:14px; margin:14px 0 6px; }
+  input, textarea, select { width:100%; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--border-strong); border-radius:12px; padding:11px 14px; }
+  textarea { min-height:120px; resize:vertical; }
+  input:focus, textarea:focus, select:focus { outline:2px solid var(--accent-2); outline-offset:1px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1; min-width:110px; font-weight:800; font-size:14px; padding:9px 12px; border-radius:10px; border:1px solid var(--border-strong); background:var(--bg); color:var(--ink-soft); }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:transparent; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .actions { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+  .msg { min-height:22px; margin-top:12px; font-weight:700; font-size:14px; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  .note { margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--surface-2); color:var(--ink-soft); font-size:14px; }
+  #login { max-width:440px; margin:40px auto; }
+  #editor { display:none; grid-template-columns:1.1fr 1fr; gap:24px; align-items:start; }
+  .preview-title { font-weight:800; font-size:13px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.08em; margin:0 0 10px; }
+  .news { display:grid; grid-template-columns:74px 1fr; gap:18px; background:var(--bg); border:1px solid var(--border); border-radius:18px; padding:18px; }
+  .news .date { text-align:center; }
+  .news .date b { display:block; font:700 28px "Unbounded",sans-serif; line-height:1; }
+  .news .date span { display:block; font-size:12px; font-weight:800; color:var(--ink-faint); text-transform:uppercase; margin-top:6px; }
+  .meta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+  .type { font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; padding:4px 10px; border-radius:999px; }
+  .type.release { background:color-mix(in srgb,var(--accent) 16%,transparent); color:var(--accent); }
+  .type.update { background:color-mix(in srgb,var(--accent-3) 16%,transparent); color:var(--accent-3); }
+  .type.announce { background:color-mix(in srgb,var(--accent-2) 18%,transparent); color:var(--accent-2); }
+  .gchip { font-size:13px; font-weight:700; color:var(--ink-soft); }
+  .news h3 { margin:0 0 4px; font-size:17px; line-height:1.3; word-break:break-word; }
+  .news p { margin:0; color:var(--ink-soft); white-space:pre-wrap; word-break:break-word; }
+  #list { margin-top:32px; }
+  .item { display:flex; gap:14px; align-items:center; padding:14px 0; border-top:1px solid var(--border); }
+  .item:first-child { border-top:0; }
+  .item .t { flex:1; min-width:0; }
+  .item .t b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .t small { color:var(--ink-faint); font-weight:600; }
+  .item .acts { display:flex; gap:6px; }
+  .item .acts .btn { padding:7px 12px; font-size:13px; }
+  .tag-file { font-size:12px; font-weight:800; color:var(--ink-faint); background:var(--surface-2); padding:3px 8px; border-radius:8px; white-space:nowrap; }
+  @media (max-width: 860px) { #editor { grid-template-columns:1fr; } }
+  @media (max-width: 560px) { .wrap { padding:0 16px; } .row2 { grid-template-columns:1fr; } .card { padding:18px; } .news { grid-template-columns:1fr; gap:8px; } .news .date { text-align:left; display:flex; gap:8px; align-items:baseline; } .item { flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark">⚙️</span><h1>Админка новостей</h1><span class="sp"></span>
+    <span class="who" id="who"></span>
+    <button class="btn" id="logout" style="display:none">Выйти</button>
+    <a href="index.html">← На сайт</a>
+  </header>
+
+  <!-- Вход -->
+  <div class="card" id="login">
+    <h2>Вход для админа</h2>
+    <p class="muted">Только админ может публиковать новости на сайте.</p>
+    <form id="loginForm">
+      <label for="email">Почта</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pass">Пароль</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <div class="actions"><button class="btn btn-primary" type="submit" id="loginBtn">Войти</button></div>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+    <div class="note" id="modeNote" hidden></div>
+  </div>
+
+  <!-- Редактор -->
+  <div id="editor">
+    <div class="card">
+      <h2 id="formTitle">Новая новость</h2>
+      <p class="muted">Посетители увидят её сразу, с колокольчиком 🔔 и полосой объявления.</p>
+      <form id="newsForm">
+        <label for="title">Заголовок</label>
+        <input id="title" maxlength="120" required placeholder="Например: Day City — онлайн-гонки!">
+        <label for="text">Текст</label>
+        <textarea id="text" maxlength="1500" required placeholder="Что нового, что поменялось, что скоро…"></textarea>
+        <div class="row2">
+          <div><label for="game">Игра</label><select id="game"></select></div>
+          <div><label for="date">Дата</label><input id="date" type="date" required></div>
+        </div>
+        <label>Тип</label>
+        <div class="seg" id="types">
+          <button type="button" data-v="update" aria-pressed="true">🔧 Обновление</button>
+          <button type="button" data-v="release" aria-pressed="false">🎉 Новая игра</button>
+          <button type="button" data-v="announce" aria-pressed="false">📣 Анонс</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" id="saveBtn">Опубликовать</button>
+          <button class="btn" type="button" id="cancelBtn" style="display:none">Отмена</button>
+        </div>
+        <div class="msg" id="formMsg"></div>
+      </form>
+    </div>
+    <div>
+      <p class="preview-title">Так увидят на сайте</p>
+      <div class="news" id="preview"></div>
+      <div class="card" id="list"><h2>Опубликовано</h2><div id="items"><p class="muted">Загружаем…</p></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="online/firebase-config.js"></script>
+<script src="online/net.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  const RN = window.RobikNet, GAMES = window.GAMES || [], FILE_NEWS = window.NEWS || [];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
+  const TYPES = { release: "Новая игра", update: "Обновление", announce: "Анонс" };
+  const months = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const say = (el, t, ok) => { el.textContent = t || ""; el.className = "msg " + (t ? (ok ? "ok" : "bad") : ""); };
+  const errText = e => {
+    const c = (e && (e.code || e.message)) || "";
+    if (/invalid-credential|wrong-password|user-not-found|invalid-email|INVALID_LOGIN/i.test(c)) return "Неверная почта или пароль";
+    if (/too-many-requests/i.test(c)) return "Слишком много попыток. Подождите пару минут";
+    if (/network/i.test(c)) return "Нет связи с сервером. Проверьте интернет";
+    if (/PERMISSION_DENIED|permission/i.test(c)) return "Нет прав. Эта почта не указана как админ в правилах базы";
+    return "Ошибка: " + c;
+  };
+
+  if (!RN) { say($("loginMsg"), "Не загрузился online/net.js", false); return; }
+  if (RN.mode === "local") {
+    $("modeNote").hidden = false;
+    $("modeNote").textContent = "⚙ Тестовый режим: сервер ещё не подключён. Войти можно с любой почтой и паролем, а новости будут видны только в этом браузере.";
+  }
+
+  $("game").innerHTML = `<option value="">— без игры —</option>` + GAMES.map(g => `<option value="${esc(g.id)}">${g.emoji} ${esc(g.title)}</option>`).join("");
+  $("date").value = today();
+  let type = "update", editing = null, dbNews = [];
+
+  $("types").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    type = b.dataset.v;
+    $("types").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    preview();
+  });
+
+  function newsHTML(n) {
+    const g = byId[n.game];
+    const [y, m, d] = (n.date || today()).split("-").map(Number);
+    return `<div class="date"><b>${d || "?"}</b><span>${months[(m || 1) - 1]}</span></div>
+      <div><div class="meta"><span class="type ${esc(n.type)}">${TYPES[n.type] || "Новость"}</span>${g ? `<span class="gchip">${g.emoji} ${esc(g.title)}</span>` : ""}</div>
+      <h3>${esc(n.title) || "Заголовок новости"}</h3><p>${esc(n.text) || "Текст новости появится здесь."}</p></div>`;
+  }
+  const current = () => ({ title: $("title").value.trim(), text: $("text").value.trim(), game: $("game").value, date: $("date").value || today(), type });
+  function preview() { $("preview").innerHTML = newsHTML(current()); }
+  ["title", "text", "game", "date"].forEach(id => $(id).addEventListener("input", preview));
+  preview();
+
+  function resetForm() {
+    editing = null;
+    $("newsForm").reset(); $("date").value = today();
+    type = "update"; $("types").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === "update")));
+    $("formTitle").textContent = "Новая новость"; $("saveBtn").textContent = "Опубликовать"; $("cancelBtn").style.display = "none";
+    preview();
+  }
+  $("cancelBtn").onclick = () => { resetForm(); say($("formMsg"), ""); };
+
+  $("newsForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const n = current();
+    if (!n.title || !n.text) { say($("formMsg"), "Заполните заголовок и текст", false); return; }
+    $("saveBtn").disabled = true;
+    try {
+      if (editing) { await RN.news.save(editing, Object.assign({}, n, { ts: Date.now() })); say($("formMsg"), "✅ Изменения сохранены", true); }
+      else { await RN.news.add(Object.assign({}, n, { ts: Date.now() })); say($("formMsg"), "✅ Опубликовано! Новость уже на сайте.", true); }
+      resetForm();
+    } catch (err) { say($("formMsg"), errText(err), false); }
+    $("saveBtn").disabled = false;
+  });
+
+  function renderList() {
+    const all = [
+      ...dbNews.map(n => Object.assign({ src: "db" }, n)),
+      ...FILE_NEWS.filter(f => !dbNews.some(d => d.id === f.id)).map(n => Object.assign({ src: "file" }, n)),
+    ].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.ts || 0) - (a.ts || 0));
+    $("items").innerHTML = all.length ? all.map(n => {
+      const g = byId[n.game];
+      return `<div class="item"><div class="t"><b>${esc(n.title)}</b><small>${esc(n.date)} · ${TYPES[n.type] || "Новость"}${g ? " · " + g.emoji + " " + esc(g.title) : ""}</small></div>
+        ${n.src === "db" ? `<div class="acts"><button class="btn" data-edit="${esc(n.id)}">Изменить</button><button class="btn btn-danger" data-del="${esc(n.id)}">Удалить</button></div>` : `<span class="tag-file" title="Эта новость записана в файле data.js">из data.js</span>`}</div>`;
+    }).join("") : `<p class="muted">Пока ни одной новости.</p>`;
+  }
+  $("items").addEventListener("click", async e => {
+    const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+    if (ed) {
+      const n = dbNews.find(x => x.id === ed.dataset.edit); if (!n) return;
+      editing = n.id;
+      $("title").value = n.title || ""; $("text").value = n.text || ""; $("game").value = n.game || ""; $("date").value = n.date || today();
+      type = n.type || "update"; $("types").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === type)));
+      $("formTitle").textContent = "Изменить новость"; $("saveBtn").textContent = "Сохранить изменения"; $("cancelBtn").style.display = "";
+      preview(); scrollTo({ top: 0, behavior: "smooth" }); say($("formMsg"), "");
+    }
+    if (del) {
+      const n = dbNews.find(x => x.id === del.dataset.del); if (!n) return;
+      if (!confirm(`Удалить новость «${n.title}»? Вернуть её не получится.`)) return;
+      try { await RN.news.remove(n.id); say($("formMsg"), "Новость удалена", true); if (editing === n.id) resetForm(); }
+      catch (err) { say($("formMsg"), errText(err), false); }
+    }
+  });
+
+  let stopWatch = null;
+  RN.auth.onChange(user => {
+    $("login").style.display = user ? "none" : "";
+    $("editor").style.display = user ? "grid" : "none";
+    $("logout").style.display = user ? "" : "none";
+    $("who").textContent = user ? "Вы вошли: " + user.email : "";
+    if (user && !stopWatch) stopWatch = RN.news.watch(list => { dbNews = list || []; renderList(); });
+  });
+  $("logout").onclick = () => RN.auth.signOut();
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("loginBtn").disabled = true; say($("loginMsg"), "Входим…", true);
+    try { await RN.auth.signIn($("email").value.trim(), $("pass").value); say($("loginMsg"), ""); }
+    catch (err) { say($("loginMsg"), errText(err), false); }
+    $("loginBtn").disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

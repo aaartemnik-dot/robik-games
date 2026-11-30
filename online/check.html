@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка связи</title>
+<style>
+  :root { --bg:#f3f1fb; --card:#fff; --ink:#15112b; --soft:#5d5878; --ok:#12a46b; --bad:#e0304e; --wait:#c08a00; --line:rgba(40,30,90,.12); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#09071a; --card:#151131; --ink:#f4f1ff; --soft:#aaa4cc; --ok:#3ee0a0; --bad:#ff5c7a; --wait:#ffd166; --line:rgba(255,255,255,.1); } }
+  :root[data-theme="dark"] { --bg:#09071a; --card:#151131; --ink:#f4f1ff; --soft:#aaa4cc; --ok:#3ee0a0; --bad:#ff5c7a; --wait:#ffd166; --line:rgba(255,255,255,.1); }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif; padding:32px 16px; }
+  main { max-width:560px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  p { color:var(--soft); margin:0 0 20px; }
+  .row { display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+  .row b { display:block; }
+  .row small { color:var(--soft); }
+  .st { margin-left:auto; font-weight:800; white-space:nowrap; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .wait { color:var(--wait); }
+  .sum { margin-top:18px; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); font-weight:700; }
+  a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📡 Проверка связи</h1>
+  <p>Выключите VPN и откройте эту страницу. Она проверит, работает ли онлайн-режим игр из вашей сети.</p>
+  <div id="list"></div>
+  <div class="sum" id="sum">Проверяем…</div>
+  <p style="margin-top:16px"><a href="../index.html">← На сайт</a></p>
+</main>
+<script src="firebase-config.js"></script>
+<script>
+const VER = "10.12.2";
+const tests = [
+  { name: "Сайт открылся", hint: "эта страница загрузилась", run: async () => true },
+  { name: "Библиотека Firebase", hint: "загрузка с gstatic.com / jsdelivr", run: async () => {
+      for (const base of [`https://www.gstatic.com/firebasejs/${VER}/`, `https://cdn.jsdelivr.net/npm/firebase@${VER}/`]) {
+        try { await load(base + "firebase-app-compat.js"); await load(base + "firebase-database-compat.js"); return true; } catch (e) {}
+      }
+      return false;
+    } },
+  { name: "Онлайн-база Firebase (общая)", hint: "живое соединение с firebaseio.com", run: () => rtdb("probe", "https://hacker-news.firebaseio.com", "v0/maxitem") },
+  { name: "Ваша база игр", hint: "проект из firebase-config.js", run: async () => {
+      const c = window.FIREBASE_CONFIG || {};
+      if (!c.databaseURL) return "skip";
+      return rtdb("robik", c.databaseURL, "news", c);
+    } },
+];
+function load(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); setTimeout(rej, 12000); }); }
+function rtdb(name, url, path, cfg) {
+  return new Promise(res => {
+    if (!window.firebase || !firebase.database) return res(false);
+    let app; try { app = firebase.initializeApp(Object.assign({ databaseURL: url }, cfg || {}), name); } catch (e) { return res(false); }
+    const t = setTimeout(() => res(false), 12000);
+    app.database().ref(path).once("value").then(() => { clearTimeout(t); res(true); }, () => { clearTimeout(t); res(true); /* ответ «нет доступа» тоже значит, что связь есть */ });
+  });
+}
+(async () => {
+  const list = document.getElementById("list");
+  let bad = 0;
+  for (const t of tests) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<div><b>${t.name}</b><small>${t.hint}</small></div><span class="st wait">…</span>`;
+    list.appendChild(row);
+    let r; try { r = await t.run(); } catch (e) { r = false; }
+    const st = row.querySelector(".st");
+    if (r === "skip") { st.textContent = "не настроено"; st.className = "st wait"; }
+    else if (r) { st.textContent = "✅ работает"; st.className = "st ok"; }
+    else { st.textContent = "❌ нет связи"; st.className = "st bad"; bad++; }
+  }
+  document.getElementById("sum").textContent = bad
+    ? "❌ Из этой сети онлайн-режим, скорее всего, не заработает. Сообщите об этом Робику."
+    : "✅ Всё в порядке: онлайн-режим должен работать из этой сети.";
+})();
+</script>
+</body>
+</html>
