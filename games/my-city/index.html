@@ -1464,6 +1464,44 @@ function place(i,j){
  money-=d.c;const n={t:tool,i:ai,j:aj,r:rot,h:0};n.g=mk(tool,ai,aj,rot);fill(n);if(B[tool].rd)refreshRoads(ai,aj);else startBuild(n);const q=pos(ai,aj);dust(q[0]+(f[0]-1)/2,q[1]+(f[1]-1)/2,3+f[0]*f[1]);calc();if(ONLINE)netSend({t:'p',b:[tool,ai,aj,rot]});
 }
 
+// ---- оптимизация: готовые здания склеиваются по районам 16×16 клеток (в разы меньше вызовов отрисовки) ----
+const BAT={CS:16,ch:new Map()};
+function batRefs(g){const s=new Set(),seen=new Set();const walk=v=>{if(!v||typeof v!=='object'||seen.has(v))return;seen.add(v);if(v.isObject3D){v.traverse(o=>s.add(o));return}if(Array.isArray(v))v.forEach(walk);else for(const k in v)walk(v[k])};walk(g.userData);return s}
+function batMerge(list){let nv=0,ni=0;const hasUV=!!list[0].geometry.attributes.uv;
+ for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+ const P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),U=hasUV?new Float32Array(nv*2):null,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
+ let vo=0,io=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();
+ for(const o of list){const g=o.geometry,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,m=o.matrixWorld;nm.getNormalMatrix(m);
+  for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m);const p=(vo+i)*3;P[p]=v.x;P[p+1]=v.y;P[p+2]=v.z;
+   v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();Nn[p]=v.x;Nn[p+1]=v.y;Nn[p+2]=v.z;
+   if(U){U[(vo+i)*2]=ua?ua.getX(i):0;U[(vo+i)*2+1]=ua?ua.getY(i):0}}
+  if(g.index){const ix=g.index.array;for(let k=0;k<ix.length;k++)I[io+k]=ix[k]+vo;io+=ix.length}else{for(let k=0;k<pa.count;k++)I[io+k]=vo+k;io+=pa.count}
+  vo+=pa.count}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3));if(U)geo.setAttribute('uv',new THREE.BufferAttribute(U,2));geo.setIndex(new THREE.BufferAttribute(I,1));geo.computeBoundingSphere();geo.computeBoundingBox();
+ const mm=new THREE.Mesh(geo,list[0].material);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;mm.matrixAutoUpdate=false;mm.userData.bat=1;return mm}
+function batClear(cur){cur.meshes.forEach(m=>{scene.remove(m);m.geometry.dispose()});cur.hidden.forEach(o=>{o.visible=true})}
+function batTick(){
+ const want=new Map();
+ for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(!k||k.i!==a||k.j!==c||!k.g||!k.g.parent||k.cb>0||k.fire)continue;const id=(a/BAT.CS|0)+'_'+(c/BAT.CS|0);let w=want.get(id);if(!w)want.set(id,w=[]);w.push(k)}
+ let budget=2;
+ for(const id of new Set([...want.keys(),...BAT.ch.keys()])){
+  const ks=want.get(id)||[],sig=ks.map(k=>k.g.id+':'+k.r).join(';'),cur=BAT.ch.get(id);
+  if(cur&&cur.sig===sig)continue;
+  if(cur){batClear(cur);BAT.ch.delete(id)}
+  if(!ks.length)continue;
+  if(budget--<=0)continue;
+  const by=new Map(),hidden=[],meshes=[];
+  for(const k of ks){k.g.updateMatrixWorld(true);const refs=batRefs(k.g);
+   k.g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.visible||refs.has(o)||Array.isArray(o.material)||!o.material||!o.geometry||!o.geometry.attributes.position||!o.geometry.attributes.normal||o.material.clippingPlanes&&o.material.clippingPlanes.length)return;
+    let p=o.parent;while(p&&p!==k.g){if(refs.has(p)||!p.visible)return;p=p.parent}
+    if(o.matrixWorld.determinant()<0)return;
+    const key=o.material.uuid+'|'+(o.geometry.attributes.uv?1:0)+'|'+o.castShadow+'|'+o.receiveShadow;let l=by.get(key);if(!l)by.set(key,l=[]);l.push(o)})}
+  for(const l of by.values()){if(l.length<2)continue;const m=batMerge(l);scene.add(m);meshes.push(m);l.forEach(o=>{o.visible=false;hidden.push(o)})}
+  BAT.ch.set(id,{sig,meshes,hidden})}}
+setInterval(()=>{if(!document.hidden)try{batTick()}catch(e){console.warn('batTick',e)}},400);
+// авто-плавность: если кадры долгие несколько секунд подряд — чуть снижаем чёткость (не ниже 0.55)
+(function(){let n=0,sum=0,lt=0;(function ad(t){requestAnimationFrame(ad);if(document.hidden){lt=0;return}if(lt){const d=t-lt;if(d<250){sum+=d;n++}}lt=t;if(n>=180){const avg=sum/n;n=0;sum=0;const pr=renderer.getPixelRatio();if(avg>30&&pr>.56){renderer.setPixelRatio(Math.max(.55,pr-.1));renderer.setSize(innerWidth,innerHeight)}}})()})();
+
 // ---- camera ----
 const tg=new THREE.Vector3(0,0,0);let yaw=.8,pit=.9,dist=55;
 function camUp(){cam.position.set(tg.x+dist*Math.cos(pit)*Math.sin(yaw),tg.y+dist*Math.sin(pit),tg.z+dist*Math.cos(pit)*Math.cos(yaw));cam.lookAt(tg)}
