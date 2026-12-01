@@ -39,6 +39,11 @@
   td { padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
   td:first-child { white-space: nowrap; font-weight: 800; color: var(--acc); width: 1%; }
   tr:last-child td { border-bottom: 0; }
+  .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .steps li { counter-increment: s; position: relative; background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px 14px 64px; color: var(--ink2); }
+  .steps li b { color: var(--ink); }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: var(--hot); color: #1a0d0a; font: 900 18px/34px Onest, system-ui; text-align: center; }
+  code { background: #0f131c; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 14px; color: var(--ink); }
   footer { margin: 60px 0 30px; color: var(--ink2); font-size: 14px; text-align: center; }
   @media (max-width: 700px) { .shots { grid-template-columns: 1fr 1fr; } .feat { grid-template-columns: 1fr; } .btn { width: 100%; justify-content: center; } }
 </style>
@@ -59,7 +64,23 @@
     </a>
     <span class="meta">ZIP · 41 МБ · Windows 10/11 (64-бит) · бесплатно</span>
   </div>
-  <div class="note"><b>Как запустить:</b> распакуй архив в любую папку и открой <b>WarSim.exe</b>. Если Windows покажет синее окно «Система Windows защитила ваш компьютер» — нажми <b>«Подробнее» → «Выполнить в любом случае»</b>: это обычное предупреждение для новых игр без цифровой подписи. В браузере и на телефоне эта игра не работает.</div>
+  <div class="note">Игра для компьютера с <b>Windows 10/11</b>. В браузере и на телефоне не работает.</div>
+
+  <h2>Как скачать и запустить</h2>
+  <ol class="steps">
+    <li><b>Нажми «Скачать для Windows».</b> Архив <code>WarSim_Windows.zip</code> (41 МБ) сохранится в папку «Загрузки».</li>
+    <li><b>Распакуй архив.</b> Открой «Загрузки», нажми на архив <u>правой кнопкой мыши</u> → <b>«Извлечь всё…»</b> → «Извлечь». Не запускай игру прямо из архива — так она не откроется.</li>
+    <li><b>Запусти игру.</b> В распакованной папке дважды нажми на <b>WarSim.exe</b>. Или на <b>Start_Fullscreen.bat</b> — тогда игра сразу откроется во весь экран.</li>
+    <li><b>Если появилось синее окно</b> «Система Windows защитила ваш компьютер» — нажми <b>«Подробнее»</b>, потом <b>«Выполнить в любом случае»</b>. Это обычное предупреждение для игр без платной цифровой подписи.</li>
+    <li><b>Играй!</b> Нажми <b>F1</b> в игре — появится подсказка по управлению, <b>B</b> — меню, где можно расставить бойцов и танки.</li>
+  </ol>
+
+  <h2>Как открыть во весь экран</h2>
+  <div class="feat">
+    <div class="f"><b>⌨️ Alt + Enter</b><span>Нажми в игре — окно станет на весь экран. Нажми ещё раз, чтобы вернуть окно.</span></div>
+    <div class="f"><b>🖥️ Start_Fullscreen.bat</b><span>Лежит в папке с игрой рядом с WarSim.exe — запускай игру через него, и она сразу откроется во весь экран.</span></div>
+  </div>
+  <div class="note">Кнопка «Развернуть» в углу окна серая — так и должно быть: у окна игры фиксированный размер. Используй Alt + Enter.</div>
 
   <h2>Кадры</h2>
   <div class="shots">
