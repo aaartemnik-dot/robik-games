@@ -34,31 +34,31 @@
   .rb-dock.off { transform: translateY(160%); opacity: 0; }
   .rb-dock > * { pointer-events: auto; }
   .rb-dock .rb { --rb-w: 104px; animation: rbIn .9s cubic-bezier(.2,.7,.1,1) both; }
-  .rb-say { position: relative; max-width: 230px; background: #f1efe9; color: #0c0c0c; font: 700 14px/1.35 Onest, system-ui, sans-serif; padding: 10px 14px; border-radius: 14px 14px 4px 14px; box-shadow: 0 14px 34px rgba(0,0,0,.45); opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 100% 100%; transition: opacity .3s, transform .45s cubic-bezier(.2,.7,.1,1); cursor: pointer; }
+  .rb-say { position: relative; max-width: 230px; background: #e7edf7; color: #121722; font: 700 14px/1.35 Onest, system-ui, sans-serif; padding: 10px 14px; border-radius: 14px 14px 4px 14px; box-shadow: 0 14px 34px rgba(0,0,0,.45); opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 100% 100%; transition: opacity .3s, transform .45s cubic-bezier(.2,.7,.1,1); cursor: pointer; }
   .rb-say.on { opacity: 1; transform: none; }
 
   /* окно помощника */
-  .rb-chat { position: fixed; right: 18px; bottom: 120px; z-index: 71; width: min(370px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 150px)); display: flex; flex-direction: column; background: #141414; color: #f1efe9; border: 1px solid #333; border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.65); overflow: hidden; font: 500 15px/1.45 Onest, system-ui, sans-serif; opacity: 0; transform: translateY(16px) scale(.96); transform-origin: 100% 100%; pointer-events: none; transition: opacity .3s, transform .5s cubic-bezier(.2,.7,.1,1); }
+  .rb-chat { position: fixed; right: 18px; bottom: 120px; z-index: 71; width: min(370px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 150px)); display: flex; flex-direction: column; background: #1a2130; color: #e7edf7; border: 1px solid #35415a; border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.65); overflow: hidden; font: 500 15px/1.45 Onest, system-ui, sans-serif; opacity: 0; transform: translateY(16px) scale(.96); transform-origin: 100% 100%; pointer-events: none; transition: opacity .3s, transform .5s cubic-bezier(.2,.7,.1,1); }
   .rb-chat.open { opacity: 1; transform: none; pointer-events: auto; }
-  .rb-chat header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #262626; background: linear-gradient(135deg, rgba(133,180,245,.18), transparent); }
+  .rb-chat header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #283146; background: linear-gradient(135deg, rgba(133,180,245,.18), transparent); }
   .rb-chat header .rb { --rb-w: 56px; cursor: default; }
   .rb-chat header b { display: block; font-weight: 800; font-size: 16px; }
   .rb-chat header small { color: #9fd36a; font-size: 12px; }
   .rb-chat header small::before { content: "● "; }
-  .rb-chat header button { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #222; color: #f1efe9; border: 0; font-size: 20px; cursor: pointer; }
+  .rb-chat header button { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #283146; color: #e7edf7; border: 0; font-size: 20px; cursor: pointer; }
   .rb-log { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
   .rb-m { max-width: 85%; padding: 9px 13px; border-radius: 16px; animation: rbMsg .45s cubic-bezier(.2,.7,.1,1) both; white-space: pre-line; }
-  .rb-m.bot { background: #222; border-bottom-left-radius: 4px; align-self: flex-start; }
-  .rb-m.me { background: #d4ff3a; color: #0c0c0c; font-weight: 700; border-bottom-right-radius: 4px; align-self: flex-end; }
-  .rb-m a { color: #d4ff3a; text-decoration: underline; text-underline-offset: 3px; }
+  .rb-m.bot { background: #283146; border-bottom-left-radius: 4px; align-self: flex-start; }
+  .rb-m.me { background: #9ec5ff; color: #121722; font-weight: 700; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .rb-m a { color: #9ec5ff; text-decoration: underline; text-underline-offset: 3px; }
   .rb-typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
   .rb-typing i { width: 7px; height: 7px; border-radius: 50%; background: #888; animation: rbDot 1s infinite; }
   .rb-typing i:nth-child(2) { animation-delay: .15s; } .rb-typing i:nth-child(3) { animation-delay: .3s; }
   @keyframes rbDot { 0%,60%,100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
   @keyframes rbMsg { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-  .rb-q { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 14px; border-top: 1px solid #262626; }
-  .rb-q button { font: 700 13px/1.2 Onest, system-ui, sans-serif; color: #f1efe9; background: #1d1d1d; border: 1px solid #333; padding: 8px 11px; border-radius: 14px; cursor: pointer; transition: background .2s, border-color .2s, transform .3s cubic-bezier(.2,.7,.1,1); }
-  .rb-q button:hover { border-color: #d4ff3a; transform: translateY(-2px); }
+  .rb-q { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 14px; border-top: 1px solid #283146; }
+  .rb-q button { font: 700 13px/1.2 Onest, system-ui, sans-serif; color: #e7edf7; background: #222a3b; border: 1px solid #35415a; padding: 8px 11px; border-radius: 14px; cursor: pointer; transition: background .2s, border-color .2s, transform .3s cubic-bezier(.2,.7,.1,1); }
+  .rb-q button:hover { border-color: #9ec5ff; transform: translateY(-2px); }
   @media (max-width: 680px) { .rb-dock { right: 10px; bottom: 8px; } .rb-dock .rb { --rb-w: 84px; } .rb-chat { right: 12px; bottom: 96px; } }
   @media (prefers-reduced-motion: reduce) { .rb *, .rb, .rb-dock, .rb-chat, .rb-say { animation: none !important; transition: none !important; } }
   `;
