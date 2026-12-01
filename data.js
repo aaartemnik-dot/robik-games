@@ -37,6 +37,18 @@ window.GAMES = [
     device: "all",          // "pc" — компьютер, "all" — телефон и компьютер
   },
   {
+    id: "warsim",
+    title: "WarSim: городской бой",
+    desc: "Бой в разрушаемом городе: солдаты с физикой тел, умный ИИ, медики и танки. Игра для Windows — скачай и играй.",
+    tags: ["Шутер", "3D", "Windows"],
+    emoji: "🪖", deco: ["💥", "🏚️", "🛡️"],
+    colors: ["#ff8a3d", "#c2402a"],
+    cover: "media/warsim/cover-1.jpg",
+    media: ["media/warsim/1.jpg", "media/warsim/2.jpg", "media/warsim/3.jpg", "media/warsim/4.jpg"],
+    version: "скачать",
+    device: "pc",
+  },
+  {
     id: "war-of-island",
     title: "Армия: Война с высоты",
     desc: "Собирай армию, улучшай бойцов и освобождай остров. Ракетные удары, боссы и битвы за земли Запада.",
@@ -92,6 +104,14 @@ window.GAMES = [
 
 /* type: "release" — новая игра, "update" — обновление, "announce" — анонс */
 window.NEWS = [
+  {
+    id: "2026-12-01-warsim",
+    date: "2026-12-01",
+    game: "warsim",
+    type: "release",
+    title: "Новая игра: WarSim — городской бой",
+    text: "Солдаты с настоящей физикой тел, умный ИИ, медики, танки и город, который рушится по кусочкам. Это первая игра для Windows: открой её страницу и нажми «Скачать для Windows».",
+  },
   {
     id: "2026-11-30-phone",
     date: "2026-11-30",

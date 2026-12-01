@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WarSim: городской бой — Игры Робика</title>
+<meta name="description" content="WarSim — городской бой с физикой тел, умными солдатами, танками и разрушаемым городом. Игра для Windows, скачать бесплатно.">
+<link rel="icon" href="../../media/icons/robik.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #121722; --bg2: #1a2130; --line: #283146; --ink: #e7edf7; --ink2: #a6b2c6; --acc: #9ec5ff; --hot: #ffe14d; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1000px 600px at 90% -10%, rgba(255,138,61,.14), transparent 60%), var(--bg); color: var(--ink); font: 500 16px/1.55 Onest, system-ui, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .back { text-decoration: none; color: var(--ink2); font-weight: 700; }
+  .back:hover { color: var(--ink); }
+  .hero { margin-top: 10px; border-radius: 22px; overflow: hidden; position: relative; aspect-ratio: 16 / 9; background: #000; box-shadow: 0 30px 70px -30px rgba(0,0,0,.8); }
+  .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1; letter-spacing: -.03em; margin: 28px 0 8px; font-weight: 900; }
+  .lead { color: var(--ink2); max-width: 720px; font-size: 18px; margin: 0; }
+  .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 26px 0 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 12px; height: 64px; padding: 0 30px; border-radius: 32px; background: var(--hot); color: #1a0d0a; font: 900 20px Onest, system-ui; text-decoration: none; border: 0; cursor: pointer; box-shadow: 0 14px 34px -12px rgba(255,225,77,.6); transition: transform .3s cubic-bezier(.2,.7,.1,1), box-shadow .3s; }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -12px rgba(255,225,77,.75); }
+  .btn svg { width: 26px; height: 26px; }
+  .meta { color: var(--ink2); font-size: 14px; }
+  .note { background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; color: var(--ink2); font-size: 15px; margin-top: 14px; max-width: 760px; }
+  .note b { color: var(--ink); }
+  h2 { font-size: 26px; margin: 44px 0 14px; letter-spacing: -.02em; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .shots img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
+  .feat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .f { background: var(--bg2); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .f b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .f span { color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; background: var(--bg2); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+  td:first-child { white-space: nowrap; font-weight: 800; color: var(--acc); width: 1%; }
+  tr:last-child td { border-bottom: 0; }
+  footer { margin: 60px 0 30px; color: var(--ink2); font-size: 14px; text-align: center; }
+  @media (max-width: 700px) { .shots { grid-template-columns: 1fr 1fr; } .feat { grid-template-columns: 1fr; } .btn { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="back" href="../../index.html">← Все игры</a><span class="meta">Игры Робика</span></header>
+
+  <div class="hero"><img src="../../media/warsim/cover-1.jpg" alt="WarSim: городской бой — обложка"></div>
+
+  <h1>WarSim: городской бой</h1>
+  <p class="lead">Бой в разрушаемом городе: солдаты с настоящей физикой тел, умный ИИ, медики, танки с бронёй по углам и дома, которые рушатся, если выбить опору.</p>
+
+  <div class="dl">
+    <a class="btn" href="../../downloads/WarSim_Windows.zip" download>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+      Скачать для Windows
+    </a>
+    <span class="meta">ZIP · 41 МБ · Windows 10/11 (64-бит) · бесплатно</span>
+  </div>
+  <div class="note"><b>Как запустить:</b> распакуй архив в любую папку и открой <b>WarSim.exe</b>. Если Windows покажет синее окно «Система Windows защитила ваш компьютер» — нажми <b>«Подробнее» → «Выполнить в любом случае»</b>: это обычное предупреждение для новых игр без цифровой подписи. В браузере и на телефоне эта игра не работает.</div>
+
+  <h2>Кадры</h2>
+  <div class="shots">
+    <img src="../../media/warsim/1.jpg" alt="Танк" loading="lazy">
+    <img src="../../media/warsim/3.jpg" alt="Позы солдат" loading="lazy">
+    <img src="../../media/warsim/4.jpg" alt="Оружие" loading="lazy">
+  </div>
+
+  <h2>Что внутри</h2>
+  <div class="feat">
+    <div class="f"><b>🩸 Физика тел</b><span>Каждый солдат — активный рэгдолл: отшатывается от попаданий, раненая рука повисает, нога волочится, от взрыва — падает.</span></div>
+    <div class="f"><b>🧠 Умный ИИ</b><span>Укрытия, стрельба очередями, обход с фланга, гранаты за укрытие. Медики вытаскивают раненых, офицер поднимает дух.</span></div>
+    <div class="f"><b>🛡️ Танки</b><span>Броня по углам, повреждение модулей: двигатель, гусеницы, башня. При детонации боекомплекта срывает башню.</span></div>
+    <div class="f"><b>🏚️ Разрушаемый город</b><span>Дома с окнами и этажами: всё, что потеряло опору, обрушивается. Завалы, мешки с песком, ежи.</span></div>
+    <div class="f"><b>🎯 9 видов оружия</b><span>Автомат, пулемёт, снайперка, дробовик, гранатомёт, пистолет, ПП, 40-мм гранатомёт и нож.</span></div>
+    <div class="f"><b>🧪 Песочница</b><span>Меню спавна (B): выбирай тип бойцов, команду, поведение и количество, ставь танки, замедляй время.</span></div>
+  </div>
+
+  <h2>Управление</h2>
+  <table>
+    <tr><td>WASD, Shift, C, Пробел</td><td>движение, бег, присесть, прыжок</td></tr>
+    <tr><td>ЛКМ / ПКМ / R</td><td>огонь / прицел / перезарядка</td></tr>
+    <tr><td>1–9, колесо</td><td>выбор оружия</td></tr>
+    <tr><td>B</td><td>меню спавна: бойцы, танки, оружие</td></tr>
+    <tr><td>G / H</td><td>граната / перевязка</td></tr>
+    <tr><td>E</td><td>сесть в танк / выйти</td></tr>
+    <tr><td>T / V</td><td>замедление времени / свободная камера</td></tr>
+    <tr><td>F1 / Esc</td><td>подсказка / курсор</td></tr>
+  </table>
+
+  <footer>© Игры Робика · <a href="../../index.html">все игры</a></footer>
+</div>
+</body>
+</html>
