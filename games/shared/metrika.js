@@ -23,7 +23,8 @@
   // Карточка «Сайт сегодня» (на главной): три подписанных числа из Метрики.
   // Числа рисует Яндекс картинкой (обновляются раз в несколько минут), подписи и оформление — наши.
   function informer() {
-    var box = document.getElementById("ymInformer"); if (!box) return;
+    var SHOW_CARD = false; // карточка «Сайт сегодня» скрыта, пока информер Яндекса отдаёт нули; вернуть — true
+    var box = document.getElementById("ymInformer"); if (!box || !SHOW_CARD) return;
     var BG = "1A2130FF", img = function (m) { return '<img src="https://informer.yandex.ru/informer/' + ID + '/1_0_' + BG + '_' + BG + '_1_' + m + '?t=' + Math.floor(Date.now() / 300000) + '" data-m="' + m + '" alt="" width="80" height="15">'; };
     var rows = [
       ["👁️", "Просмотры", "pageviews", "Сколько раз сегодня открывали страницы сайта (каждое открытие считается)"],
