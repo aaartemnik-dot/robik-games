@@ -341,6 +341,9 @@
   }
 </style>
 <style>
+html,body{max-width:100%;overflow-x:clip}
+@media (max-width:400px){.logo .lt{display:none}}
+.am,.am *{box-sizing:border-box;max-width:100%}
 .ym-badge{display:flex;margin:0 0 18px}
 .fresh{padding:8px 0 28px}
 .fresh .fh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 10px}
@@ -410,7 +413,7 @@
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="#top" aria-label="Игры Робика — наверх"><i>R</i>ROBIK GAMES</a>
+    <a class="logo" href="#top" aria-label="Игры Робика — наверх"><i>R</i><span class="lt">ROBIK GAMES</span></a>
     <nav class="links" aria-label="Разделы"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#soon">Скоро</a></nav>
     <div class="nav-r">
       <button class="bell" id="bell" type="button" aria-label="Уведомления" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
@@ -857,7 +860,7 @@
 <style>
 .app-nav{height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff2a;background:#ffffff0d;color:var(--ink);font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:4px;transition:background .2s,border-color .2s}
 .app-nav:hover{background:#ffffff1a;border-color:var(--acc)}
-.app-hero{flex-basis:100%;justify-content:center;gap:10px;background:linear-gradient(135deg,#2a3c64,#1d2740);border:1px solid #3d5383;color:var(--ink);height:56px;font-weight:900}
+.app-hero{flex-basis:100%;box-sizing:border-box;max-width:100%;white-space:normal;flex-wrap:wrap;text-align:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#2a3c64,#1d2740);border:1px solid #3d5383;color:var(--ink);height:56px;font-weight:900}
 .app-hero small{font-weight:600;font-size:12px;color:var(--ink-3)}
 .app-hero:hover{border-color:var(--acc)}
 #appM{position:fixed;inset:0;z-index:300;background:#000b;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}
@@ -870,7 +873,8 @@
 .am-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0005;border-radius:14px;padding:5px;margin-bottom:16px}
 .am-tabs button{padding:9px 4px;border-radius:10px;font-weight:800;font-size:13px;color:var(--ink-2)}
 .am-tabs button[aria-selected="true"]{background:var(--acc);color:var(--acc-ink)}
-.am-b .go{width:100%;height:54px;border-radius:16px;background:var(--acc);color:var(--acc-ink);font-size:17px;font-weight:900;margin-bottom:12px;box-shadow:0 10px 30px -10px var(--acc)}
+.am-b .go{width:100%;box-sizing:border-box;min-height:54px;height:auto;padding:10px 14px;white-space:normal;line-height:1.2;text-align:center;border-radius:16px;background:var(--acc);color:var(--acc-ink);font-size:17px;font-weight:900;margin-bottom:12px;box-shadow:0 10px 30px -10px var(--acc)}
+.am-b .go2{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none}.am-b .go2 small{font-size:12px;font-weight:700;opacity:.75}
 .am-b .ok{padding:12px 14px;border-radius:14px;background:#1f6f4333;border:1px solid #2f9a5f;font-weight:700;margin-bottom:12px}
 .am-b ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}
 .am-b li{counter-increment:s;position:relative;display:block;padding:12px 12px 12px 52px;border-radius:14px;background:#ffffff0a;font-size:14.5px;line-height:1.5;min-height:52px}
@@ -904,7 +908,7 @@
     if(installed)return '<div class="ok">✅ Приложение уже установлено — ты сейчас в нём. Игры работают и без интернета.</div>';
     var here=cur(d),h='';
     if(d==='android'){
-      h+='<a class="go" style="display:grid;place-items:center;text-decoration:none" href="downloads/RobikGames.apk" download="RobikGames.apk" data-apk>⬇ Скачать приложение · APK 1,5 МБ</a>';
+      h+='<a class="go go2" href="downloads/RobikGames.apk" download="RobikGames.apk" data-apk>⬇ Скачать приложение<small>файл APK · 1,5 МБ</small></a>';
       h+='<ol><li>Скачай файл и открой его — из уведомления или из папки <b>«Загрузки»</b></li><li>Если телефон спросит, нажми <b>«Настройки»</b> и разреши установку из этого браузера</li><li>Нажми <b>«Установить»</b> — Робик появится среди приложений 🎉</li></ol>';
       h+='<div class="alt">Другой способ — без скачивания файла: '+(ev&&here?'<button type="button" data-install style="color:var(--acc);font-weight:800;padding:0">установить прямо из браузера</button>':'открой сайт в <b>Chrome</b> → меню <kbd>⋮</kbd> → <b>«Установить приложение»</b>')+'.</div>';
       h+='<p class="note">Приложению нужен Chrome на телефоне (он есть почти на всех Android). Весь прогресс в играх сохраняется, без интернета работают все игры, кроме онлайн-режимов.</p>';
