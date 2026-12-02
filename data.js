@@ -194,3 +194,10 @@ window.UPCOMING = [
     eta: "Позже",
   },
 ];
+
+// Ролики Робика на главной (вертикальные, 9:16)
+window.VIDEOS = [
+  { id: "doctor", title: "Доктор Робик", sub: "Боб на приёме у врача 🩺", src: "media/videos/doctor-robik.mp4", poster: "media/videos/doctor-robik.jpg" },
+  { id: "letsplay", title: "Робик играет в «Мой город»", sub: "Летсплей: строим мегаполис", src: "media/videos/robik-letsplay.mp4", poster: "media/videos/robik-letsplay.jpg" },
+  { id: "promo", title: "Игры Робика", sub: "Что есть на сайте", src: "media/videos/robik-promo.mp4", poster: "media/videos/robik-promo.jpg" },
+];
