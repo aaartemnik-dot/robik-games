@@ -185,7 +185,7 @@
       '<g fill="none" stroke="#3A3A44" stroke-width="1.2" opacity=".9"><circle cx="38" cy="42.5" r="8.2"/><circle cx="62" cy="42.5" r="8.2"/><path d="M46.2 42Q50 39.5 53.8 42M29.8 41L24.5 39.5M70.2 41L75.5 39.5"/></g><g fill="#BFD8EE" opacity=".18"><circle cx="38" cy="42.5" r="7.6"/><circle cx="62" cy="42.5" r="7.6"/></g>';
     return s;
   };
-  function ageBody() {
+  function ageBody() { return; // тело Боба не меняется с возрастом (меняется только портрет)
     const g = document.getElementById('ageG'); if (!g) return;
     const a = AGE(), st = ageStage(a);
     const sc = { baby: .8, child: .88, teen: .96, adult: 1, middle: 1, old: .97 }[st];
@@ -278,7 +278,6 @@
       let rrEl = document.getElementById('rlRR');
       if (!rrEl) { const x = document.getElementById('vtX'); if (x) { const dv = document.createElement('div'); dv.innerHTML = '<small>Дыхание (вдохов/мин)</small><b id="rlRR">—</b>'; x.appendChild(dv); rrEl = dv.querySelector('b'); } }
       if (rrEl) { const a = AGE(), n = baseRR(a); rrEl.textContent = S.dead ? '—' : v.rr; rrEl.style.color = !S.dead && (v.rr > n * 1.6 || v.rr < n * .6) ? '#C0392B' : ''; }
-      const hc = document.getElementById('hairCap'), hcol = ageHair(AGE()); if (hc && hcol) hc.setAttribute('fill', hcol);
       organFx(v);
     } catch (e) { }
   };
