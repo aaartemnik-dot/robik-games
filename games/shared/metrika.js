@@ -16,7 +16,7 @@
   // Числа рисует Яндекс картинкой (обновляются раз в несколько минут), подписи и оформление — наши.
   function informer() {
     var box = document.getElementById("ymInformer"); if (!box) return;
-    var BG = "1A2130FF", img = function (m) { return '<img src="https://informer.yandex.ru/informer/' + ID + '/1_0_' + BG + '_' + BG + '_1_' + m + '" alt="" width="80" height="15">'; };
+    var BG = "1A2130FF", img = function (m) { return '<img src="https://informer.yandex.ru/informer/' + ID + '/1_0_' + BG + '_' + BG + '_1_' + m + '?t=' + Math.floor(Date.now() / 300000) + '" data-m="' + m + '" alt="" width="80" height="15">'; };
     var rows = [
       ["👁️", "Просмотры", "pageviews", "Сколько раз сегодня открывали страницы сайта (каждое открытие считается)"],
       ["🚪", "Визиты", "visits", "Сколько раз сегодня заходили на сайт (несколько страниц за один заход — это один визит)"],
@@ -37,6 +37,7 @@
       rows.map(function (r) { return '<span class="r" title="' + r[3] + '"><span>' + r[0] + '</span><b>' + r[1] + '</b>' + img(r[2]) + '</span>'; }).join('') +
       '<small>По данным Яндекс Метрики, обновляется раз в несколько минут</small></a>';
     box.hidden = false;
+    setInterval(function () { box.querySelectorAll("img[data-m]").forEach(function (im) { im.src = im.src.replace(/\?t=\d+/,"?t=" + Math.floor(Date.now() / 300000)); }); }, 300000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", informer); else informer();
 })();
