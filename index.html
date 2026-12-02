@@ -522,7 +522,7 @@ html,body{max-width:100%;overflow-x:clip}
 
 <script src="vendor/lenis-1.1.13/lenis.min.js"></script>
 <script src="online/firebase-config.js"></script>
-<script src="online/net.js"></script>
+<script src="online/net.js?v=2"></script>
 <script src="data.js?v=20261202b"></script>
 <script src="robik-px.js"></script>
 <script src="robik.js"></script>
@@ -816,7 +816,7 @@ html,body{max-width:100%;overflow-x:clip}
   if (firstVisit) saveSeen();
 
   /* --- Новости из онлайн-базы (когда включён онлайн) --- */
-  const onlineOn = !!(window.RobikNet && RobikNet.ready);
+  const onlineOn = !!(window.RobikNet && RobikNet.mode === "firebase");
   $("onlineLinks").hidden = !onlineOn;
   let dbFirst = true;
   if (onlineOn) RobikNet.news.watch(list => {
@@ -961,6 +961,6 @@ html,body{max-width:100%;overflow-x:clip}
   RobikLive.watch(function(s){var e=document.getElementById('lsOn');if(!e)return;if(s.online>last&&last){e.classList.add('up');setTimeout(function(){e.classList.remove('up')},900)}last=s.online;e.textContent=s.online;var a=document.getElementById('lsApp');if(a)a.textContent=s.app?'в приложении: '+s.app:'на сайте';});
 })();
 </script>
-<script src="games/shared/metrika.js?v=11"></script>
+<script src="games/shared/metrika.js?v=12"></script>
 </body>
 </html>

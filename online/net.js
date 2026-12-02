@@ -14,7 +14,9 @@
   const CDN = [`https://www.gstatic.com/firebasejs/${VER}/`, `https://cdn.jsdelivr.net/npm/firebase@${VER}/`];
   const cfg = window.FIREBASE_CONFIG || {};
   const configured = !!(cfg.apiKey && cfg.databaseURL);
-  const mode = /[?&]net=relay\b/.test(location.search) ? "relay" : configured && !/[?&]net=local\b/.test(location.search) ? "firebase" : "local";
+  const Q = location.search;
+  const mode = /[?&]net=relay\b/.test(Q) ? "relay" : /[?&]net=local\b/.test(Q) ? "local" : configured ? "firebase" : "peer";
+  const SELF = (document.currentScript && document.currentScript.src) || location.href;
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const token = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -176,9 +178,154 @@
   }
 
   let dbP = null;
-  const db = () => dbP || (dbP = mode === "firebase" ? fbApp().then(fbDB) : Promise.resolve(mode === "relay" ? relayDB() : localDB()));
+  const db = () => dbP || (dbP = mode === "firebase" ? fbApp().then(fbDB) : Promise.resolve(mode === "relay" ? relayDB() : localDB())); // peer: сохранения/новости — в этом браузере
 
-  /* ---------------- Комнаты на двоих ---------------- */
+  /* ---------------- Комнаты на двоих через PeerJS (прямое соединение, без сервера и регистрации) ---------------- */
+  const PEER_SRC = [new URL("../vendor/peerjs-1.5.4/peerjs.min.js", SELF).href, "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js", "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"];
+  let peerLibP = null;
+  function peerLib() {
+    if (window.Peer) return Promise.resolve();
+    if (!peerLibP) peerLibP = new Promise((res, rej) => {
+      let i = 0;
+      const next = () => {
+        if (window.Peer) return res();
+        if (i >= PEER_SRC.length) { peerLibP = null; return rej(new Error("Не удалось загрузить сетевую библиотеку. Проверьте интернет.")); }
+        const sc = document.createElement("script"); sc.src = PEER_SRC[i++];
+        const t = setTimeout(() => { sc.remove(); next(); }, 8000);
+        sc.onload = () => { clearTimeout(t); window.Peer ? res() : next(); };
+        sc.onerror = () => { clearTimeout(t); sc.remove(); next(); };
+        document.head.appendChild(sc);
+      };
+      next();
+    });
+    return peerLibP;
+  }
+  const NOCONN = "Сервер соединения не отвечает. Проверьте интернет; в некоторых сетях помогает VPN или мобильный интернет.";
+  const pid = (game, code) => "robik-" + game.replace(/[^a-z0-9]/gi, "") + "-" + code;
+
+  // общий «провод»: одинаковый для хоста и гостя (on open/data/state/close, send, state, close)
+  function peerConn(game, code, host, peer) {
+    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null;
+    const emit = (e, ...a) => (h[e] || []).slice().forEach(f => { try { f(...a); } catch (err) { console.error(err); } });
+    const drop = () => { if (dc) { try { dc.close(); } catch (e) {} dc = null; } if (open) { open = false; emit("close"); } };
+    const conn = {
+      game, code, host,
+      get open() { return open; },
+      on(e, f) { (h[e] = h[e] || []).push(f); if (e === "open" && open) setTimeout(() => f(), 0); return conn; },
+      off(e, f) { h[e] = (h[e] || []).filter(x => x !== f); return conn; },
+      send(m) { if (open && dc) try { dc.send({ d: m }); } catch (e) {} },
+      state(o) { if (open && dc) try { dc.send({ s: o }); } catch (e) {} },
+      close() { if (closed) return; closed = true; clearInterval(hb); drop(); try { peer.destroy(); } catch (e) {} },
+      _attach(c) {
+        dc = c; last = performance.now();
+        c.on("data", m => {
+          if (c !== dc || !m) return; last = performance.now();
+          if (m.full) { conn._fail && conn._fail(new Error("В этой комнате уже двое игроков")); return; }
+          if (m.d !== undefined) emit("data", m.d); else if (m.s !== undefined) emit("state", m.s);
+        });
+        c.on("close", () => { if (c === dc) drop(); });
+        c.on("error", () => { if (c === dc) drop(); });
+        open = true; emit("open");
+      },
+      _busy() { return !!(dc && open); },
+    };
+    // пульс: WebRTC иногда долго не замечает обрыв
+    hb = setInterval(() => {
+      if (!open || !dc) return;
+      try { dc.send({ p: 1 }); } catch (e) {}
+      if (performance.now() - last > 9000) drop();
+    }, 2000);
+    addEventListener("pagehide", () => conn.close());
+    return conn;
+  }
+
+  function peerCreate(game) {
+    return peerLib().then(() => new Promise((res, rej) => {
+      let tries = 0;
+      const attempt = () => {
+        const code = genCode(), peer = new Peer(pid(game, code), { debug: 0 });
+        const conn = peerConn(game, code, true, peer);
+        const t = setTimeout(() => { peer.destroy(); rej(new Error(NOCONN)); }, 15000);
+        peer.on("open", () => { clearTimeout(t); res(conn); });
+        peer.on("connection", c => {
+          c.on("open", () => {
+            if (conn._busy()) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
+            conn._attach(c);
+          });
+        });
+        peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });   // сервер сигналов отвалился — новые гости не найдут, игра идёт дальше
+        peer.on("error", e => {
+          if (e.type === "unavailable-id" && ++tries < 6) { clearTimeout(t); peer.destroy(); attempt(); }
+          else if (!peer.open) { clearTimeout(t); peer.destroy(); rej(new Error(NOCONN)); }
+        });
+      };
+      attempt();
+    }));
+  }
+
+  function peerJoin(game, code) {
+    code = normalize(code);
+    if (code.length < 4) return Promise.reject(new Error("Введите код комнаты"));
+    return peerLib().then(() => new Promise((res, rej) => {
+      const peer = new Peer({ debug: 0 }), conn = peerConn(game, code, false, peer);
+      let done = false;
+      const fail = err => { if (done) return; done = true; clearTimeout(t); conn.close(); rej(err); };
+      conn._fail = err => { if (!done) fail(err); else conn.close(); };
+      const t = setTimeout(() => fail(new Error(peer.open ? "Комната не отвечает — проверьте код или попросите друга создать новую" : NOCONN)), 15000);
+      peer.on("open", () => {
+        const c = peer.connect(pid(game, code), { reliable: true, serialization: "json" });
+        c.on("open", () => setTimeout(() => { if (done) return; done = true; clearTimeout(t); conn._attach(c); res(conn); }, 250)); // ждём «full» от хоста
+        c.on("data", m => { if (m && m.full) fail(new Error("В этой комнате уже двое игроков")); });
+      });
+      peer.on("error", e => fail(new Error(e.type === "peer-unavailable" ? "Комната не найдена — проверьте код" : NOCONN)));
+    }));
+  }
+
+  // Случайный соперник без сервера: коды ожидающих комнат объявляются через ntfy.sh (открытая доска сообщений)
+  const MM = game => "https://ntfy.sh/robik-mm-" + game.replace(/[^a-z0-9]/gi, "") + "-k7p2v9";
+  async function mmWaiting(game) {
+    try {
+      const r = await fetch(MM(game) + "/json?poll=1&since=30s", { cache: "no-store" });
+      const txt = await r.text();
+      return txt.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
+        .filter(m => m && m.event === "message" && /^[A-Z0-9]{5}$/.test(m.message)).sort((a, b) => b.time - a.time).map(m => m.message);
+    } catch (e) { return []; }
+  }
+  const mmAnnounce = (game, code) => fetch(MM(game), { method: "POST", body: code }).catch(() => {});
+  function peerQuick(game, onStatus) {
+    let cancelled = false, mine = null;
+    const say = t => { try { onStatus && onStatus(t); } catch (e) {} };
+    const promise = (async () => {
+      const tried = new Set();
+      say("Ищем соперника…");
+      for (const code of (await mmWaiting(game)).filter((c, i, a) => a.indexOf(c) === i).slice(0, 4)) {
+        if (cancelled) break; tried.add(code);
+        say("Соперник найден, подключаемся…");
+        try { return await peerJoin(game, code); } catch (e) {}
+      }
+      if (cancelled) throw new Error("Поиск отменён");
+      mine = await peerCreate(game);
+      let wake = null; mine.on("open", () => wake && wake());
+      while (!cancelled && !mine.open) {
+        mmAnnounce(game, mine.code);
+        say("Ждём второго игрока… (позовите друга тоже нажать «Случайный соперник»)");
+        await new Promise(r => { wake = r; setTimeout(r, 12000); });
+        wake = null;
+        if (mine.open) break;
+        // вдруг кто-то другой тоже ждёт — подключимся к нему
+        for (const code of await mmWaiting(game)) {
+          if (cancelled || mine.open || code === mine.code || tried.has(code) || code > mine.code) continue; // меньший код идёт к большему, чтобы двое не «встречались» одновременно
+          tried.add(code);
+          try { const c = await peerJoin(game, code); if (mine.open) { c.close(); break; } mine.close(); mine = null; return c; } catch (e) {}
+        }
+      }
+      if (cancelled) throw new Error("Поиск отменён");
+      return mine;
+    })();
+    return { promise, async cancel() { cancelled = true; if (mine && !mine.open) mine.close(); } };
+  }
+
+  /* ---------------- Комнаты на двоих (Firebase / тест) ---------------- */
   function makeConn(D, game, code, host) {
     const base = `rooms/${game}/${code}`, me = host ? "H" : "G", other = host ? "G" : "H";
     const h = {}, offs = [];
@@ -214,6 +361,7 @@
   }
 
   async function createRoom(game) {
+    if (mode === "peer") return peerCreate(game);
     const D = await db();
     for (let i = 0; i < 10; i++) {
       const code = genCode(), tok = token();
@@ -227,6 +375,7 @@
   }
 
   async function joinRoom(game, code) {
+    if (mode === "peer") return peerJoin(game, code);
     code = normalize(code);
     if (code.length < 4) throw new Error("Введите код комнаты");
     const D = await db(), tok = token();
@@ -242,6 +391,7 @@
 
   // Случайный соперник: общая «очередь» из одной записи на игру.
   function quickMatch(game, onStatus) {
+    if (mode === "peer") return peerQuick(game, onStatus);
     let cancelled = false, mine = null;
     const say = t => { try { onStatus && onStatus(t); } catch (e) {} };
     const promise = (async () => {
@@ -318,7 +468,7 @@
   const localUser = () => { try { const e = sessionStorage.getItem("robik-admin"); return e ? { email: e } : null; } catch (e) { return null; } };
   const auth = {
     async signIn(email, pass) {
-      if (mode === "local") {
+      if (mode === "local" || mode === "peer") {
         try { sessionStorage.setItem("robik-admin", email || "test@local"); } catch (e) {}
         authCbs.forEach(cb => cb(localUser())); return localUser();
       }
@@ -327,11 +477,11 @@
       return { email: c.user.email };
     },
     async signOut() {
-      if (mode === "local") { try { sessionStorage.removeItem("robik-admin"); } catch (e) {} authCbs.forEach(cb => cb(null)); return; }
+      if (mode === "local" || mode === "peer") { try { sessionStorage.removeItem("robik-admin"); } catch (e) {} authCbs.forEach(cb => cb(null)); return; }
       (await fbAuth()).signOut();
     },
     onChange(cb) {
-      if (mode === "local") { authCbs.add(cb); setTimeout(() => cb(localUser()), 0); return () => authCbs.delete(cb); }
+      if (mode === "local" || mode === "peer") { authCbs.add(cb); setTimeout(() => cb(localUser()), 0); return () => authCbs.delete(cb); }
       let off = () => {};
       fbAuth().then(a => { off = a.onAuthStateChanged(u => cb(u ? { email: u.email } : null)); }).catch(() => cb(null));
       return () => off();
@@ -381,7 +531,7 @@
 
   // ready — онлайн включён для игроков: настроен Firebase, или явно включён тестовый режим (?net=local).
   // Пока не настроен — игры и сайт показывают онлайн как «скоро».
-  const ready = mode === "firebase" || mode === "relay" || /[?&]net=local\b/.test(location.search);
-  window.RobikNet = { mode, configured, ready, normalize, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
+  const ready = true; // peer работает без настройки
+  window.RobikNet = { mode, configured, ready, normalize, peerLib, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
   if (stats.on) setTimeout(() => stats.track().catch(() => {}), 800);
 })();

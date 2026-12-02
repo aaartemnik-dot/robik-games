@@ -52,6 +52,7 @@
 
   let veil, spot, card, cv, step = 0, timer = 0;
   function place() {
+    if (!card || !card.isConnected) return;
     const s = STEPS[step], el = s.el && s.el();
     const vw = innerWidth, vh = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
     if (el && el.getBoundingClientRect().width) {
