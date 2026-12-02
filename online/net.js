@@ -281,64 +281,104 @@
   // MQTT-«провод», похожий на соединение PeerJS (on data/close, send, close)
   function mqChan(C, outTopic, me) {
     const h = {}; let closed = false;
+    const fire = bye => (h.close || []).slice().forEach(f => f(bye));
     const ch = {
       on(e, f) { (h[e] = h[e] || []).push(f); return ch; },
       send(m) { if (!closed) C.pub(outTopic, { f: me, x: m }); },
-      close() { if (closed) return; closed = true; C.pub(outTopic, { f: me, bye: 1 }); (h.close || []).forEach(f => f()); },
-      _in(m) { if (closed) return; if (m.bye) { closed = true; (h.close || []).forEach(f => f()); } else if (m.x !== undefined) (h.data || []).forEach(f => f(m.x)); },
+      close() { if (closed) return; closed = true; C.pub(outTopic, { f: me, bye: 1 }); fire(false); },
+      _in(m) { if (closed) return; if (m.bye) { closed = true; fire(true); } else if (m.x !== undefined) (h.data || []).forEach(f => f(m.x)); },
+      drop() { if (closed) return; closed = true; fire(false); },   // закрыть молча (без «пока» другу)
+      get closed() { return closed; },
       via: "mq",
     };
     return ch;
   }
 
-  // общая «комната»: одинаковая для хоста и гостя (on open/data/state/close, send, state, close)
+  /* Общая «комната» для хоста и гостя (on open/data/state/close, send, state, close).
+     Внутри — несколько «проводов» сразу (прямой PeerJS + серверы MQTT). Каждое сообщение уходит
+     по всем живым проводам с номером, дубли отбрасываются: если прямое соединение тихо умерло
+     (так бывает у телефонов на мобильном интернете), игра идёт дальше через серверы. */
+  const GRACE = 30000;     // сколько ждём возвращения друга, прежде чем сказать «отключился»
   function makeRoom(game, code, host) {
-    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null, lastS = 0, stT = null, stQ = null, hidAt = 0;
-    const cleanup = [];
+    const h = {}, links = [], seenQ = new Set(), cleanup = [];
+    let open = false, closed = false, last = 0, hb = null, hidAt = 0, q = 0, maxQ = 0, graceT = null;
     const emit = (e, ...a) => (h[e] || []).slice().forEach(f => { try { f(...a); } catch (err) { console.error(err); } });
-    const drop = () => { if (dc) { const c = dc; dc = null; try { c.close(); } catch (e) {} } if (open) { open = false; emit("close"); } };
+    const lost = () => { clearTimeout(graceT); graceT = null; if (open) { open = false; emit("close"); } };
+    function sendAll(m, isState) {
+      const now = performance.now();
+      links.forEach(L => {
+        if (isState && L.via === "mq") {   // через серверы — не чаще 12 раз в секунду
+          if (now - L.lastS < 80) { L.pend = m; if (!L.t) L.t = setTimeout(() => { L.t = null; if (L.pend) { L.lastS = performance.now(); try { L.c.send(L.pend); } catch (e) {} L.pend = null; } }, 80); return; }
+          L.lastS = now;
+        }
+        try { L.c.send(m); } catch (e) {}
+      });
+    }
+    function noLinks(bye) {
+      if (closed) return;
+      if (bye) { lost(); return; }                     // друг вышел сам
+      if (!host && conn._rejoin) conn._rejoin();       // гость пробует подключиться заново
+      clearTimeout(graceT); graceT = setTimeout(() => { if (!links.length) lost(); }, GRACE);
+    }
     const conn = {
-      game, code, host,
+      game, code, host, gt: null,
       get open() { return open; },
-      get via() { return dc ? (dc.via || "peer") : ""; },
+      get via() { return links.map(L => L.via).join("+"); },
       on(e, f) { (h[e] = h[e] || []).push(f); if (e === "open" && open) setTimeout(() => f(), 0); return conn; },
       off(e, f) { h[e] = (h[e] || []).filter(x => x !== f); return conn; },
-      send(m) { if (open && dc) try { dc.send({ d: m }); } catch (e) {} },
-      state(o) {
-        if (!open || !dc) return;
-        // через сервер сообщений — не чаще 12 раз в секунду (прямое соединение — без ограничений)
-        const gap = dc.via === "mq" ? 80 : 0, now = performance.now();
-        if (now - lastS >= gap) { lastS = now; try { dc.send({ s: o }); } catch (e) {} }
-        else { stQ = o; if (!stT) stT = setTimeout(() => { stT = null; if (stQ && dc) { lastS = performance.now(); try { dc.send({ s: stQ }); } catch (e) {} stQ = null; } }, gap - (now - lastS)); }
+      send(m) { if (open) sendAll({ q: ++q, d: m }); },
+      state(o) { if (open) sendAll({ q: ++q, s: o }, true); },
+      close() {
+        if (closed) return; closed = true; clearInterval(hb); clearTimeout(graceT);
+        links.splice(0).forEach(L => { try { if (L.via !== "mq") L.c.send({ bye: 1 }); } catch (e) {} setTimeout(() => { try { L.c.close(); } catch (e) {} }, 100); });
+        lost(); cleanup.forEach(f => { try { f(); } catch (e) {} });
       },
-      close() { if (closed) return; closed = true; clearInterval(hb); drop(); cleanup.forEach(f => { try { f(); } catch (e) {} }); },
       _attach(c) {
-        dc = c; last = performance.now();
+        if (closed) { try { c.close(); } catch (e) {} return; }
+        const L = { c, via: c.via || "peer", lastS: 0, t: null, pend: null, lastIn: performance.now() };
+        links.push(L); last = performance.now(); clearTimeout(graceT); graceT = null;
+        const gone = bye => { const i = links.indexOf(L); if (i < 0) return; links.splice(i, 1); clearTimeout(L.t); try { c.drop ? c.drop() : c.close(); } catch (e) {} if (!links.length) noLinks(bye === true); };
+        L.gone = gone;
         c.on("data", m => {
-          if (c !== dc || !m) return; last = performance.now();
-          if (m.full) { conn._fail && conn._fail(new Error("В этой комнате уже двое игроков")); return; }
+          if (!m || links.indexOf(L) < 0) return;
+          last = L.lastIn = performance.now();
+          if (m.bye) { gone(true); return; }
+          if (m.q) {
+            if (m.q <= maxQ - 3000 || seenQ.has(m.q)) return;
+            seenQ.add(m.q); if (m.q > maxQ) maxQ = m.q;
+            if (seenQ.size > 4000) for (const x of seenQ) if (x < maxQ - 3000) seenQ.delete(x);
+          }
           if (m.d !== undefined) emit("data", m.d); else if (m.s !== undefined) emit("state", m.s);
         });
-        c.on("close", () => { if (c === dc) { dc = null; if (open) { open = false; emit("close"); } } });
-        c.on("error", () => { if (c === dc) drop(); });
-        open = true; emit("open");
+        c.on("close", gone); c.on("error", () => gone(false));
+        if (!open) { open = true; emit("open"); }
       },
-      _busy() { return !!(dc && open); },
+      _has(via) { return links.some(L => L.via === via); },
+      _busy() { return open; },
       _cleanup: f => cleanup.push(f),
+      _reset() { maxQ = 0; seenQ.clear(); },   // новый гость — нумерация сообщений с нуля
     };
-    hb = setInterval(() => {   // пульс: обрыв замечаем за ~10 секунд
-      if (!open || !dc) return;
-      try { dc.send({ p: 1 }); } catch (e) {}
+    hb = setInterval(() => {   // пульс по всем проводам; провод, по которому 25 с тишина, закрываем
+      if (closed || !links.length) return;
+      links.forEach(L => { try { L.c.send({ p: 1 }); } catch (e) {} });
       if (document.hidden) { hidAt = performance.now(); return; }
-      if (performance.now() - hidAt < 15000) return;          // только что вернулись в игру — даём связи восстановиться
-      if (performance.now() - last > 25000) drop();
+      if (performance.now() - hidAt < 15000) return;           // только что вернулись в игру
+      const now = performance.now();
+      links.slice().forEach(L => { if (now - L.lastIn > 25000) L.gone(false); });
     }, 2500);
-    document.addEventListener("visibilitychange", () => { hidAt = performance.now(); if (!document.hidden && open && dc) try { dc.send({ p: 1 }); } catch (e) {} });
+    document.addEventListener("visibilitychange", () => { hidAt = performance.now(); if (!document.hidden) links.forEach(L => { try { L.c.send({ p: 1 }); } catch (e) {} }); });
     addEventListener("pagehide", () => conn.close());
     return conn;
   }
 
   // ---- хост: слушает сразу оба канала; комната готова, как только заработал хотя бы один ----
+  // Гостя узнаём по его метке gt: свой гость может прийти по обоим каналам и переподключаться, чужого не пускаем.
+  function admit(conn, gt) {
+    if (!gt) return false;
+    if (conn.open && conn.gt && conn.gt !== gt) return false;
+    if (conn.gt !== gt) { conn.gt = gt; conn._reset(); }
+    return true;
+  }
   function peerCreate(game) {
     const code = genCode(), conn = makeRoom(game, code, true);
     const viaPeer = peerLib().then(() => new Promise((res, rej) => {
@@ -347,11 +387,12 @@
       const t = setTimeout(() => rej(new Error("peer timeout")), 12000);
       peer.on("open", () => { clearTimeout(t); res(); });
       peer.on("connection", c => c.on("open", () => {
-        if (conn._busy()) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
+        const gt = c.metadata && c.metadata.gt;
+        if (!admit(conn, gt)) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
         try { c.send({ w: 1 }); } catch (e) {}
         conn._attach(c);
       }));
-      peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+      peer.on("disconnected", () => { if (!peer.destroyed) try { peer.reconnect(); } catch (e) {} });
       peer.on("error", e => { if (!peer.open) { clearTimeout(t); rej(e); } });
     }));
     const viaMq = mq().then(C => {
@@ -359,9 +400,11 @@
       const off = C.on(TOP(game, code, "h"), m => {
         if (!m || !m.f) return;
         if (m.j) {
-          if (conn._busy() && !chans.has(m.f)) { C.pub(TOP(game, code, "g" + m.f), { full: 1 }); return; }
-          if (!chans.has(m.f)) { const ch = mqChan(C, TOP(game, code, "g" + m.f), "H"); chans.set(m.f, ch); ch.on("close", () => chans.delete(m.f)); C.pub(TOP(game, code, "g" + m.f), { w: 1 }); conn._attach(ch); }
-          else C.pub(TOP(game, code, "g" + m.f), { w: 1 });
+          const out = TOP(game, code, "g" + m.f);
+          if (!admit(conn, m.f)) { C.pub(out, { full: 1 }); return; }
+          let ch = chans.get(m.f);
+          if (!ch || ch.closed) { ch = mqChan(C, out, "H"); chans.set(m.f, ch); ch.on("close", () => { if (chans.get(m.f) === ch) chans.delete(m.f); }); conn._attach(ch); }
+          C.pub(out, { w: 1 });
           return;
         }
         const ch = chans.get(m.f); if (ch) ch._in(m);
@@ -375,46 +418,66 @@
     });
   }
 
-  // ---- гость: сначала пробует прямое соединение, через 2,5 с параллельно — через серверы сообщений ----
+  // ---- гость: подключается сразу по обоим каналам; при обрыве сам переподключается к той же комнате ----
   function peerJoin(game, code) {
     code = normalize(code);
     if (code.length < 4) return Promise.reject(new Error("Введите код комнаты"));
-    const conn = makeRoom(game, code, false);
-    return new Promise((res, rej) => {
-      let done = false, fails = 0, full = false, notFound = 0;
-      const win = c => { if (done) { try { c.close(); } catch (e) {} return; } done = true; clearTimeout(T); conn._attach(c); res(conn); };
-      const lose = err => { if (done) return; if (err === "full") full = true; if (err === "nf") notFound++; if (++fails === 2) finish(); };
-      const finish = () => { if (done) return; done = true; clearTimeout(T); conn.close(); rej(new Error(full ? "В этой комнате уже двое игроков" : notFound ? "Комната не найдена — проверьте код" : NOCONN)); };
-      const T = setTimeout(finish, 16000);
-      conn._fail = err => { if (!done) lose("full"); else conn.close(); };
-      // 1) PeerJS
-      peerLib().then(() => {
-        const peer = new Peer({ debug: 0 }); conn._cleanup(() => peer.destroy());
-        peer.on("open", () => {
-          const c = peer.connect(pid(game, code), { reliable: true, serialization: "json" });
+    const conn = makeRoom(game, code, false), gt = token();
+    conn.gt = gt;
+    let peer = null, mqLink = null, mqOff = null, knock = null, rejoinT = null;
+
+    // одна попытка подключить недостающие провода; onRes(ok, why) — по каждому каналу
+    function linkUp(onRes) {
+      // 1) прямое соединение
+      if (!conn._has("peer")) peerLib().then(() => {
+        const go = () => {
+          const c = peer.connect(pid(game, code), { reliable: true, serialization: "json", metadata: { gt } });
           let got = false;
-          c.on("data", m => { if (got || !m) return; if (m.full) { got = true; lose("full"); } else if (m.w) { got = true; win(c); } });
+          const t = setTimeout(() => { if (!got) { got = true; try { c.close(); } catch (e) {} onRes(false, "net"); } }, 12000);
+          c.on("data", m => { if (got || !m) return; if (m.full) { got = true; clearTimeout(t); onRes(false, "full"); } else if (m.w) { got = true; clearTimeout(t); conn._attach(c); onRes(true); } });
+        };
+        if (peer && !peer.destroyed && peer.open) return go();
+        if (peer) try { peer.destroy(); } catch (e) {}
+        peer = new Peer({ debug: 0 });
+        peer.on("open", go);
+        peer.on("error", e => onRes(false, e.type === "peer-unavailable" ? "nf" : "net"));
+      }, () => onRes(false, "net"));
+      // 2) серверы сообщений
+      if (!conn._has("mq")) mq().then(C => {
+        const inT = TOP(game, code, "g" + gt), outT = TOP(game, code, "h");
+        if (!mqOff) mqOff = C.on(inT, m => {
+          if (!m) return;
+          if (m.full) { clearInterval(knock); knock = null; onRes(false, "full"); return; }
+          if (m.w) { clearInterval(knock); knock = null; if (!mqLink || mqLink.closed) { mqLink = mqChan(C, outT, gt); conn._attach(mqLink); onRes(true); } return; }
+          if (mqLink) mqLink._in(m);
         });
-        peer.on("error", e => lose(e.type === "peer-unavailable" ? "nf" : "net"));
-      }, () => lose("net"));
-      // 2) MQTT
-      setTimeout(() => {
+        clearInterval(knock); let tries = 0;
+        C.pub(outT, { f: gt, j: 1 });
+        knock = setInterval(() => { if (conn._has("mq")) { clearInterval(knock); knock = null; return; } if (++tries > 10) { clearInterval(knock); knock = null; onRes(false, "nf"); return; } C.pub(outT, { f: gt, j: 1 }); }, 1000);
+      }, () => onRes(false, "net"));
+    }
+    conn._cleanup(() => { clearInterval(knock); clearTimeout(rejoinT); if (mqOff) mqOff(); if (peer) try { peer.destroy(); } catch (e) {} });
+
+    // связь пропала совсем — повторяем подключение каждые 4 секунды, пока не вернётся (комната сама закроется через 30 с)
+    conn._rejoin = () => {
+      clearTimeout(rejoinT);
+      const again = () => { if (!conn.open || conn._has("peer") && conn._has("mq")) return; linkUp(() => {}); rejoinT = setTimeout(again, 4000); };
+      again();
+    };
+    // пока игра идёт по одному каналу — время от времени пробуем поднять второй
+    const fill = setInterval(() => { if (conn.open && (!conn._has("peer") || !conn._has("mq"))) linkUp(() => {}); }, 20000);
+    conn._cleanup(() => clearInterval(fill));
+
+    return new Promise((res, rej) => {
+      let done = false, fails = 0, full = false, nf = false;
+      const T = setTimeout(() => finish(), 16000);
+      const finish = () => { if (done) return; done = true; clearTimeout(T); conn.close(); rej(new Error(full ? "В этой комнате уже двое игроков" : nf ? "Комната не найдена — проверьте код" : NOCONN)); };
+      linkUp((ok, why) => {
         if (done) return;
-        mq().then(C => {
-          if (done) return;
-          const me = token(), inT = TOP(game, code, "g" + me), outT = TOP(game, code, "h");
-          let ch = null, tries = 0;
-          const off = C.on(inT, m => {
-            if (!m) return;
-            if (m.full) { clearInterval(knock); lose("full"); return; }
-            if (m.w) { clearInterval(knock); if (!ch) { ch = mqChan(C, outT, me); win(ch); } return; }
-            if (ch) ch._in(m);
-          });
-          conn._cleanup(() => { clearInterval(knock); if (ch) ch.close(); off(); });
-          const knock = setInterval(() => { if (done && !ch) return clearInterval(knock); if (++tries > 8) { clearInterval(knock); lose("nf"); return; } C.pub(outT, { f: me, j: 1 }); }, 1000);
-          C.pub(outT, { f: me, j: 1 });
-        }, () => lose("net"));
-      }, NOPEER || /[?&]mqfast/.test(Q) ? 0 : 2500);
+        if (ok) { done = true; clearTimeout(T); res(conn); return; }
+        if (why === "full") full = true; if (why === "nf") nf = true;
+        if (++fails >= 2) finish();
+      });
     });
   }
 
@@ -464,7 +527,7 @@
   }
 
   // проверка связи для окна онлайна: прямое соединение (сервер PeerJS) и сколько серверов сообщений доступно
-  const NETVER = 5, DG = { peer: "проверяем…", probing: false };
+  const NETVER = 6, DG = { peer: "проверяем…", probing: false };
   function diag() {
     if (!DG.probing) {
       DG.probing = true;
