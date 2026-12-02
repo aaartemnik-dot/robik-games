@@ -904,8 +904,10 @@
     if(installed)return '<div class="ok">✅ Приложение уже установлено — ты сейчас в нём. Игры работают и без интернета.</div>';
     var here=cur(d),h='';
     if(d==='android'){
+      var chrome=/Chrome\//.test(ua)&&!yandex&&!samsung&&!/OPR|Opera|MiuiBrowser|HeyTap|UCBrowser|Firefox/i.test(ua);
+      if(here&&!chrome&&!ev){var intent='intent://'+location.host+location.pathname+'?app=1#Intent;scheme=https;package=com.android.chrome;end';h+='<div class="alt" style="margin:0 0 12px">⚠️ '+(yandex?'Яндекс Браузер':'Этот браузер')+' умеет делать только <b>ярлык-ссылку</b>, а не приложение. Настоящее приложение ставит <b>Chrome</b>.</div><a class="go" style="display:grid;place-items:center" href="'+intent+'">Открыть в Chrome и установить</a>';}
       h+=here?goBtn():'';
-      h+='<ol>'+(here&&ev?'<li>Или вручную: нажми <b>⋮</b> в браузере</li>':'<li>Открой этот сайт на Android в <b>Chrome</b>, <b>Яндекс Браузере</b> или <b>Samsung Internet</b></li><li>Нажми меню <kbd>⋮</kbd> (или <kbd>☰</kbd>) в углу браузера</li>')+'<li>Выбери <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b></li><li>Готово — иконка Робика появится на рабочем столе 🎉</li></ol>';
+      h+='<ol>'+(here&&ev?'<li>Или вручную: нажми <b>⋮</b> в браузере</li>':'<li>Открой этот сайт на Android в <b>Chrome</b> (в Яндекс Браузере получится только ярлык-ссылка)</li><li>Нажми меню <kbd>⋮</kbd> (или <kbd>☰</kbd>) в углу браузера</li>')+'<li>Выбери <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b></li><li>Готово — иконка Робика появится на рабочем столе 🎉</li></ol>';
       h+='<p class="note">Приложение займёт ~15 МБ и будет обновляться само. Без интернета работают все игры, кроме онлайн-режимов.</p>';
     }else if(d==='ios'){
       h+=(here&&!safari?'<div class="alt">⚠️ На iPhone установить можно только из <b>Safari</b>. Скопируй адрес сайта и открой его в Safari.</div><br>':'');
@@ -913,7 +915,7 @@
       h+='<p class="note">После первого запуска игры сохраняются и работают без интернета.</p>';
     }else{
       h+=here?goBtn():'';
-      h+='<ol>'+(here&&ev?'<li>Или вручную, если кнопка не сработала:</li>':'')+'<li>Открой сайт в <b>Chrome</b>, <b>Edge</b> или <b>Яндекс Браузере</b></li><li>Нажми значок <kbd>⊕</kbd> / <kbd>⬇</kbd> справа в адресной строке<br><small>или меню <kbd>⋮</kbd> → <b>«Сохранить и поделиться» → «Установить»</b></small></li><li>Нажми <b>«Установить»</b> — появится ярлык на рабочем столе и в меню «Пуск» 🎉</li></ol>';
+      h+='<ol>'+(here&&ev?'<li>Или вручную, если кнопка не сработала:</li>':'')+'<li>Открой сайт в <b>Google Chrome</b> или <b>Microsoft Edge</b></li><li>Нажми значок <kbd>⊕</kbd> / <kbd>⬇</kbd> справа в адресной строке<br><small>или меню <kbd>⋮</kbd> → <b>«Сохранить и поделиться» → «Установить»</b></small></li><li>Нажми <b>«Установить»</b> — появится ярлык на рабочем столе и в меню «Пуск» 🎉</li></ol>';
       h+='<div class="alt">🪖 Ищешь <b>WarSim</b>? Это отдельная программа для Windows — она скачивается на <a href="games/warsim/index.html">странице игры</a>.</div>';
     }
     return h;
