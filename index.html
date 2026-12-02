@@ -438,7 +438,7 @@
       <nav aria-label="Подвал"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#soon">Скоро</a><a data-soc="max" href="#" target="_blank" rel="noopener">Max</a><a data-soc="tg" href="#" target="_blank" rel="noopener">Telegram</a><a data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a><span id="onlineLinks" hidden><a href="online/check.html">Проверка связи</a> · <a href="admin.html">Админ</a></span></nav>
     </div>
     <div class="huge" aria-hidden="true">Robik<span>.</span></div>
-    <div class="copy mono"><span>© <span id="year"></span> Робик</span><span>Прогресс в играх хранится в твоём браузере</span></div>
+    <div class="copy mono"><span>© <span id="year"></span> Робик</span><span>Прогресс в играх хранится в твоём браузере</span><span id="ymInformer" hidden></span></div>
   </div>
 </footer>
 
@@ -757,5 +757,6 @@
   setTimeout(() => { if (dbFirst) { dbFirst = false; announce(); } }, onlineOn ? 2500 : 300);
 })();
 </script>
+<script src="games/shared/metrika.js"></script>
 </body>
 </html>
