@@ -3,7 +3,7 @@
    На localhost не считает, чтобы тесты не портили статистику. */
 (function () {
   "use strict";
-  var ID = 0;
+  var ID = 114821639;
   if (!ID || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
   (function (m, e, t, r, i, k, a) {
     m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
