@@ -14,7 +14,7 @@
   const CDN = [`https://www.gstatic.com/firebasejs/${VER}/`, `https://cdn.jsdelivr.net/npm/firebase@${VER}/`];
   const cfg = window.FIREBASE_CONFIG || {};
   const configured = !!(cfg.apiKey && cfg.databaseURL);
-  const mode = configured && !/[?&]net=local\b/.test(location.search) ? "firebase" : "local";
+  const mode = /[?&]net=relay\b/.test(location.search) ? "relay" : configured && !/[?&]net=local\b/.test(location.search) ? "firebase" : "local";
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const token = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -129,8 +129,54 @@
     };
   }
 
+  /* ---------------- Режим relay: локальный сервер-посредник (разные браузеры на одном компьютере) ---------------- */
+  function relayDB() {
+    let tree = {}, ver = 0, n = 0;
+    const listeners = new Set(), disc = [];
+    const parts = p => p.split("/").filter(Boolean);
+    const getAt = (t, p) => parts(p).reduce((o, k) => (o == null || o[k] === undefined ? null : o[k]), t);
+    const notify = () => listeners.forEach(l => l());
+    let busy = false, again = false;
+    async function refresh() {
+      if (busy) { again = true; return; } busy = true;
+      try { const j = await (await fetch("/__db", { cache: "no-store" })).json(); tree = j.d; ver = j.v; notify(); } catch (e) {}
+      busy = false; if (again) { again = false; refresh(); }
+    }
+    const es = new EventSource("/__db/events"); es.onmessage = () => refresh();
+    const ready = refresh();
+    const apply = async (ops, base) => {
+      const r = await fetch("/__db/apply", { method: "POST", body: JSON.stringify({ ops, base }) });
+      const j = await r.json();
+      if (r.status === 409) { tree = j.d; ver = j.v; return false; }
+      return true;
+    };
+    const pushId = () => Date.now().toString(36).padStart(9, "0") + (n++).toString(36).padStart(4, "0") + Math.random().toString(36).slice(2, 6);
+    addEventListener("pagehide", () => { if (disc.length) navigator.sendBeacon("/__db/apply", JSON.stringify({ ops: disc })); });
+    return {
+      async get(p) { await ready; await refresh(); return getAt(tree, p); },
+      async set(p, v) { await apply([[p, v]]); },
+      async remove(p) { await apply([[p, null]]); },
+      async push(p, v) { const k = pushId(); await apply([[p + "/" + k, v]]); return k; },
+      onValue(p, cb) { let last; const l = () => { const v = getAt(tree, p), s = JSON.stringify(v); if (s !== last) { last = s; cb(v); } }; listeners.add(l); ready.then(l); return () => listeners.delete(l); },
+      onChild(p, cb) { const seen = new Set(); const l = () => { const v = getAt(tree, p) || {}; Object.keys(v).sort().forEach(k => { if (!seen.has(k)) { seen.add(k); cb(k, v[k]); } }); }; listeners.add(l); ready.then(l); return () => listeners.delete(l); },
+      async tx(p, fn) {
+        await ready;
+        for (let i = 0; i < 20; i++) {
+          await refresh();
+          const cur = getAt(tree, p), nv = fn(cur == null ? null : JSON.parse(JSON.stringify(cur)));
+          if (nv === undefined) return { ok: false, val: cur };
+          if (await apply([[p, nv]], ver)) return { ok: true, val: nv == null ? null : JSON.parse(JSON.stringify(nv)) };
+        }
+        throw new Error("Сервер занят, попробуйте ещё раз");
+      },
+      onDisc(p, v) { disc.push([p, v == null ? null : v]); },
+      cancelDisc(p) { for (let i = disc.length - 1; i >= 0; i--) if (disc[i][0] === p) disc.splice(i, 1); },
+      onConnected(cb) { setTimeout(() => cb(true), 0); return () => {}; },
+    };
+  }
+
   let dbP = null;
-  const db = () => dbP || (dbP = mode === "firebase" ? fbApp().then(fbDB) : Promise.resolve(localDB()));
+  const db = () => dbP || (dbP = mode === "firebase" ? fbApp().then(fbDB) : Promise.resolve(mode === "relay" ? relayDB() : localDB()));
 
   /* ---------------- Комнаты на двоих ---------------- */
   function makeConn(D, game, code, host) {
@@ -292,10 +338,50 @@
     },
   };
 
+  /* ---------------- Счётчик сайта: онлайн сейчас, сегодня, всего ----------------
+     stats/online/{id} = { t, app } — отметка «я на сайте» (удаляется при уходе, обновляется раз в минуту)
+     stats/days/{ГГГГ-ММ-ДД}/v — визиты за день; stats/total/v — визиты за всё время (визит = открытие сайта во вкладке) */
+  const stats = (() => {
+    let started = false;
+    const day = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // день по Москве
+    const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+    const inc = v => (typeof v === "number" ? v : 0) + 1;
+    async function track() {
+      if (started || mode !== "firebase") return; started = true;
+      const D = await db();
+      let id = ss.get("robik-sid"); if (!id) { id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); ss.set("robik-sid", id); }
+      const app = matchMedia("(display-mode: standalone)").matches || /[?&]source=app\b/.test(location.search) || ss.get("robik-app") === "1";
+      if (app) ss.set("robik-app", "1");
+      const me = "stats/online/" + id, mark = () => D.set(me, { t: Date.now(), app: !!app }).catch(() => {});
+      D.onConnected(on => { if (on) { D.onDisc(me, null); mark(); } });
+      setInterval(mark, 60e3);
+      addEventListener("pagehide", () => { D.remove(me).catch(() => {}); });
+      if (!ss.get("robik-visit")) {
+        ss.set("robik-visit", "1");
+        D.tx("stats/total/v", inc).catch(() => {});
+        D.tx("stats/days/" + day() + "/v", inc).catch(() => {});
+      }
+    }
+    async function watch(cb) {
+      if (mode !== "firebase") return () => {};
+      const D = await db(); let s = { online: 0, app: 0, today: 0, total: 0 };
+      const emit = () => cb({ ...s });
+      const offs = [
+        D.onValue("stats/online", v => { const now = Date.now(), a = Object.values(v || {}).filter(x => x && now - x.t < 150e3); s.online = a.length; s.app = a.filter(x => x.app).length; emit(); }),
+        D.onValue("stats/days/" + day() + "/v", v => { s.today = v || 0; emit(); }),
+        D.onValue("stats/total/v", v => { s.total = v || 0; emit(); }),
+      ];
+      const t = setInterval(() => D.get("stats/online").then(v => { const now = Date.now(), a = Object.values(v || {}).filter(x => x && now - x.t < 150e3); s.online = a.length; s.app = a.filter(x => x.app).length; emit(); }).catch(() => {}), 60e3);
+      return () => { offs.forEach(o => o()); clearInterval(t); };
+    }
+    return { track, watch, on: mode === "firebase" };
+  })();
+
   async function onConnected(cb) { const D = await db(); return D.onConnected(cb); }
 
   // ready — онлайн включён для игроков: настроен Firebase, или явно включён тестовый режим (?net=local).
   // Пока не настроен — игры и сайт показывают онлайн как «скоро».
-  const ready = mode === "firebase" || /[?&]net=local\b/.test(location.search);
-  window.RobikNet = { mode, configured, ready, normalize, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected };
+  const ready = mode === "firebase" || mode === "relay" || /[?&]net=local\b/.test(location.search);
+  window.RobikNet = { mode, configured, ready, normalize, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
+  if (stats.on) setTimeout(() => stats.track().catch(() => {}), 800);
 })();

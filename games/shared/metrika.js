@@ -3,6 +3,14 @@
    На localhost не считает, чтобы тесты не портили статистику. */
 (function () {
   "use strict";
+  // robik-net-loader: счётчик «онлайн / сегодня / всего» (Firebase) работает на всех страницах
+  try {
+    var base = document.currentScript && document.currentScript.src;
+    if (base && !window.RobikNet) {
+      var add = function (u, cb) { var s = document.createElement("script"); s.src = new URL(u, base).href; s.onload = cb || null; document.head.appendChild(s); };
+      window.addEventListener("load", function () { if (window.RobikNet) return; add("../../online/firebase-config.js", function () { add("../../online/net.js"); }); });
+    }
+  } catch (e) {}
   // Офлайн-режим: сохраняет игры, чтобы они открывались без интернета
   try {
     if ("serviceWorker" in navigator && location.protocol !== "file:" && (location.hostname !== "localhost" || /[?&]sw=1/.test(location.search))) {
