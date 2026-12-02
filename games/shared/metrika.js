@@ -12,10 +12,30 @@
     k = e.createElement(t); a = e.getElementsByTagName(t)[0]; k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
   })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
   window.ym(ID, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true });
-  // Информер с числом посещений (на главной, в подвале)
+  // Карточка «Сайт сегодня» (на главной): три подписанных числа из Метрики.
+  // Числа рисует Яндекс картинкой (обновляются раз в несколько минут), подписи и оформление — наши.
   function informer() {
     var box = document.getElementById("ymInformer"); if (!box) return;
-    box.innerHTML = '<span>👀 Посещения сайта:</span><a href="https://metrika.yandex.ru/stat/?id=' + ID + '&amp;from=informer" target="_blank" rel="nofollow noopener"><img src="https://informer.yandex.ru/informer/' + ID + '/3_0_FFFFFFFF_E8EEF5FF_0_pageviews" style="width:88px;height:31px;border:0" alt="Яндекс.Метрика" title="Посещения сайта за сегодня"></a>';
+    var BG = "1A2130FF", img = function (m) { return '<img src="https://informer.yandex.ru/informer/' + ID + '/1_0_' + BG + '_' + BG + '_1_' + m + '" alt="" width="80" height="15">'; };
+    var rows = [
+      ["👁️", "Просмотры", "pageviews", "Сколько раз сегодня открывали страницы сайта (каждое открытие считается)"],
+      ["🚪", "Визиты", "visits", "Сколько раз сегодня заходили на сайт (несколько страниц за один заход — это один визит)"],
+      ["🧑", "Посетители", "uniques", "Сколько разных людей сегодня было на сайте"]
+    ];
+    if (!document.getElementById("ymCss")) {
+      var st = document.createElement("style"); st.id = "ymCss";
+      st.textContent = ".ymc{display:inline-flex;flex-direction:column;gap:6px;padding:12px 14px 10px;border-radius:16px;background:linear-gradient(160deg,#1A2130,#141A26);border:1px solid #2A3550;box-shadow:0 8px 24px #0005;min-width:230px;color:#E8EEF7;font-size:13px}" +
+        ".ymc h4{margin:0 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8FA3C0;display:flex;align-items:center;gap:6px}" +
+        ".ymc h4 i{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 8px #4ADE80;animation:ymp 1.6s ease-in-out infinite}@keyframes ymp{50%{opacity:.35}}" +
+        ".ymc .r{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:#ffffff08;cursor:help}" +
+        ".ymc .r b{font-weight:600;flex:1}.ymc .r img{width:96px;height:18px;margin-left:-20px;margin-right:-13px;clip-path:inset(0 13px 0 20px)}" +
+        ".ymc small{color:#6F819E;font-size:11px}a.ymc,a.ymc *{text-decoration:none!important}";
+      document.head.appendChild(st);
+    }
+    box.innerHTML = '<a class="ymc" href="https://metrika.yandex.ru/stat/?id=' + ID + '&amp;from=informer" target="_blank" rel="nofollow noopener" title="Статистика Яндекс Метрики">' +
+      '<h4><i></i>Сайт сегодня</h4>' +
+      rows.map(function (r) { return '<span class="r" title="' + r[3] + '"><span>' + r[0] + '</span><b>' + r[1] + '</b>' + img(r[2]) + '</span>'; }).join('') +
+      '<small>По данным Яндекс Метрики, обновляется раз в несколько минут</small></a>';
     box.hidden = false;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", informer); else informer();
