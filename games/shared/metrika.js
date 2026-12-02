@@ -30,7 +30,7 @@
         ".ymc .r{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:#ffffff08;cursor:help}" +
         ".ymc .r b{font-weight:600;flex:1}.ymc .r img{width:96px;height:18px;margin-left:-20px;margin-right:-13px;clip-path:inset(0 13px 0 20px)}" +
         ".ymc small{color:#6F819E;font-size:11px}a.ymc,a.ymc *{text-decoration:none!important}" +
-        "@media(max-width:680px){a.ymc{display:grid;grid-template-columns:repeat(3,1fr);width:100%;min-width:0;box-sizing:border-box;gap:6px;padding:10px}.ymc h4,.ymc small{grid-column:1/-1}.ymc .r{flex-direction:column;align-items:center;gap:2px;padding:7px 4px;text-align:center}.ymc .r b{font-size:12px;flex:none}.ymc .r>span{font-size:16px}}";
+        "a.ymc{display:grid;grid-template-columns:repeat(3,1fr);width:100%;min-width:0;box-sizing:border-box;gap:8px}.ymc h4,.ymc small{grid-column:1/-1}@media(max-width:680px){a.ymc{gap:6px;padding:10px}}.ymc .r{flex-direction:column;align-items:center;gap:2px;padding:8px 4px;text-align:center}.ymc .r b{font-size:12px;flex:none}.ymc .r>span{font-size:18px}";
       document.head.appendChild(st);
     }
     box.innerHTML = '<a class="ymc" href="https://metrika.yandex.ru/stat/?id=' + ID + '&amp;from=informer" target="_blank" rel="nofollow noopener" title="Статистика Яндекс Метрики">' +

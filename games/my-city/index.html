@@ -860,7 +860,7 @@ function siteAnim(k,p,dt,tt){const S=k.S,th=k.th,d=B[k.t],W=d.w,D=d.d,top=k.top,
 function constructionUpd(dt){const tt=performance.now()/1000;for(let n=cons.length-1;n>=0;n--){const k=cons[n];
  if(grid[k.i][k.j]!==k){scene.remove(k.site);cons.splice(n,1);continue}
  k.cb-=dt;const p=Math.min(1,1-k.cb/k.T);siteAnim(k,p,dt,tt);
- if(k.cb<=0){k.cb=0;k.cm.forEach(q=>{q[0].material=q[1]});scene.remove(k.site);cons.splice(n,1);const q=pos(k.i,k.j);dust(q[0],q[1],8);calc();sfx('ding')}}}
+ if(k.cb<=0){k.cb=0;k.cm.forEach(q=>{q[0].material=q[1]});scene.remove(k.site);cons.splice(n,1);const q=pos(k.i,k.j);dust(q[0],q[1],8);calc();sfx('ding');if(window.CITY&&CITY.onBuilt)try{CITY.onBuilt(k)}catch(e){}}}}
 const evs=[],incs=[];
 // --- спецтранспорт ---
 function mkEV(type,sir){const g=new THREE.Group(),bz=(w,h,d,x,y,z,c)=>sbR(g,w,h,d,x,y,z,c,0),wh=l=>{for(const x of[-1,1])for(const z of l){whl(g,x*.085,.031,z,.032,.03,0x1a1a1a);whl(g,x*.099,.031,z,.018,.012,0x9aa0a4)}};
@@ -1745,7 +1745,7 @@ let lastT=0;(function loop(now){
  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),s=dist*.012;
  tg.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*s;tg.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*s;
  tg.x=Math.max(-N/2,Math.min(ONLINE?OX+N/2:N/2,tg.x));tg.z=Math.max(-N/2,Math.min(N/2,tg.z));
- const pz=PAUSED?0:dt,dd=sky(pz);anim(pz,dd);camUp();renderer.render(scene,cam);{const nw=performance.now();if(nw-TL.last>TL.int){TL.last=nw;try{tlCapture()}catch(e){TL.err=String(e&&e.message||e)}}}
+ const pz=PAUSED?0:dt,dd=sky(pz);anim(pz,dd);if(window.CITY&&CITY.fr)for(const fx of CITY.fr){try{fx(pz,dd)}catch(e){}}camUp();renderer.render(scene,cam);{const nw=performance.now();if(nw-TL.last>TL.int){TL.last=nw;try{tlCapture()}catch(e){TL.err=String(e&&e.message||e)}}}
 })();
 function togglePause(){if(ONLINE){toast('В онлайн-игре пауза недоступна');return}PAUSED=PAUSED?0:1;$('pzv').style.display=PAUSED?'block':'none';$('pzb').innerHTML=(PAUSED?'▶':'⏸')+'<span class="lb">'+(PAUSED?' Продолжить':' Пауза')+'</span>';toast(PAUSED?'⏸ Пауза':'▶ Игра продолжается')}
 $('pzb').onclick=togglePause;
@@ -2033,13 +2033,14 @@ $('fold').onclick=()=>{const d=$('dock');d.classList.toggle('fold');$('fold').te
 setTimeout(icons,300);
 
 if(mob)toast('Тап — выбрать место · ⟳ — повернуть · ✔ — построить · 2 пальца — сдвиг и зум');
-window.CITY={get grid(){return grid},get B(){return B},N,nearest,curLevel,toast,pos,camUp,tg,get pop(){return pop},get happy(){return happy},get tax(){return tax},get eR(){return eR},get wR(){return wR},get money(){return money},get fires(){return fires},get PAUSED(){return PAUSED},setDist:d=>{dist=d;camUp()},get dist(){return dist},_dev:{place:(t,i,j)=>{tool=t;place(i,j)},calc,set money(v){money=v},set maxPop(v){maxPop=v}}};
+window.CITY={fr:[],scene,cam,renderer,get WT(){return WT},get waterMesh(){return waterMesh},get tod(){return tod},get ONLINE(){return ONLINE},get grid(){return grid},get B(){return B},N,nearest,curLevel,toast,pos,camUp,tg,get pop(){return pop},get happy(){return happy},get tax(){return tax},get eR(){return eR},get wR(){return wR},get money(){return money},get fires(){return fires},get PAUSED(){return PAUSED},setDist:d=>{dist=d;camUp()},get dist(){return dist},_dev:{place:(t,i,j)=>{tool=t;place(i,j)},calc,set money(v){money=v},set maxPop(v){maxPop=v}}};
 })();
 </script>
 <script src="../shared/gamebar.js" data-game="my-city" data-side="left"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
+<script src="fx.js"></script>
 <script src="social.js"></script>
-<script src="../shared/metrika.js?v=5"></script>
+<script src="../shared/metrika.js?v=6"></script>
 </body>
 </html>

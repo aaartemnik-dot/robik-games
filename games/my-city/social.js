@@ -59,6 +59,7 @@
     const who = rnd(NAMES);
     posts.unshift({ who, text, at, mood, t: Date.now(), likes: Math.max(0, Math.round(Math.random() * Math.sqrt(pop + 4) * (mood === 'bad' ? 1.6 : 1))), liked: false, kind });
     if (posts.length > 60) posts.pop();
+    if (at && C.bubble) try { C.bubble(at, mood); } catch (e) { }
     if (!open) unread++;
     render();
     if (mood === 'bad' && Math.random() < .5 && typeof toast === 'function' && !open) toast('📱 ' + who[1] + ': ' + text.slice(0, 70));
