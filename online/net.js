@@ -292,7 +292,7 @@
 
   // общая «комната»: одинаковая для хоста и гостя (on open/data/state/close, send, state, close)
   function makeRoom(game, code, host) {
-    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null, lastS = 0, stT = null, stQ = null;
+    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null, lastS = 0, stT = null, stQ = null, hidAt = 0;
     const cleanup = [];
     const emit = (e, ...a) => (h[e] || []).slice().forEach(f => { try { f(...a); } catch (err) { console.error(err); } });
     const drop = () => { if (dc) { const c = dc; dc = null; try { c.close(); } catch (e) {} } if (open) { open = false; emit("close"); } };
@@ -328,8 +328,11 @@
     hb = setInterval(() => {   // пульс: обрыв замечаем за ~10 секунд
       if (!open || !dc) return;
       try { dc.send({ p: 1 }); } catch (e) {}
-      if (performance.now() - last > 10000) drop();
+      if (document.hidden) { hidAt = performance.now(); return; }
+      if (performance.now() - hidAt < 15000) return;          // только что вернулись в игру — даём связи восстановиться
+      if (performance.now() - last > 25000) drop();
     }, 2500);
+    document.addEventListener("visibilitychange", () => { hidAt = performance.now(); if (!document.hidden && open && dc) try { dc.send({ p: 1 }); } catch (e) {} });
     addEventListener("pagehide", () => conn.close());
     return conn;
   }
@@ -344,6 +347,7 @@
       peer.on("open", () => { clearTimeout(t); res(); });
       peer.on("connection", c => c.on("open", () => {
         if (conn._busy()) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
+        try { c.send({ w: 1 }); } catch (e) {}
         conn._attach(c);
       }));
       peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
@@ -387,9 +391,8 @@
         const peer = new Peer({ debug: 0 }); conn._cleanup(() => peer.destroy());
         peer.on("open", () => {
           const c = peer.connect(pid(game, code), { reliable: true, serialization: "json" });
-          let full1 = false;
-          c.on("data", m => { if (m && m.full) { full1 = true; lose("full"); } });
-          c.on("open", () => setTimeout(() => { if (!full1) win(c); }, 250));
+          let got = false;
+          c.on("data", m => { if (got || !m) return; if (m.full) { got = true; lose("full"); } else if (m.w) { got = true; win(c); } });
         });
         peer.on("error", e => lose(e.type === "peer-unavailable" ? "nf" : "net"));
       }, () => lose("net"));
@@ -410,7 +413,7 @@
           const knock = setInterval(() => { if (done && !ch) return clearInterval(knock); if (++tries > 8) { clearInterval(knock); lose("nf"); return; } C.pub(outT, { f: me, j: 1 }); }, 1000);
           C.pub(outT, { f: me, j: 1 });
         }, () => lose("net"));
-      }, NOPEER ? 0 : 2500);
+      }, NOPEER || /[?&]mqfast/.test(Q) ? 0 : 2500);
     });
   }
 
