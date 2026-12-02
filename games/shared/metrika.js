@@ -15,7 +15,7 @@
   // Информер с числом посещений (на главной, в подвале)
   function informer() {
     var box = document.getElementById("ymInformer"); if (!box) return;
-    box.innerHTML = '<a href="https://metrika.yandex.ru/stat/?id=' + ID + '&amp;from=informer" target="_blank" rel="nofollow noopener"><img src="https://informer.yandex.ru/informer/' + ID + '/3_0_FFFFFFFF_E8EEF5FF_0_pageviews" style="width:88px;height:31px;border:0" alt="Яндекс.Метрика" title="Посещения сайта за сегодня"></a>';
+    box.innerHTML = '<span>👀 Посещения сайта:</span><a href="https://metrika.yandex.ru/stat/?id=' + ID + '&amp;from=informer" target="_blank" rel="nofollow noopener"><img src="https://informer.yandex.ru/informer/' + ID + '/3_0_FFFFFFFF_E8EEF5FF_0_pageviews" style="width:88px;height:31px;border:0" alt="Яндекс.Метрика" title="Посещения сайта за сегодня"></a>';
     box.hidden = false;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", informer); else informer();
