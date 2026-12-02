@@ -187,6 +187,9 @@
       if (typeof ui === "function") ui();
       $("olres").style.display = "none";
       document.getElementById("go").click();   // обычный старт заезда: отсчёт, машины, круги
+      // разводим по полосам: хост слева, гость справа — иначе обе машины стоят в одной точке и выталкивают друг друга
+      const t0 = TAN[0] || { x: 1, z: 0 }, side = conn && conn.host ? -1 : 1;
+      car.x += -t0.z * 1.9 * side; car.z += t0.x * 1.9 * side;
       racing = true; remote = null;
       addNR();
       badge("🌐 Онлайн-заезд · " + ROUTES[RI].n);
@@ -200,7 +203,8 @@
       NR = { g: V.group, lb: [], V, len: d[10], wid: d[11], pol: false, riv: true, net: true, m: d[3], mode: "net", ri: 0, lap: 0, sp: 0, lo: -3, skill: 1, vx: 0, vz: 0, x: car.x, z: car.z, h: car.h, w: 0, t: 0, beh: "riv", name: "Друг" };
       // ставим машину друга рядом на старте
       const t0 = TAN[0] || { x: 1, z: 0 };
-      NR.x = car.x - t0.z * 3; NR.z = car.z + t0.x * 3;
+      const side = conn && conn.host ? 1 : -1;   // друг — на соседней полосе (зеркально своей)
+      NR.x = car.x - t0.z * 3.8 * side; NR.z = car.z + t0.x * 3.8 * side; NR.h = car.h;
       scene.add(NR.g); AI.push(NR); RIV = NR;
     }
     function dropNR() {
