@@ -904,11 +904,10 @@
     if(installed)return '<div class="ok">✅ Приложение уже установлено — ты сейчас в нём. Игры работают и без интернета.</div>';
     var here=cur(d),h='';
     if(d==='android'){
-      var chrome=/Chrome\//.test(ua)&&!yandex&&!samsung&&!/OPR|Opera|MiuiBrowser|HeyTap|UCBrowser|Firefox/i.test(ua);
-      if(here&&!chrome&&!ev){var intent='intent://'+location.host+location.pathname+'?app=1#Intent;scheme=https;package=com.android.chrome;end';h+='<div class="alt" style="margin:0 0 12px">⚠️ '+(yandex?'Яндекс Браузер':'Этот браузер')+' умеет делать только <b>ярлык-ссылку</b>, а не приложение. Настоящее приложение ставит <b>Chrome</b>.</div><a class="go" style="display:grid;place-items:center" href="'+intent+'">Открыть в Chrome и установить</a>';}
-      h+=here?goBtn():'';
-      h+='<ol>'+(here&&ev?'<li>Или вручную: нажми <b>⋮</b> в браузере</li>':'<li>Открой этот сайт на Android в <b>Chrome</b> (в Яндекс Браузере получится только ярлык-ссылка)</li><li>Нажми меню <kbd>⋮</kbd> (или <kbd>☰</kbd>) в углу браузера</li>')+'<li>Выбери <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b></li><li>Готово — иконка Робика появится на рабочем столе 🎉</li></ol>';
-      h+='<p class="note">Приложение займёт ~15 МБ и будет обновляться само. Без интернета работают все игры, кроме онлайн-режимов.</p>';
+      h+='<a class="go" style="display:grid;place-items:center;text-decoration:none" href="downloads/RobikGames.apk" download="RobikGames.apk" data-apk>⬇ Скачать приложение · APK 1,5 МБ</a>';
+      h+='<ol><li>Скачай файл и открой его — из уведомления или из папки <b>«Загрузки»</b></li><li>Если телефон спросит, нажми <b>«Настройки»</b> и разреши установку из этого браузера</li><li>Нажми <b>«Установить»</b> — Робик появится среди приложений 🎉</li></ol>';
+      h+='<div class="alt">Другой способ — без скачивания файла: '+(ev&&here?'<button type="button" data-install style="color:var(--acc);font-weight:800;padding:0">установить прямо из браузера</button>':'открой сайт в <b>Chrome</b> → меню <kbd>⋮</kbd> → <b>«Установить приложение»</b>')+'.</div>';
+      h+='<p class="note">Приложению нужен Chrome на телефоне (он есть почти на всех Android). Весь прогресс в играх сохраняется, без интернета работают все игры, кроме онлайн-режимов.</p>';
     }else if(d==='ios'){
       h+=(here&&!safari?'<div class="alt">⚠️ На iPhone установить можно только из <b>Safari</b>. Скопируй адрес сайта и открой его в Safari.</div><br>':'');
       h+='<ol><li>Открой сайт в <b>Safari</b></li><li>Нажми кнопку <b>«Поделиться»</b> <kbd>⬆︎</kbd> внизу экрана</li><li>Пролистай и выбери <b>«На экран „Домой“»</b> <kbd>＋</kbd></li><li>Нажми <b>«Добавить»</b> — Робик появится на главном экране 🎉</li></ol>';
@@ -923,7 +922,7 @@
   function show(d){dev=d;M.querySelectorAll('.am-tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.d===d)});B.innerHTML=body(d)}
   function open(){bar.hidden=true;show(isIOS?'ios':isAnd?'android':'pc');M.hidden=false;document.body.style.overflow='hidden';if(window.ym)try{ym(114821639,'reachGoal','app_open')}catch(e){}}
   function close(){M.hidden=true;document.body.style.overflow=''}
-  document.addEventListener('click',function(e){var t=e.target.closest('[data-app]');if(t){e.preventDefault();open()}});
+  document.addEventListener('click',function(e){if(e.target.closest('[data-apk]')&&window.ym)try{ym(114821639,'reachGoal','apk_download')}catch(x){}var t=e.target.closest('[data-app]');if(t){e.preventDefault();open()}});
   M.addEventListener('click',function(e){if(e.target===M||e.target.closest('.am-x'))return close();var t=e.target.closest('.am-tabs button');if(t)return show(t.dataset.d);
     if(e.target.closest('[data-install]')&&ev){ev.prompt();ev.userChoice.then(function(r){if(r&&r.outcome==='accepted'){installed=true;if(window.ym)try{ym(114821639,'reachGoal','app_installed')}catch(x){}}ev=null;show(dev)})}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!M.hidden)close()});
