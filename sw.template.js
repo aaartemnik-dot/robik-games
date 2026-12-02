@@ -61,9 +61,15 @@ self.addEventListener("fetch", e => {
     })());
     return;
   }
-  // остальное: из сохранённого сразу, в фоне — свежая версия
+  // остальное: из сохранённого сразу, в фоне — свежая версия.
+  // Если у файла новая метка версии (?v=…), которой ещё нет в кэше, — сначала сеть, иначе пользователь увидит старый файл.
   e.respondWith((async () => {
-    const hit = await fromCache(req);
+    const exact = await caches.match(req);
+    if (!exact && url.search) {
+      try { const r = await fetch(req); if (r && r.ok) { put(CACHE, req, r.clone()); return r; } } catch (err) { }
+      return (await caches.match(req, { ignoreSearch: true })) || Response.error();
+    }
+    const hit = exact || await fromCache(req);
     const net = fetch(req).then(r => { put(hit ? CACHE : RUNTIME, req, r.clone()); return r; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     return (await net) || Response.error();
