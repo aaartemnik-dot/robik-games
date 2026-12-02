@@ -513,13 +513,27 @@
       if (cancelled) throw new Error("Поиск отменён");
       mine = await peerCreate(game);
       let wake = null; mine.on("open", () => wake && wake());
-      while (!cancelled && !mine.open) {
-        mmAnnounce(game, mine.code);
-        say("Ждём второго игрока… (позовите друга тоже нажать «Случайный соперник»)");
-        await new Promise(r => { wake = r; setTimeout(r, 3000); });
-        wake = null;
-        if (mine.open) break;
-      }
+      // пока ждём — слушаем, не ждёт ли кто-то ещё (оба могли нажать почти одновременно).
+      // Из двух ждущих в чужую комнату идёт тот, у кого код «меньше» — так они не разминутся.
+      const others = new Set();
+      let offL = () => {};
+      mq().then(C => { if (!cancelled) offL = C.on(LOBBY(game), m => { if (m && /^[A-Z0-9]{5}$/.test(m.c) && m.c !== (mine && mine.code) && m.t > Date.now() - 15000) { others.add(m.c); if (wake) wake(); } }); }).catch(() => {});
+      try {
+        while (!cancelled && !mine.open) {
+          mmAnnounce(game, mine.code);
+          say("Ждём второго игрока… (позовите друга тоже нажать «Случайный соперник»)");
+          await new Promise(r => { wake = r; setTimeout(r, 3000); });
+          wake = null;
+          if (mine.open || cancelled) break;
+          for (const code of [...others]) {
+            others.delete(code);
+            if (tried.has(code) || code < mine.code) continue;
+            tried.add(code);
+            say("Соперник найден, подключаемся…");
+            try { const c = await peerJoin(game, code); if (mine.open) { c.close(); break; } mine.close(); mine = null; return c; } catch (e) {}
+          }
+        }
+      } finally { offL(); }
       if (cancelled) throw new Error("Поиск отменён");
       return mine;
     })();
@@ -527,7 +541,7 @@
   }
 
   // проверка связи для окна онлайна: прямое соединение (сервер PeerJS) и сколько серверов сообщений доступно
-  const NETVER = 6, DG = { peer: "проверяем…", probing: false };
+  const NETVER = 7, DG = { peer: "проверяем…", probing: false };
   function diag() {
     if (!DG.probing) {
       DG.probing = true;
