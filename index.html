@@ -417,7 +417,7 @@
       <a class="soc-mini" data-soc="max" href="#" target="_blank" rel="noopener" aria-label="Наш канал в Max" title="Канал в Max"></a>
       <a class="soc-mini" data-soc="tg" href="#" target="_blank" rel="noopener" aria-label="Наш канал в Telegram" title="Канал в Telegram"></a>
       <a class="soc-mini" data-soc="tt" href="#" target="_blank" rel="noopener" aria-label="Наш TikTok" title="TikTok"></a>
-      <a class="cta-s" id="navPlay" href="#games">Играть</a>
+      <button type="button" class="app-nav" data-app aria-label="Скачать приложение">📲<span> Приложение</span></button><a class="cta-s" id="navPlay" href="#games">Играть</a>
       <div class="panel" id="panel" role="dialog" aria-label="Уведомления">
         <header><b>Уведомления</b><button type="button" id="markRead">Прочитать все</button></header>
         <ul id="panelList"></ul>
@@ -437,6 +437,7 @@
         <div class="hero-ctas">
           <a class="btn btn-acc" id="heroPlay" href="#" target="_blank" rel="noopener"><span id="heroPlayT">Играть</span><span class="arr">→</span></a>
           <a class="btn btn-line" href="#games">Все игры <span class="arr">↓</span></a>
+          <button type="button" class="btn app-hero" data-app>📲 Скачать приложение <small>Android · iPhone · ПК</small></button>
           <div class="socials" style="flex-basis:100%">
             <a class="sbtn max" data-soc="max" href="#" target="_blank" rel="noopener">Канал в Max</a>
             <a class="sbtn tg" data-soc="tg" href="#" target="_blank" rel="noopener">Канал в Telegram</a>
@@ -840,29 +841,98 @@
   if(M){M.addEventListener('click',function(e){if(e.target===M||e.target.closest('.vx'))close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!M.hidden)close()})}
 })();
 </script>
-<div id="pwaBar" hidden><span id="pwaTxt">📲 Установи «Игры Робика» — играй даже без интернета</span><button type="button" id="pwaGo">Установить</button><button type="button" id="pwaX" aria-label="Скрыть">✕</button></div>
+<div id="appM" hidden role="dialog" aria-modal="true" aria-labelledby="appT">
+  <div class="am">
+    <button type="button" class="am-x" aria-label="Закрыть">✕</button>
+    <div class="am-h"><img src="media/icons/app-192.png" alt="" width="56" height="56"><div><h3 id="appT">Приложение «Игры Робика»</h3><p>Все игры на главном экране — и без интернета. Бесплатно, весит ~15 МБ.</p></div></div>
+    <div class="am-tabs" role="tablist">
+      <button type="button" role="tab" data-d="android">🤖 Android</button>
+      <button type="button" role="tab" data-d="ios">🍏 iPhone / iPad</button>
+      <button type="button" role="tab" data-d="pc">💻 Компьютер</button>
+    </div>
+    <div class="am-b" id="appB"></div>
+  </div>
+</div>
+<div id="pwaBar" hidden><span id="pwaTxt">📲 Установи «Игры Робика» — играй даже без интернета</span><button type="button" id="pwaGo" data-app>Установить</button><button type="button" id="pwaX" aria-label="Скрыть">✕</button></div>
 <style>
+.app-nav{height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff2a;background:#ffffff0d;color:var(--ink);font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:4px;transition:background .2s,border-color .2s}
+.app-nav:hover{background:#ffffff1a;border-color:var(--acc)}
+.app-hero{flex-basis:100%;justify-content:center;gap:10px;background:linear-gradient(135deg,#2a3c64,#1d2740);border:1px solid #3d5383;color:var(--ink);height:56px;font-weight:900}
+.app-hero small{font-weight:600;font-size:12px;color:var(--ink-3)}
+.app-hero:hover{border-color:var(--acc)}
+#appM{position:fixed;inset:0;z-index:300;background:#000b;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}
+#appM[hidden]{display:none}
+.am{position:relative;width:min(520px,100%);max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(170deg,#1d2740,#141a27);border:1px solid #33456c;border-radius:24px;padding:22px;box-shadow:0 30px 80px #000c;animation:amIn .35s var(--ease,ease)}
+@keyframes amIn{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.am-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:#ffffff12;color:var(--ink);font-size:15px}
+.am-h{display:flex;gap:14px;align-items:center;margin-bottom:16px;padding-right:30px}
+.am-h img{border-radius:14px;flex:none}.am-h h3{margin:0 0 4px;font-size:20px;font-weight:900}.am-h p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.am-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0005;border-radius:14px;padding:5px;margin-bottom:16px}
+.am-tabs button{padding:9px 4px;border-radius:10px;font-weight:800;font-size:13px;color:var(--ink-2)}
+.am-tabs button[aria-selected="true"]{background:var(--acc);color:var(--acc-ink)}
+.am-b .go{width:100%;height:54px;border-radius:16px;background:var(--acc);color:var(--acc-ink);font-size:17px;font-weight:900;margin-bottom:12px;box-shadow:0 10px 30px -10px var(--acc)}
+.am-b .ok{padding:12px 14px;border-radius:14px;background:#1f6f4333;border:1px solid #2f9a5f;font-weight:700;margin-bottom:12px}
+.am-b ol{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px}
+.am-b li{counter-increment:s;position:relative;display:block;padding:12px 12px 12px 52px;border-radius:14px;background:#ffffff0a;font-size:14.5px;line-height:1.5;min-height:52px}
+.am-b li::before{content:counter(s);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:#ffffff1a;display:grid;place-items:center;font-weight:900;font-size:13px}
+.am-b li small{display:block;color:var(--ink-3);margin-top:2px}.am{overflow-x:hidden}.am-b kbd{display:inline-block;padding:1px 7px;border-radius:6px;background:#ffffff1f;font:inherit;font-weight:800}
+.am-b .note{margin:12px 0 0;font-size:12.5px;color:var(--ink-3)}
+.am-b .alt{margin-top:12px;padding:12px 14px;border-radius:14px;background:#ffffff08;font-size:13.5px}
+.am-b .alt a{color:var(--acc);font-weight:800}
 #pwaBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:10px 10px 10px 16px;border-radius:999px;background:#1d2740f2;border:1px solid #35466a;box-shadow:0 12px 40px #000a;backdrop-filter:blur(10px);font-size:14px;font-weight:700;animation:pwaIn .5s var(--ease,ease) both}
 #pwaBar[hidden]{display:none}
 #pwaBar button{border-radius:999px;font-weight:800}#pwaGo{background:var(--acc);color:var(--acc-ink);padding:8px 16px;white-space:nowrap}#pwaX{width:30px;height:30px;color:var(--ink-3)}
 @keyframes pwaIn{from{opacity:0;transform:translate(-50%,20px)}}
-@media (max-width:680px){#pwaBar{font-size:12.5px;bottom:10px;padding-left:12px}}
+@media (max-width:680px){
+  #pwaBar{font-size:12.5px;bottom:10px;padding-left:12px}
+  .app-nav{width:34px;height:34px;padding:0;justify-content:center;font-size:16px}.app-nav span{display:none}
+  .hero-ctas{flex-wrap:wrap!important}.app-hero{height:50px;font-size:14px}
+  .am{padding:18px;border-radius:20px}.am-h h3{font-size:18px}.am-tabs button{font-size:12px}
+}
 </style>
 <script>
 (function(){
-  var bar=document.getElementById('pwaBar'),txt=document.getElementById('pwaTxt'),go=document.getElementById('pwaGo'),ev=null;
+  var M=document.getElementById('appM'),B=document.getElementById('appB'),bar=document.getElementById('pwaBar'),ev=null,dev='android';
   var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-  var installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  function show(t,btn){if(installed||LS.get('pwa-hide'))return;txt.textContent=t;go.hidden=!btn;bar.hidden=false}
-  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;setTimeout(function(){show('📲 Установи «Игры Робика» — играй даже без интернета',true)},2500)});
-  go.onclick=function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){bar.hidden=true;ev=null})};
+  var ua=navigator.userAgent,installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  var isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAnd=/android/i.test(ua);
+  dev=isIOS?'ios':isAnd?'android':'pc';
+  var yandex=/YaBrowser|YaApp/i.test(ua),edge=/Edg\//.test(ua),samsung=/SamsungBrowser/i.test(ua),safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(ua);
+  var cur=function(d){return d===dev};
+  function goBtn(){return ev?'<button type="button" class="go" data-install>⬇ Установить приложение</button>':''}
+  function body(d){
+    if(installed)return '<div class="ok">✅ Приложение уже установлено — ты сейчас в нём. Игры работают и без интернета.</div>';
+    var here=cur(d),h='';
+    if(d==='android'){
+      h+=here?goBtn():'';
+      h+='<ol>'+(here&&ev?'<li>Или вручную: нажми <b>⋮</b> в браузере</li>':'<li>Открой этот сайт на Android в <b>Chrome</b>, <b>Яндекс Браузере</b> или <b>Samsung Internet</b></li><li>Нажми меню <kbd>⋮</kbd> (или <kbd>☰</kbd>) в углу браузера</li>')+'<li>Выбери <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b></li><li>Готово — иконка Робика появится на рабочем столе 🎉</li></ol>';
+      h+='<p class="note">Приложение займёт ~15 МБ и будет обновляться само. Без интернета работают все игры, кроме онлайн-режимов.</p>';
+    }else if(d==='ios'){
+      h+=(here&&!safari?'<div class="alt">⚠️ На iPhone установить можно только из <b>Safari</b>. Скопируй адрес сайта и открой его в Safari.</div><br>':'');
+      h+='<ol><li>Открой сайт в <b>Safari</b></li><li>Нажми кнопку <b>«Поделиться»</b> <kbd>⬆︎</kbd> внизу экрана</li><li>Пролистай и выбери <b>«На экран „Домой“»</b> <kbd>＋</kbd></li><li>Нажми <b>«Добавить»</b> — Робик появится на главном экране 🎉</li></ol>';
+      h+='<p class="note">После первого запуска игры сохраняются и работают без интернета.</p>';
+    }else{
+      h+=here?goBtn():'';
+      h+='<ol>'+(here&&ev?'<li>Или вручную, если кнопка не сработала:</li>':'')+'<li>Открой сайт в <b>Chrome</b>, <b>Edge</b> или <b>Яндекс Браузере</b></li><li>Нажми значок <kbd>⊕</kbd> / <kbd>⬇</kbd> справа в адресной строке<br><small>или меню <kbd>⋮</kbd> → <b>«Сохранить и поделиться» → «Установить»</b></small></li><li>Нажми <b>«Установить»</b> — появится ярлык на рабочем столе и в меню «Пуск» 🎉</li></ol>';
+      h+='<div class="alt">🪖 Ищешь <b>WarSim</b>? Это отдельная программа для Windows — она скачивается на <a href="games/warsim/index.html">странице игры</a>.</div>';
+    }
+    return h;
+  }
+  function show(d){dev=d;M.querySelectorAll('.am-tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.d===d)});B.innerHTML=body(d)}
+  function open(){bar.hidden=true;show(isIOS?'ios':isAnd?'android':'pc');M.hidden=false;document.body.style.overflow='hidden';if(window.ym)try{ym(114821639,'reachGoal','app_open')}catch(e){}}
+  function close(){M.hidden=true;document.body.style.overflow=''}
+  document.addEventListener('click',function(e){var t=e.target.closest('[data-app]');if(t){e.preventDefault();open()}});
+  M.addEventListener('click',function(e){if(e.target===M||e.target.closest('.am-x'))return close();var t=e.target.closest('.am-tabs button');if(t)return show(t.dataset.d);
+    if(e.target.closest('[data-install]')&&ev){ev.prompt();ev.userChoice.then(function(r){if(r&&r.outcome==='accepted'){installed=true;if(window.ym)try{ym(114821639,'reachGoal','app_installed')}catch(x){}}ev=null;show(dev)})}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!M.hidden)close()});
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(!M.hidden)show(dev);if(!installed&&!LS.get('pwa-hide'))setTimeout(function(){if(M.hidden)bar.hidden=false},2500)});
+  addEventListener('appinstalled',function(){installed=true;bar.hidden=true;if(!M.hidden)show(dev)});
   document.getElementById('pwaX').onclick=function(){bar.hidden=true;LS.set('pwa-hide','1')};
-  if(ios&&!installed)setTimeout(function(){show('📲 Чтобы играть без интернета: «Поделиться» → «На экран Домой»',false)},4000);
+  if(installed)document.querySelectorAll('.app-hero').forEach(function(b){b.hidden=true});
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){
-    if(e.data&&e.data.type==='offline-ready'&&!LS.get('pwa-ready-'+e.data.version)){LS.set('pwa-ready-'+e.data.version,'1');
-      if(!LS.get('pwa-ready-once')){LS.set('pwa-ready-once','1');var t=document.createElement('div');t.textContent='✅ Игры сохранены — теперь они работают и без интернета';t.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:130;background:#1f6f43;color:#fff;font-weight:800;font-size:14px;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px #0008;max-width:calc(100vw - 24px);text-align:center';document.body.appendChild(t);setTimeout(function(){t.style.transition='opacity .6s';t.style.opacity='0';setTimeout(function(){t.remove()},700)},4200)}}
+    if(e.data&&e.data.type==='offline-ready'&&!LS.get('pwa-ready-once')){LS.set('pwa-ready-once','1');var t=document.createElement('div');t.textContent='✅ Игры сохранены — теперь они работают и без интернета';t.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:130;background:#1f6f43;color:#fff;font-weight:800;font-size:14px;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px #0008;max-width:calc(100vw - 24px);text-align:center';document.body.appendChild(t);setTimeout(function(){t.style.transition='opacity .6s';t.style.opacity='0';setTimeout(function(){t.remove()},700)},4200)}
   });
+  if(/[?&]app=1/.test(location.search))setTimeout(open,600);
 })();
 </script>
 <script src="games/shared/metrika.js?v=8"></script>
