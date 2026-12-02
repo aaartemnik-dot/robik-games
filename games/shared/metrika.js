@@ -3,6 +3,8 @@
    На localhost не считает, чтобы тесты не портили статистику. */
 (function () {
   "use strict";
+  // счётчик «онлайн / просмотры» без регистрации
+  try { var me0 = document.currentScript && document.currentScript.src; if (me0) { var ls = document.createElement("script"); ls.src = new URL("live.js?v=1", me0).href; document.head.appendChild(ls); } } catch (e) {}
   // robik-net-loader: счётчик «онлайн / сегодня / всего» (Firebase) работает на всех страницах
   try {
     var base = document.currentScript && document.currentScript.src;
