@@ -3,6 +3,14 @@
    На localhost не считает, чтобы тесты не портили статистику. */
 (function () {
   "use strict";
+  // Офлайн-режим: сохраняет игры, чтобы они открывались без интернета
+  try {
+    if ("serviceWorker" in navigator && location.protocol !== "file:" && (location.hostname !== "localhost" || /[?&]sw=1/.test(location.search))) {
+      var me = document.currentScript && document.currentScript.src;
+      var swUrl = me ? new URL("../../sw.js", me).href : "sw.js";
+      window.addEventListener("load", function () { navigator.serviceWorker.register(swUrl).catch(function () {}); });
+    }
+  } catch (e) {}
   var ID = 114821639;
   if (!ID || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
   (function (m, e, t, r, i, k, a) {

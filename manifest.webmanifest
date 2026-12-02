@@ -1,0 +1,22 @@
+{
+  "name": "Игры Робика",
+  "short_name": "Игры Робика",
+  "description": "Небольшие игры Робика: гонки, свой 3D-город, племя, битвы и симулятор болезни Боба. Работают и без интернета.",
+  "lang": "ru",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121722",
+  "theme_color": "#121722",
+  "icons": [
+    { "src": "media/icons/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "media/icons/app-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "media/icons/app-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Мой город", "url": "games/my-city/index.html" },
+    { "name": "Боб", "url": "games/bob/index.html" },
+    { "name": "Day City", "url": "games/day-city/index.html" }
+  ]
+}

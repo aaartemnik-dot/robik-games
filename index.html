@@ -397,6 +397,7 @@
   .vc{flex-basis:128px}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#121722"><link rel="apple-touch-icon" href="media/icons/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -839,6 +840,31 @@
   if(M){M.addEventListener('click',function(e){if(e.target===M||e.target.closest('.vx'))close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!M.hidden)close()})}
 })();
 </script>
-<script src="games/shared/metrika.js?v=6"></script>
+<div id="pwaBar" hidden><span id="pwaTxt">📲 Установи «Игры Робика» — играй даже без интернета</span><button type="button" id="pwaGo">Установить</button><button type="button" id="pwaX" aria-label="Скрыть">✕</button></div>
+<style>
+#pwaBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:10px 10px 10px 16px;border-radius:999px;background:#1d2740f2;border:1px solid #35466a;box-shadow:0 12px 40px #000a;backdrop-filter:blur(10px);font-size:14px;font-weight:700;animation:pwaIn .5s var(--ease,ease) both}
+#pwaBar[hidden]{display:none}
+#pwaBar button{border-radius:999px;font-weight:800}#pwaGo{background:var(--acc);color:var(--acc-ink);padding:8px 16px;white-space:nowrap}#pwaX{width:30px;height:30px;color:var(--ink-3)}
+@keyframes pwaIn{from{opacity:0;transform:translate(-50%,20px)}}
+@media (max-width:680px){#pwaBar{font-size:12.5px;bottom:10px;padding-left:12px}}
+</style>
+<script>
+(function(){
+  var bar=document.getElementById('pwaBar'),txt=document.getElementById('pwaTxt'),go=document.getElementById('pwaGo'),ev=null;
+  var LS={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  var installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  function show(t,btn){if(installed||LS.get('pwa-hide'))return;txt.textContent=t;go.hidden=!btn;bar.hidden=false}
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;setTimeout(function(){show('📲 Установи «Игры Робика» — играй даже без интернета',true)},2500)});
+  go.onclick=function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){bar.hidden=true;ev=null})};
+  document.getElementById('pwaX').onclick=function(){bar.hidden=true;LS.set('pwa-hide','1')};
+  if(ios&&!installed)setTimeout(function(){show('📲 Чтобы играть без интернета: «Поделиться» → «На экран Домой»',false)},4000);
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){
+    if(e.data&&e.data.type==='offline-ready'&&!LS.get('pwa-ready-'+e.data.version)){LS.set('pwa-ready-'+e.data.version,'1');
+      if(!LS.get('pwa-ready-once')){LS.set('pwa-ready-once','1');var t=document.createElement('div');t.textContent='✅ Игры сохранены — теперь они работают и без интернета';t.style.cssText='position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:130;background:#1f6f43;color:#fff;font-weight:800;font-size:14px;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px #0008;max-width:calc(100vw - 24px);text-align:center';document.body.appendChild(t);setTimeout(function(){t.style.transition='opacity .6s';t.style.opacity='0';setTimeout(function(){t.remove()},700)},4200)}}
+  });
+})();
+</script>
+<script src="games/shared/metrika.js?v=8"></script>
 </body>
 </html>

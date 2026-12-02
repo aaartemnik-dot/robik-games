@@ -83,7 +83,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 #fml{width:240px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:6px}
 #fml .pi{display:flex;gap:8px;align-items:center;font-size:13px}#fml .pe{font-size:18px}#fml .pn{flex:1}#fml small{color:var(--mut);font-weight:600}
 @media(max-width:760px){#fml{width:150px}#fmh span{display:none}}
-</style></head><body>
+</style><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#121722"><link rel="apple-touch-icon" href="../../media/icons/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+</head><body>
 <canvas id="c"></canvas>
 <div id="menu"><div id="left"><div class="logo">DAY<b>CITY</b></div><div id="info"></div></div>
 <div id="dock"><div id="tabs"><button class="tab on" data-t="cars">Машина</button><button class="tab" data-t="opts">Режим</button><button id="story" class="tab" style="color:#ffd23a">★ СЮЖЕТ</button><span class="sp"></span><button id="go">СТАРТ ▶</button></div>
@@ -1933,5 +1934,5 @@ loadMap(0);loadCar(DC.ST.car);ui();requestAnimationFrame(frame);
 <script src="online.js"></script><script src="../shared/gamebar.js" data-game="day-city" data-side="right"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
-<script src="../shared/metrika.js?v=6"></script>
+<script src="../shared/metrika.js?v=8"></script>
 </body></html>
