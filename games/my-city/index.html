@@ -2033,11 +2033,13 @@ $('fold').onclick=()=>{const d=$('dock');d.classList.toggle('fold');$('fold').te
 setTimeout(icons,300);
 
 if(mob)toast('Тап — выбрать место · ⟳ — повернуть · ✔ — построить · 2 пальца — сдвиг и зум');
+window.CITY={get grid(){return grid},get B(){return B},N,nearest,curLevel,toast,pos,camUp,tg,get pop(){return pop},get happy(){return happy},get tax(){return tax},get eR(){return eR},get wR(){return wR},get money(){return money},get fires(){return fires},get PAUSED(){return PAUSED},setDist:d=>{dist=d;camUp()},get dist(){return dist},_dev:{place:(t,i,j)=>{tool=t;place(i,j)},calc,set money(v){money=v},set maxPop(v){maxPop=v}}};
 })();
 </script>
 <script src="../shared/gamebar.js" data-game="my-city" data-side="left"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
+<script src="social.js"></script>
 <script src="../shared/metrika.js?v=3"></script>
 </body>
 </html>
