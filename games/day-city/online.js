@@ -85,6 +85,7 @@
 
     const $ = id => document.getElementById(id);
     const st = t => { $("olSt").textContent = t || ""; };
+    setInterval(() => { const box = $("olm"); if (box && box.classList.contains("on") && RN.diag) { const g = RN.diag(); $("olMd").textContent = g.text; $("olMd").style.color = g.ok ? "#7fa6c4" : "#ff8a7a"; } }, 1000);
     if (RN.mode === "local") $("olMd").textContent = "⚙ Тестовый режим: сервер ещё не подключён — связь только между вкладками этого браузера.";
     const carName = k => (CARS[k] ? CARS[k][0] : "—");
 

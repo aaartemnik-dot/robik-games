@@ -249,7 +249,7 @@
     });
   }
   // общий клиент страницы: подключён ко всем доступным серверам, повторяет подключение при обрыве
-  let mqP = null;
+  let mqP = null, mqC = null;
   function mq() {
     if (NOMQ) return Promise.reject(new Error("mq off"));
     if (mqP) return mqP;
@@ -269,6 +269,7 @@
       const watch = setInterval(() => { if (!b.up) { clearInterval(watch); live.splice(live.indexOf(b), 1); b.close(); setTimeout(() => connect(url).catch(() => {}), 3000); } }, 2000);
       return b;
     });
+    mqC = C;
     mqP = new Promise((res, rej) => {
       let fails = 0;
       BROKERS.forEach(u => connect(u).then(() => res(C), () => { if (++fails === BROKERS.length) { mqP = null; rej(new Error(NOCONN)); } }));
@@ -460,6 +461,22 @@
       return mine;
     })();
     return { promise, async cancel() { cancelled = true; if (mine && !mine.open) mine.close(); } };
+  }
+
+  // проверка связи для окна онлайна: прямое соединение (сервер PeerJS) и сколько серверов сообщений доступно
+  const NETVER = 5, DG = { peer: "проверяем…", probing: false };
+  function diag() {
+    if (!DG.probing) {
+      DG.probing = true;
+      mq().catch(() => {});
+      peerLib().then(() => {
+        const p = new Peer({ debug: 0 }), t = setTimeout(() => { DG.peer = "нет"; p.destroy(); }, 10000);
+        p.on("open", () => { clearTimeout(t); DG.peer = "да"; setTimeout(() => p.destroy(), 300); });
+        p.on("error", () => { clearTimeout(t); DG.peer = "нет"; p.destroy(); });
+      }).catch(() => { DG.peer = "нет"; });
+    }
+    const n = mqC ? mqC.count : 0, ok = DG.peer === "да" || n > 0;
+    return { ok, text: "Связь (версия " + NETVER + "): прямое — " + DG.peer + " · запасные серверы — " + n + " из " + BROKERS.length + (DG.peer === "нет" && !n ? " ⚠ нет связи: смените сеть (Wi-Fi/мобильный) или включите VPN" : "") };
   }
 
   /* ---------------- Комнаты на двоих (Firebase / тест) ---------------- */
@@ -669,6 +686,6 @@
   // ready — онлайн включён для игроков: настроен Firebase, или явно включён тестовый режим (?net=local).
   // Пока не настроен — игры и сайт показывают онлайн как «скоро».
   const ready = true; // peer работает без настройки
-  window.RobikNet = { mode, configured, ready, normalize, peerLib, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
+  window.RobikNet = { mode, configured, ready, normalize, peerLib, diag, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
   if (stats.on) setTimeout(() => stats.track().catch(() => {}), 800);
 })();
