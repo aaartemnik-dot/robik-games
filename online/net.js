@@ -17,6 +17,22 @@
   const Q = location.search;
   const mode = /[?&]net=relay\b/.test(Q) ? "relay" : /[?&]net=local\b/.test(Q) ? "local" : configured ? "firebase" : "peer";
   const SELF = (document.currentScript && document.currentScript.src) || location.href;
+  // ---- журнал связи: при сбое отправляется разработчику (ntfy.sh), без личных данных ----
+  const LOG = [], T0 = performance.now();
+  const L = (...a) => { LOG.push(((performance.now() - T0) / 1000).toFixed(1) + " " + a.join(" ")); if (LOG.length > 120) LOG.shift(); };
+  let reports = 0;
+  function report(why) {
+    if (reports >= 4 || location.hostname === "localhost" && location.search.indexOf("diag") < 0) return;
+    {
+      reports++;
+      const ua = navigator.userAgent, dev = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : "другое";
+      const br = /YaBrowser/.test(ua) ? "Яндекс" : /Edg[/]/.test(ua) ? "Edge" : /OPR[/]/.test(ua) ? "Opera" : /Chrome[/]/.test(ua) ? "Chrome" : /Firefox/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "?";
+      const app = matchMedia("(display-mode: standalone)").matches ? " приложение" : "";
+      let body = "v" + NETVER + " " + dev + " " + br + app + " · " + location.pathname.split("/").slice(-2, -1)[0] + "\n" + LOG.join("\n");
+      if (body.length > 3900) body = body.slice(0, 300) + "\n…\n" + body.slice(-3550);
+      fetch("https://ntfy.sh/robik-diag-k7p2v9?title=" + encodeURIComponent(why), { method: "POST", body, keepalive: true }).catch(() => {});
+    }
+  }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const token = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -264,15 +280,16 @@
       on(topic, f) { if (!hs.has(topic)) { hs.set(topic, []); live.forEach(x => x.sub(topic)); } hs.get(topic).push(f); return () => { const l = hs.get(topic) || []; const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); if (!l.length) { hs.delete(topic); live.forEach(x => x.unsub(topic)); } }; },
       pub(topic, m) { const str = JSON.stringify(Object.assign({ u: token() }, m)); live.forEach(x => x.pub(topic, str)); },
     };
+    const short = u => u.split("//")[1].split(".")[1] || u;
     const connect = (url, first) => mqBroker(url, dispatch).then(b => {
-      live.push(b); hs.forEach((_, t) => b.sub(t));
-      const watch = setInterval(() => { if (!b.up) { clearInterval(watch); live.splice(live.indexOf(b), 1); b.close(); setTimeout(() => connect(url).catch(() => {}), 3000); } }, 2000);
+      L("mq+", short(url)); live.push(b); hs.forEach((_, t) => b.sub(t));
+      const watch = setInterval(() => { if (!b.up) { L("mq-", short(url)); clearInterval(watch); live.splice(live.indexOf(b), 1); b.close(); setTimeout(() => connect(url).catch(() => {}), 3000); } }, 2000);
       return b;
     });
     mqC = C;
     mqP = new Promise((res, rej) => {
       let fails = 0;
-      BROKERS.forEach(u => connect(u).then(() => res(C), () => { if (++fails === BROKERS.length) { mqP = null; rej(new Error(NOCONN)); } }));
+      BROKERS.forEach(u => connect(u).then(() => res(C), e => { L("mq✗", short(u), e && e.message); if (++fails === BROKERS.length) { mqP = null; rej(new Error(NOCONN)); } }));
     });
     return mqP;
   }
@@ -298,12 +315,13 @@
      Внутри — несколько «проводов» сразу (прямой PeerJS + серверы MQTT). Каждое сообщение уходит
      по всем живым проводам с номером, дубли отбрасываются: если прямое соединение тихо умерло
      (так бывает у телефонов на мобильном интернете), игра идёт дальше через серверы. */
-  const GRACE = 30000;     // сколько ждём возвращения друга, прежде чем сказать «отключился»
+  const GRACE = 30000;
+  const LOGL = (...a) => L(...a);   // внутри комнаты имя L занято     // сколько ждём возвращения друга, прежде чем сказать «отключился»
   function makeRoom(game, code, host) {
     const h = {}, links = [], seenQ = new Set(), cleanup = [];
     let open = false, closed = false, last = 0, hb = null, hidAt = 0, q = 0, maxQ = 0, graceT = null;
     const emit = (e, ...a) => (h[e] || []).slice().forEach(f => { try { f(...a); } catch (err) { console.error(err); } });
-    const lost = () => { clearTimeout(graceT); graceT = null; if (open) { open = false; emit("close"); } };
+    const lost = () => { clearTimeout(graceT); graceT = null; if (open) { open = false; L("ROOM CLOSED"); emit("close"); if (!closed) report("друг отключился"); } };
     function sendAll(m, isState) {
       const now = performance.now();
       links.forEach(L => {
@@ -315,6 +333,7 @@
       });
     }
     function noLinks(bye) {
+      L("нет проводов", bye ? "(друг вышел)" : "(обрыв)");
       if (closed) return;
       if (bye) { lost(); return; }                     // друг вышел сам
       if (!host && conn._rejoin) conn._rejoin();       // гость пробует подключиться заново
@@ -335,9 +354,9 @@
       },
       _attach(c) {
         if (closed) { try { c.close(); } catch (e) {} return; }
-        const L = { c, via: c.via || "peer", lastS: 0, t: null, pend: null, lastIn: performance.now() };
+        const L = { c, via: c.via || "peer", lastS: 0, t: null, pend: null, lastIn: performance.now() }; LOGL("провод+", L.via, host ? "хост" : "гость", code);
         links.push(L); last = performance.now(); clearTimeout(graceT); graceT = null;
-        const gone = bye => { const i = links.indexOf(L); if (i < 0) return; links.splice(i, 1); clearTimeout(L.t); try { c.drop ? c.drop() : c.close(); } catch (e) {} if (!links.length) noLinks(bye === true); };
+        const gone = bye => { const i = links.indexOf(L); if (i < 0) return; LOGL("провод-", L.via, bye === true ? "пока" : "обрыв/тишина"); links.splice(i, 1); clearTimeout(L.t); try { c.drop ? c.drop() : c.close(); } catch (e) {} if (!links.length) noLinks(bye === true); };
         L.gone = gone;
         c.on("data", m => {
           if (!m || links.indexOf(L) < 0) return;
@@ -380,20 +399,21 @@
     return true;
   }
   function peerCreate(game) {
-    const code = genCode(), conn = makeRoom(game, code, true);
+    const code = genCode(), conn = makeRoom(game, code, true); L("создаю", game, code);
     const viaPeer = peerLib().then(() => new Promise((res, rej) => {
       const peer = new Peer(pid(game, code), { debug: 0 });
       conn._cleanup(() => peer.destroy());
       const t = setTimeout(() => rej(new Error("peer timeout")), 12000);
-      peer.on("open", () => { clearTimeout(t); res(); });
+      peer.on("open", () => { clearTimeout(t); L("хост peer открыт", code); res(); });
       peer.on("connection", c => c.on("open", () => {
         const gt = c.metadata && c.metadata.gt;
-        if (!admit(conn, gt)) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
+        L("хост: peer-гость", gt ? gt.slice(0, 4) : "?");
+        if (!admit(conn, gt)) { L("хост: занят → full"); try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
         try { c.send({ w: 1 }); } catch (e) {}
         conn._attach(c);
       }));
       peer.on("disconnected", () => { if (!peer.destroyed) try { peer.reconnect(); } catch (e) {} });
-      peer.on("error", e => { if (!peer.open) { clearTimeout(t); rej(e); } });
+      peer.on("error", e => { L("хост peer ошибка", e.type); if (!peer.open) { clearTimeout(t); rej(e); } });
     }));
     const viaMq = mq().then(C => {
       const chans = new Map();
@@ -401,7 +421,8 @@
         if (!m || !m.f) return;
         if (m.j) {
           const out = TOP(game, code, "g" + m.f);
-          if (!admit(conn, m.f)) { C.pub(out, { full: 1 }); return; }
+          L("хост: mq-стук", String(m.f).slice(0, 4));
+          if (!admit(conn, m.f)) { L("хост: занят → full"); C.pub(out, { full: 1 }); return; }
           let ch = chans.get(m.f);
           if (!ch || ch.closed) { ch = mqChan(C, out, "H"); chans.set(m.f, ch); ch.on("close", () => { if (chans.get(m.f) === ch) chans.delete(m.f); }); conn._attach(ch); }
           C.pub(out, { w: 1 });
@@ -420,7 +441,7 @@
 
   // ---- гость: подключается сразу по обоим каналам; при обрыве сам переподключается к той же комнате ----
   function peerJoin(game, code) {
-    code = normalize(code);
+    code = normalize(code); L("вход в", code);
     if (code.length < 4) return Promise.reject(new Error("Введите код комнаты"));
     const conn = makeRoom(game, code, false), gt = token();
     conn.gt = gt;
@@ -433,14 +454,16 @@
         const go = () => {
           const c = peer.connect(pid(game, code), { reliable: true, serialization: "json", metadata: { gt } });
           let got = false;
-          const t = setTimeout(() => { if (!got) { got = true; try { c.close(); } catch (e) {} onRes(false, "net"); } }, 12000);
+          L("гость peer → хост", code);
+          c.on("open", () => L("гость peer канал открыт"));
+          const t = setTimeout(() => { if (!got) { got = true; L("гость peer: нет ответа 12с"); try { c.close(); } catch (e) {} onRes(false, "net"); } }, 12000);
           c.on("data", m => { if (got || !m) return; if (m.full) { got = true; clearTimeout(t); onRes(false, "full"); } else if (m.w) { got = true; clearTimeout(t); conn._attach(c); onRes(true); } });
         };
         if (peer && !peer.destroyed && peer.open) return go();
         if (peer) try { peer.destroy(); } catch (e) {}
         peer = new Peer({ debug: 0 });
         peer.on("open", go);
-        peer.on("error", e => onRes(false, e.type === "peer-unavailable" ? "nf" : "net"));
+        peer.on("error", e => { L("гость peer ошибка", e.type); onRes(false, e.type === "peer-unavailable" ? "nf" : "net"); });
       }, () => onRes(false, "net"));
       // 2) серверы сообщений
       if (!conn._has("mq")) mq().then(C => {
@@ -448,12 +471,12 @@
         if (!mqOff) mqOff = C.on(inT, m => {
           if (!m) return;
           if (m.full) { clearInterval(knock); knock = null; onRes(false, "full"); return; }
-          if (m.w) { clearInterval(knock); knock = null; if (!mqLink || mqLink.closed) { mqLink = mqChan(C, outT, gt); conn._attach(mqLink); onRes(true); } return; }
+          if (m.w) { L("гость: mq-ответ хоста"); clearInterval(knock); knock = null; if (!mqLink || mqLink.closed) { mqLink = mqChan(C, outT, gt); conn._attach(mqLink); onRes(true); } return; }
           if (mqLink) mqLink._in(m);
         });
         clearInterval(knock); let tries = 0;
         C.pub(outT, { f: gt, j: 1 });
-        knock = setInterval(() => { if (conn._has("mq")) { clearInterval(knock); knock = null; return; } if (++tries > 10) { clearInterval(knock); knock = null; onRes(false, "nf"); return; } C.pub(outT, { f: gt, j: 1 }); }, 1000);
+        knock = setInterval(() => { if (conn._has("mq")) { clearInterval(knock); knock = null; return; } if (++tries > 10) { L("гость: mq-хост не отвечает"); clearInterval(knock); knock = null; onRes(false, "nf"); return; } C.pub(outT, { f: gt, j: 1 }); }, 1000);
       }, () => onRes(false, "net"));
     }
     conn._cleanup(() => { clearInterval(knock); clearTimeout(rejoinT); if (mqOff) mqOff(); if (peer) try { peer.destroy(); } catch (e) {} });
@@ -471,7 +494,7 @@
     return new Promise((res, rej) => {
       let done = false, fails = 0, full = false, nf = false;
       const T = setTimeout(() => finish(), 16000);
-      const finish = () => { if (done) return; done = true; clearTimeout(T); conn.close(); rej(new Error(full ? "В этой комнате уже двое игроков" : nf ? "Комната не найдена — проверьте код" : NOCONN)); };
+      const finish = () => { if (done) return; done = true; clearTimeout(T); L("ВХОД НЕ УДАЛСЯ", full ? "full" : nf ? "не найдена" : "сеть"); report("вход в комнату не удался"); conn.close(); rej(new Error(full ? "В этой комнате уже двое игроков" : nf ? "Комната не найдена — проверьте код" : NOCONN)); };
       linkUp((ok, why) => {
         if (done) return;
         if (ok) { done = true; clearTimeout(T); res(conn); return; }
@@ -541,7 +564,7 @@
   }
 
   // проверка связи для окна онлайна: прямое соединение (сервер PeerJS) и сколько серверов сообщений доступно
-  const NETVER = 7, DG = { peer: "проверяем…", probing: false };
+  const NETVER = 8, DG = { peer: "проверяем…", probing: false };
   function diag() {
     if (!DG.probing) {
       DG.probing = true;
@@ -763,6 +786,6 @@
   // ready — онлайн включён для игроков: настроен Firebase, или явно включён тестовый режим (?net=local).
   // Пока не настроен — игры и сайт показывают онлайн как «скоро».
   const ready = true; // peer работает без настройки
-  window.RobikNet = { mode, configured, ready, normalize, peerLib, diag, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
+  window.RobikNet = { mode, configured, ready, normalize, peerLib, diag, log: LOG, report, createRoom, joinRoom, quickMatch, saveCloud, loadCloud, news, auth, onConnected, stats };
   if (stats.on) setTimeout(() => stats.track().catch(() => {}), 800);
 })();

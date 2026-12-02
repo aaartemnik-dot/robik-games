@@ -73,6 +73,7 @@
       <div class="rw"><input id="olJoin" placeholder="КОД" maxlength="8" autocomplete="off"><button id="olGo" class="gr">Войти</button></div>
       <div class="st" id="olSt"></div>
       <div class="md" id="olMd"></div>
+      <button id="olRep" style="margin-top:6px;font-size:13px;padding:6px 10px">📋 Не работает? Отправить отчёт о связи</button>
       <div class="lob" id="olLob">
         <div class="vs"><div><small>Вы</small><span id="olMe"></span></div><i>VS</i><div><small>Друг</small><span id="olFr">…</span></div></div>
         <div id="olHost"><div class="rw"><select id="olRoute"></select></div><div class="rw"><button id="olStart" class="pr grow">🏁 Старт заезда</button></div></div>
@@ -85,6 +86,7 @@
 
     const $ = id => document.getElementById(id);
     const st = t => { $("olSt").textContent = t || ""; };
+    $("olRep").onclick = () => { if (RN.report) { RN.report("ручной отчёт · Day City"); $("olRep").textContent = "✅ Отчёт отправлен — напишите разработчику, что случилось"; $("olRep").disabled = true; } };
     setInterval(() => { const box = $("olm"); if (box && box.classList.contains("on") && RN.diag) { const g = RN.diag(); $("olMd").textContent = g.text; $("olMd").style.color = g.ok ? "#7fa6c4" : "#ff8a7a"; } }, 1000);
     if (RN.mode === "local") $("olMd").textContent = "⚙ Тестовый режим: сервер ещё не подключён — связь только между вкладками этого браузера.";
     const carName = k => (CARS[k] ? CARS[k][0] : "—");
