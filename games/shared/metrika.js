@@ -10,7 +10,7 @@
     var base = document.currentScript && document.currentScript.src;
     if (base && !window.RobikNet) {
       var add = function (u, cb) { var s = document.createElement("script"); s.src = new URL(u, base).href; s.onload = cb || null; document.head.appendChild(s); };
-      window.addEventListener("load", function () { if (window.RobikNet) return; add("../../online/firebase-config.js", function () { add("../../online/net.js?v=2"); }); });
+      window.addEventListener("load", function () { if (window.RobikNet) return; add("../../online/firebase-config.js", function () { add("../../online/net.js?v=3"); }); });
     }
   } catch (e) {}
   // Офлайн-режим: сохраняет игры, чтобы они открывались без интернета

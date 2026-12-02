@@ -180,10 +180,16 @@
   let dbP = null;
   const db = () => dbP || (dbP = mode === "firebase" ? fbApp().then(fbDB) : Promise.resolve(mode === "relay" ? relayDB() : localDB())); // peer: сохранения/новости — в этом браузере
 
-  /* ---------------- Комнаты на двоих через PeerJS (прямое соединение, без сервера и регистрации) ---------------- */
+  /* ---------------- Комнаты на двоих: два канала сразу ----------------
+     1) PeerJS — прямое соединение (быстрее всего, но в части сетей в России заблокировано);
+     2) MQTT — бесплатные открытые серверы сообщений (EMQX, HiveMQ, Mosquitto), подключаемся ко всем сразу,
+        шлём во все — если какой-то заблокирован, сообщения дойдут через другие. Без регистрации.
+     Игра не замечает разницы: у комнаты одинаковые on/send/state/close. */
+  const NOPEER = /[?&]nopeer\b/.test(Q), NOMQ = /[?&]nomq\b/.test(Q);
   const PEER_SRC = [new URL("../vendor/peerjs-1.5.4/peerjs.min.js", SELF).href, "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js", "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"];
   let peerLibP = null;
   function peerLib() {
+    if (NOPEER) return Promise.reject(new Error("peer off"));
     if (window.Peer) return Promise.resolve();
     if (!peerLibP) peerLibP = new Promise((res, rej) => {
       let i = 0;
@@ -200,22 +206,111 @@
     });
     return peerLibP;
   }
-  const NOCONN = "Сервер соединения не отвечает. Проверьте интернет; в некоторых сетях помогает VPN или мобильный интернет.";
+  const NOCONN = "Не удалось соединиться. Проверьте интернет и попробуйте ещё раз (или другую сеть: Wi-Fi / мобильный интернет).";
   const pid = (game, code) => "robik-" + game.replace(/[^a-z0-9]/gi, "") + "-" + code;
 
-  // общий «провод»: одинаковый для хоста и гостя (on open/data/state/close, send, state, close)
-  function peerConn(game, code, host, peer) {
-    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null;
+  /* ----- крошечный MQTT-клиент (MQTT 3.1.1 поверх WebSocket, QoS 0) ----- */
+  const BROKERS = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+  const TE = new TextEncoder(), TD = new TextDecoder();
+  const mStr = str => { const b = TE.encode(str), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
+  const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let k = 0; p.forEach(x => { o.set(x, k); k += x.length; }); return o; };
+  const mPkt = (h, body) => { const l = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; l.push(d); } while (n); return cat(Uint8Array.of(h, ...l), body); };
+  function mqBroker(url, onMsg) {
+    return new Promise((res, rej) => {
+      let ws; try { ws = new WebSocket(url, ["mqtt"]); } catch (e) { return rej(e); }
+      ws.binaryType = "arraybuffer";
+      let buf = new Uint8Array(0), ok = false, pid = 1, ping = null;
+      const subs = new Set(), b = {
+        url, get up() { return ok && ws.readyState === 1; },
+        sub(t) { subs.add(t); if (b.up) ws.send(mPkt(0x82, cat(Uint8Array.of(0, pid++ & 255 || 1), mStr(t), Uint8Array.of(0)))); },
+        unsub(t) { subs.delete(t); if (b.up) ws.send(mPkt(0xA2, cat(Uint8Array.of(0, pid++ & 255 || 1), mStr(t)))); },
+        pub(t, str) { if (b.up) try { ws.send(mPkt(0x30, cat(mStr(t), TE.encode(str)))); } catch (e) {} },
+        close() { clearInterval(ping); try { ws.close(); } catch (e) {} },
+      };
+      const to = setTimeout(() => { if (!ok) { b.close(); rej(new Error("timeout")); } }, 7000);
+      ws.onopen = () => ws.send(mPkt(0x10, cat(mStr("MQTT"), Uint8Array.of(4, 2, 0, 30), mStr("rbk" + token()))));
+      ws.onmessage = e => {
+        buf = cat(buf, new Uint8Array(e.data));
+        for (;;) {
+          if (buf.length < 2) return;
+          let mul = 1, len = 0, i = 1, d;
+          do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+          if (buf.length < i + len) return;
+          const h = buf[0], body = buf.subarray(i, i + len); buf = buf.slice(i + len);
+          if ((h & 0xF0) === 0x20) { ok = body[1] === 0; clearTimeout(to); if (!ok) { b.close(); return rej(new Error("refused")); } subs.forEach(t => b.sub(t)); ping = setInterval(() => { try { ws.send(Uint8Array.of(0xC0, 0)); } catch (x) {} }, 20000); res(b); }
+          else if ((h & 0xF0) === 0x30) {
+            const tl = (body[0] << 8) | body[1], topic = TD.decode(body.subarray(2, 2 + tl));
+            const off = 2 + tl + ((h & 6) ? 2 : 0);
+            try { onMsg(topic, TD.decode(body.subarray(off))); } catch (x) {}
+          }
+        }
+      };
+      ws.onclose = ws.onerror = () => { clearInterval(ping); ok = false; clearTimeout(to); rej(new Error("closed")); };
+    });
+  }
+  // общий клиент страницы: подключён ко всем доступным серверам, повторяет подключение при обрыве
+  let mqP = null;
+  function mq() {
+    if (NOMQ) return Promise.reject(new Error("mq off"));
+    if (mqP) return mqP;
+    const hs = new Map(), live = [], seen = new Map();
+    const dispatch = (topic, str) => {
+      let m; try { m = JSON.parse(str); } catch (e) { return; }
+      if (m && m.u) { if (seen.has(m.u)) return; seen.set(m.u, 1); if (seen.size > 3000) seen.delete(seen.keys().next().value); } // одно и то же сообщение приходит через разные серверы
+      (hs.get(topic) || []).slice().forEach(f => { try { f(m); } catch (e) { console.error(e); } });
+    };
+    const C = {
+      get count() { return live.filter(x => x.up).length; },
+      on(topic, f) { if (!hs.has(topic)) { hs.set(topic, []); live.forEach(x => x.sub(topic)); } hs.get(topic).push(f); return () => { const l = hs.get(topic) || []; const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); if (!l.length) { hs.delete(topic); live.forEach(x => x.unsub(topic)); } }; },
+      pub(topic, m) { const str = JSON.stringify(Object.assign({ u: token() }, m)); live.forEach(x => x.pub(topic, str)); },
+    };
+    const connect = (url, first) => mqBroker(url, dispatch).then(b => {
+      live.push(b); hs.forEach((_, t) => b.sub(t));
+      const watch = setInterval(() => { if (!b.up) { clearInterval(watch); live.splice(live.indexOf(b), 1); b.close(); setTimeout(() => connect(url).catch(() => {}), 3000); } }, 2000);
+      return b;
+    });
+    mqP = new Promise((res, rej) => {
+      let fails = 0;
+      BROKERS.forEach(u => connect(u).then(() => res(C), () => { if (++fails === BROKERS.length) { mqP = null; rej(new Error(NOCONN)); } }));
+    });
+    return mqP;
+  }
+  const TOP = (game, code, who) => "robikgames/k7p2v9/" + game.replace(/[^a-z0-9]/gi, "") + "/" + code + "/" + who;
+
+  // MQTT-«провод», похожий на соединение PeerJS (on data/close, send, close)
+  function mqChan(C, outTopic, me) {
+    const h = {}; let closed = false;
+    const ch = {
+      on(e, f) { (h[e] = h[e] || []).push(f); return ch; },
+      send(m) { if (!closed) C.pub(outTopic, { f: me, x: m }); },
+      close() { if (closed) return; closed = true; C.pub(outTopic, { f: me, bye: 1 }); (h.close || []).forEach(f => f()); },
+      _in(m) { if (closed) return; if (m.bye) { closed = true; (h.close || []).forEach(f => f()); } else if (m.x !== undefined) (h.data || []).forEach(f => f(m.x)); },
+      via: "mq",
+    };
+    return ch;
+  }
+
+  // общая «комната»: одинаковая для хоста и гостя (on open/data/state/close, send, state, close)
+  function makeRoom(game, code, host) {
+    const h = {}; let open = false, closed = false, dc = null, last = 0, hb = null, lastS = 0, stT = null, stQ = null;
+    const cleanup = [];
     const emit = (e, ...a) => (h[e] || []).slice().forEach(f => { try { f(...a); } catch (err) { console.error(err); } });
-    const drop = () => { if (dc) { try { dc.close(); } catch (e) {} dc = null; } if (open) { open = false; emit("close"); } };
+    const drop = () => { if (dc) { const c = dc; dc = null; try { c.close(); } catch (e) {} } if (open) { open = false; emit("close"); } };
     const conn = {
       game, code, host,
       get open() { return open; },
+      get via() { return dc ? (dc.via || "peer") : ""; },
       on(e, f) { (h[e] = h[e] || []).push(f); if (e === "open" && open) setTimeout(() => f(), 0); return conn; },
       off(e, f) { h[e] = (h[e] || []).filter(x => x !== f); return conn; },
       send(m) { if (open && dc) try { dc.send({ d: m }); } catch (e) {} },
-      state(o) { if (open && dc) try { dc.send({ s: o }); } catch (e) {} },
-      close() { if (closed) return; closed = true; clearInterval(hb); drop(); try { peer.destroy(); } catch (e) {} },
+      state(o) {
+        if (!open || !dc) return;
+        // через сервер сообщений — не чаще 12 раз в секунду (прямое соединение — без ограничений)
+        const gap = dc.via === "mq" ? 80 : 0, now = performance.now();
+        if (now - lastS >= gap) { lastS = now; try { dc.send({ s: o }); } catch (e) {} }
+        else { stQ = o; if (!stT) stT = setTimeout(() => { stT = null; if (stQ && dc) { lastS = performance.now(); try { dc.send({ s: stQ }); } catch (e) {} stQ = null; } }, gap - (now - lastS)); }
+      },
+      close() { if (closed) return; closed = true; clearInterval(hb); drop(); cleanup.forEach(f => { try { f(); } catch (e) {} }); },
       _attach(c) {
         dc = c; last = performance.now();
         c.on("data", m => {
@@ -223,82 +318,127 @@
           if (m.full) { conn._fail && conn._fail(new Error("В этой комнате уже двое игроков")); return; }
           if (m.d !== undefined) emit("data", m.d); else if (m.s !== undefined) emit("state", m.s);
         });
-        c.on("close", () => { if (c === dc) drop(); });
+        c.on("close", () => { if (c === dc) { dc = null; if (open) { open = false; emit("close"); } } });
         c.on("error", () => { if (c === dc) drop(); });
         open = true; emit("open");
       },
       _busy() { return !!(dc && open); },
+      _cleanup: f => cleanup.push(f),
     };
-    // пульс: WebRTC иногда долго не замечает обрыв
-    hb = setInterval(() => {
+    hb = setInterval(() => {   // пульс: обрыв замечаем за ~10 секунд
       if (!open || !dc) return;
       try { dc.send({ p: 1 }); } catch (e) {}
-      if (performance.now() - last > 9000) drop();
-    }, 2000);
+      if (performance.now() - last > 10000) drop();
+    }, 2500);
     addEventListener("pagehide", () => conn.close());
     return conn;
   }
 
+  // ---- хост: слушает сразу оба канала; комната готова, как только заработал хотя бы один ----
   function peerCreate(game) {
-    return peerLib().then(() => new Promise((res, rej) => {
-      let tries = 0;
-      const attempt = () => {
-        const code = genCode(), peer = new Peer(pid(game, code), { debug: 0 });
-        const conn = peerConn(game, code, true, peer);
-        const t = setTimeout(() => { peer.destroy(); rej(new Error(NOCONN)); }, 15000);
-        peer.on("open", () => { clearTimeout(t); res(conn); });
-        peer.on("connection", c => {
-          c.on("open", () => {
-            if (conn._busy()) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
-            conn._attach(c);
-          });
-        });
-        peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });   // сервер сигналов отвалился — новые гости не найдут, игра идёт дальше
-        peer.on("error", e => {
-          if (e.type === "unavailable-id" && ++tries < 6) { clearTimeout(t); peer.destroy(); attempt(); }
-          else if (!peer.open) { clearTimeout(t); peer.destroy(); rej(new Error(NOCONN)); }
-        });
-      };
-      attempt();
+    const code = genCode(), conn = makeRoom(game, code, true);
+    const viaPeer = peerLib().then(() => new Promise((res, rej) => {
+      const peer = new Peer(pid(game, code), { debug: 0 });
+      conn._cleanup(() => peer.destroy());
+      const t = setTimeout(() => rej(new Error("peer timeout")), 12000);
+      peer.on("open", () => { clearTimeout(t); res(); });
+      peer.on("connection", c => c.on("open", () => {
+        if (conn._busy()) { try { c.send({ full: 1 }); } catch (e) {} setTimeout(() => c.close(), 300); return; }
+        conn._attach(c);
+      }));
+      peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+      peer.on("error", e => { if (!peer.open) { clearTimeout(t); rej(e); } });
     }));
+    const viaMq = mq().then(C => {
+      const chans = new Map();
+      const off = C.on(TOP(game, code, "h"), m => {
+        if (!m || !m.f) return;
+        if (m.j) {
+          if (conn._busy() && !chans.has(m.f)) { C.pub(TOP(game, code, "g" + m.f), { full: 1 }); return; }
+          if (!chans.has(m.f)) { const ch = mqChan(C, TOP(game, code, "g" + m.f), "H"); chans.set(m.f, ch); ch.on("close", () => chans.delete(m.f)); C.pub(TOP(game, code, "g" + m.f), { w: 1 }); conn._attach(ch); }
+          else C.pub(TOP(game, code, "g" + m.f), { w: 1 });
+          return;
+        }
+        const ch = chans.get(m.f); if (ch) ch._in(m);
+      });
+      conn._cleanup(() => { chans.forEach(ch => ch.close()); off(); });
+    });
+    return new Promise((res, rej) => {
+      let fails = 0;
+      const fail = () => { if (++fails === 2) { conn.close(); rej(new Error(NOCONN)); } };
+      viaPeer.then(() => res(conn), fail); viaMq.then(() => res(conn), fail);
+    });
   }
 
+  // ---- гость: сначала пробует прямое соединение, через 2,5 с параллельно — через серверы сообщений ----
   function peerJoin(game, code) {
     code = normalize(code);
     if (code.length < 4) return Promise.reject(new Error("Введите код комнаты"));
-    return peerLib().then(() => new Promise((res, rej) => {
-      const peer = new Peer({ debug: 0 }), conn = peerConn(game, code, false, peer);
-      let done = false;
-      const fail = err => { if (done) return; done = true; clearTimeout(t); conn.close(); rej(err); };
-      conn._fail = err => { if (!done) fail(err); else conn.close(); };
-      const t = setTimeout(() => fail(new Error(peer.open ? "Комната не отвечает — проверьте код или попросите друга создать новую" : NOCONN)), 15000);
-      peer.on("open", () => {
-        const c = peer.connect(pid(game, code), { reliable: true, serialization: "json" });
-        c.on("open", () => setTimeout(() => { if (done) return; done = true; clearTimeout(t); conn._attach(c); res(conn); }, 250)); // ждём «full» от хоста
-        c.on("data", m => { if (m && m.full) fail(new Error("В этой комнате уже двое игроков")); });
-      });
-      peer.on("error", e => fail(new Error(e.type === "peer-unavailable" ? "Комната не найдена — проверьте код" : NOCONN)));
-    }));
+    const conn = makeRoom(game, code, false);
+    return new Promise((res, rej) => {
+      let done = false, fails = 0, full = false, notFound = 0;
+      const win = c => { if (done) { try { c.close(); } catch (e) {} return; } done = true; clearTimeout(T); conn._attach(c); res(conn); };
+      const lose = err => { if (done) return; if (err === "full") full = true; if (err === "nf") notFound++; if (++fails === 2) finish(); };
+      const finish = () => { if (done) return; done = true; clearTimeout(T); conn.close(); rej(new Error(full ? "В этой комнате уже двое игроков" : notFound ? "Комната не найдена — проверьте код" : NOCONN)); };
+      const T = setTimeout(finish, 16000);
+      conn._fail = err => { if (!done) lose("full"); else conn.close(); };
+      // 1) PeerJS
+      peerLib().then(() => {
+        const peer = new Peer({ debug: 0 }); conn._cleanup(() => peer.destroy());
+        peer.on("open", () => {
+          const c = peer.connect(pid(game, code), { reliable: true, serialization: "json" });
+          let full1 = false;
+          c.on("data", m => { if (m && m.full) { full1 = true; lose("full"); } });
+          c.on("open", () => setTimeout(() => { if (!full1) win(c); }, 250));
+        });
+        peer.on("error", e => lose(e.type === "peer-unavailable" ? "nf" : "net"));
+      }, () => lose("net"));
+      // 2) MQTT
+      setTimeout(() => {
+        if (done) return;
+        mq().then(C => {
+          if (done) return;
+          const me = token(), inT = TOP(game, code, "g" + me), outT = TOP(game, code, "h");
+          let ch = null, tries = 0;
+          const off = C.on(inT, m => {
+            if (!m) return;
+            if (m.full) { clearInterval(knock); lose("full"); return; }
+            if (m.w) { clearInterval(knock); if (!ch) { ch = mqChan(C, outT, me); win(ch); } return; }
+            if (ch) ch._in(m);
+          });
+          conn._cleanup(() => { clearInterval(knock); if (ch) ch.close(); off(); });
+          const knock = setInterval(() => { if (done && !ch) return clearInterval(knock); if (++tries > 8) { clearInterval(knock); lose("nf"); return; } C.pub(outT, { f: me, j: 1 }); }, 1000);
+          C.pub(outT, { f: me, j: 1 });
+        }, () => lose("net"));
+      }, NOPEER ? 0 : 2500);
+    });
   }
 
-  // Случайный соперник без сервера: коды ожидающих комнат объявляются через ntfy.sh (открытая доска сообщений)
+  // ---- случайный соперник: ждущие игроки объявляют код комнаты (через MQTT мгновенно, запасной — ntfy.sh) ----
   const MM = game => "https://ntfy.sh/robik-mm-" + game.replace(/[^a-z0-9]/gi, "") + "-k7p2v9";
+  const LOBBY = game => "robikgames/k7p2v9/" + game.replace(/[^a-z0-9]/gi, "") + "/lobby";
   async function mmWaiting(game) {
-    try {
-      const r = await fetch(MM(game) + "/json?poll=1&since=30s", { cache: "no-store" });
-      const txt = await r.text();
-      return txt.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
-        .filter(m => m && m.event === "message" && /^[A-Z0-9]{5}$/.test(m.message)).sort((a, b) => b.time - a.time).map(m => m.message);
-    } catch (e) { return []; }
+    const codes = [];
+    const viaMq = mq().then(C => new Promise(r => { const off = C.on(LOBBY(game), m => { if (m && /^[A-Z0-9]{5}$/.test(m.c) && m.t > Date.now() - 15000) codes.push(m.c); }); setTimeout(() => { off(); r(); }, 3500); })).catch(() => {});
+    const viaNtfy = fetch(MM(game) + "/json?poll=1&since=30s", { cache: "no-store" }).then(r => r.text()).then(txt => {
+      txt.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
+        .filter(m => m && m.event === "message" && /^[A-Z0-9]{5}$/.test(m.message)).sort((a, b) => b.time - a.time).forEach(m => codes.push(m.message));
+    }).catch(() => {});
+    await Promise.all([viaMq, viaNtfy]);
+    return codes.filter((c, i) => codes.indexOf(c) === i);
   }
-  const mmAnnounce = (game, code) => fetch(MM(game), { method: "POST", body: code }).catch(() => {});
+  let ntfyAt = 0;
+  function mmAnnounce(game, code) {
+    mq().then(C => C.pub(LOBBY(game), { c: code, t: Date.now() })).catch(() => {});
+    if (Date.now() - ntfyAt > 30000) { ntfyAt = Date.now(); fetch(MM(game), { method: "POST", body: code }).catch(() => {}); } // ntfy — редко: там лимит сообщений
+  }
   function peerQuick(game, onStatus) {
     let cancelled = false, mine = null;
     const say = t => { try { onStatus && onStatus(t); } catch (e) {} };
     const promise = (async () => {
       const tried = new Set();
       say("Ищем соперника…");
-      for (const code of (await mmWaiting(game)).filter((c, i, a) => a.indexOf(c) === i).slice(0, 4)) {
+      for (const code of (await mmWaiting(game)).slice(0, 4)) {
         if (cancelled) break; tried.add(code);
         say("Соперник найден, подключаемся…");
         try { return await peerJoin(game, code); } catch (e) {}
@@ -309,15 +449,9 @@
       while (!cancelled && !mine.open) {
         mmAnnounce(game, mine.code);
         say("Ждём второго игрока… (позовите друга тоже нажать «Случайный соперник»)");
-        await new Promise(r => { wake = r; setTimeout(r, 12000); });
+        await new Promise(r => { wake = r; setTimeout(r, 3000); });
         wake = null;
         if (mine.open) break;
-        // вдруг кто-то другой тоже ждёт — подключимся к нему
-        for (const code of await mmWaiting(game)) {
-          if (cancelled || mine.open || code === mine.code || tried.has(code) || code > mine.code) continue; // меньший код идёт к большему, чтобы двое не «встречались» одновременно
-          tried.add(code);
-          try { const c = await peerJoin(game, code); if (mine.open) { c.close(); break; } mine.close(); mine = null; return c; } catch (e) {}
-        }
       }
       if (cancelled) throw new Error("Поиск отменён");
       return mine;
