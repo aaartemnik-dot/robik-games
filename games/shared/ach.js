@@ -70,6 +70,8 @@
     { id: "s_travel", g: "site", i: "🗺️", n: "Путешественник", d: "Играй в 10 разных дней", x: 40, p: () => P(N("pdays"), 10) },
     { id: "s_nonstop", g: "site", i: "⏳", n: "Без остановки", d: "Проведи на сайте и в играх 3 часа за один день", x: 40, p: () => P(Math.floor(M("siteDay") / 60), 180) },
     { id: "s_egg", g: "site", i: "🥚", n: "Секрет сайта", d: "Найди пасхалку на главной странице", x: 25, p: () => P(N("egg"), 1) },
+    { id: "s_soc1", g: "site", i: "📣", n: "На связи", d: "Загляни в канал Робика: Max, Telegram или TikTok (кнопки на сайте)", x: 15, p: () => P(N("soc"), 1) },
+    { id: "s_soc3", g: "site", i: "📡", n: "Подписчик", d: "Загляни во все три канала: Max, Telegram и TikTok", x: 40, p: () => P(["max", "tg", "tt"].filter(x => has("soc", x)).length, 3) },
     // --- Робик (10) ---
     { id: "r_tap1", g: "robik", i: "👆", n: "Привет, Робик!", d: "Нажми на Робика", x: 10, p: () => P(C("taps"), 1) },
     { id: "r_tap10", g: "robik", i: "🤚", n: "Друг Робика", d: "Нажми на Робика 10 раз", x: 10, p: () => P(C("taps"), 10) },
@@ -208,12 +210,14 @@
     joystick: '<path d="M5 17h14v4H5z"/><path d="M12 17V9"/><circle cx="12" cy="6" r="3"/>',
     stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2h4M12 2v4M18 6l1.5-1.5"/>',
     ribbon: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/><path d="M12 6.5l.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3z"/>',
+    megaphone: '<path d="M3 10v4h4l9 5V5L7 10z"/><path d="M7 14l1.5 6h3L10 15M19.5 9a4 4 0 0 1 0 6"/>',
+    antenna: '<circle cx="12" cy="11" r="2"/><path d="M12 13v8M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.5 4.5a9 9 0 0 0 0 13M18.5 4.5a9 9 0 0 1 0 13"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>',
   };
   // какая иконка у какого достижения; [иконка, надпись внутри]
   const IC = {
     s_first: "gamepad", s_visit: "enter", s_back: "refresh", s_guest: ["cal", "7"], s_local: ["cal", "30"], s_explore: "compass", s_windows: "window",
-    s_news_all: "news", s_news10: "bell", s_fav3: "star", s_favall: "bookmark", s_search: "search", s_random: "dice", s_travel: "map", s_nonstop: "hourglass", s_egg: "egg",
+    s_soc1: "megaphone", s_soc3: "antenna", s_news_all: "news", s_news10: "bell", s_fav3: "star", s_favall: "bookmark", s_search: "search", s_random: "dice", s_travel: "map", s_nonstop: "hourglass", s_egg: "egg",
     r_tap1: "tap", r_tap10: ["ring", "10"], r_tap100: ["ring", "100"], r_tap500: ["ring", "500"], r_tap1000: "crown", r_fast: "zap", r_listen: "headphones", r_secret: "chat", r_react: "smile", r_days: "heartbeat",
     tk_knight: "shield", tk_marshal: "swords", tk_settle: "hut", tk_lands: "castle", tk_econ: "coins", tk_ally: "link", tk_battles: "sword", tk_conq: "flag", tk_emperor: "crown", tk_streak: "flame", tk_vet: ["medal", "10"],
     dc_first: "car", dc_speed: "gauge", dc_clean: "sparkles", dc_heat1: "siren", dc_heat5: ["ring", "★5"], dc_100km: "road", dc_tourist: "pin", dc_escape: "wind",
@@ -580,6 +584,8 @@
       document.querySelectorAll(".ni.in[id^='n-']").forEach(el => { ch = add("news", el.id.slice(2)) || ch; });
       if (ch) check();
     }, 1200);
+    // перешёл в соцсеть (Max, Telegram, TikTok)
+    document.addEventListener("click", e => { const a = e.target.closest("a[data-soc]"); if (a && add("soc", a.dataset.soc)) { save(); check(); } }, true);
     // открыл новость из колокольчика — тоже прочитал
     document.addEventListener("click", e => { const a = e.target.closest("#panelList a[data-id]"); if (a) { add("news", a.dataset.id); check(); } }, true);
     // пасхалка 1: семь раз нажать на логотип
