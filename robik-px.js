@@ -47,7 +47,13 @@ window.RobikPX = (() => {
     squint: g => { [10, 11, 12].forEach(x => g[7 + OY][x] = "o"); [19, 20, 21].forEach(x => g[7 + OY][x] = "o"); g[8 + OY][12] = "o"; g[8 + OY][19] = "o"; },
     big: g => { for (let y = 5; y <= 8; y++) for (const x of [10, 11, 20, 21]) g[y + OY][x] = "o"; g[5 + OY][11] = "L"; g[5 + OY][21] = "L"; },
   };
-  const MOUTH = { o: g => { g[9 + OY][15] = "o"; g[9 + OY][16] = "o"; g[10 + OY][15] = "o"; g[10 + OY][16] = "o"; }, smile: g => { g[9 + OY][14] = "o"; g[10 + OY][15] = "o"; g[10 + OY][16] = "o"; g[9 + OY][17] = "o"; } };
+  const MOUTH = {
+    sad: g => { g[10 + OY][14] = "o"; g[9 + OY][15] = "o"; g[9 + OY][16] = "o"; g[10 + OY][17] = "o"; },
+    big: g => { for (let y = 9; y <= 11; y++) for (let x = 14; x <= 17; x++) g[y + OY][x] = (y === 9 || y === 11 || x === 14 || x === 17) ? "o" : "r"; },
+    flat: g => { for (let x = 14; x <= 17; x++) g[10 + OY][x] = "o"; },
+    tears: g => { for (const x of [11, 20]) { g[9 + OY][x] = "G"; g[10 + OY][x] = "g"; g[11 + OY][x] = "G"; } MOUTH.sad(g); },
+    brows: g => { g[4 + OY][10] = "o"; g[5 + OY][11] = "o"; g[5 + OY][12] = "o"; g[4 + OY][21] = "o"; g[5 + OY][20] = "o"; g[5 + OY][19] = "o"; MOUTH.flat(g); },
+    o: g => { g[9 + OY][15] = "o"; g[9 + OY][16] = "o"; g[10 + OY][15] = "o"; g[10 + OY][16] = "o"; }, smile: g => { g[9 + OY][14] = "o"; g[10 + OY][15] = "o"; g[10 + OY][16] = "o"; g[9 + OY][17] = "o"; } };
   // поднятая лапка (две фазы для маханий) — вместо левой передней ноги
   function arm(g, phase) {
     // лапка поднята над головой («Привет!») и растёт из тела
@@ -81,6 +87,7 @@ window.RobikPX = (() => {
     sleep: ["closed", null, null, "zz"], squint: ["squint", "smile"], gamer: ["open", null, null, "pad"],
     run: ["open", "o", null, "speed"], star: ["happy", "smile", null, "star"],
     walk0: ["open", null, null, null, 0], walk1: ["open", null, null, null, 1], wig: ["happy", "smile", null, null, 2],
+    cry: ["closed", "tears"], shout: ["big", "big", null, "bang"], grit: ["open", "brows"], focus: ["open", "flat"], focus2: ["closed", "flat"],
     talk: ["open", "o"], talkh: ["happy", "o"], talk0: ["open", "smile"],
     run0: ["open", "o", null, "speed", 0], run1: ["open", "o", null, "speed", 1],
   };

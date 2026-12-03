@@ -105,7 +105,8 @@
     ["what", null, null], ["run", "dash", "💨"], ["wave", null, "👋"], ["squint", "shake", "😏"], ["walk", "walk", null], ["wig", "hop", null],
   ];
   let ri = 0;
-  const randomReact = r => { const [p, m, e] = REACT[ri++ % REACT.length]; r.react(p, m, e, m === "walk" ? 2400 : 1400); };
+  const RA = (...a) => (window.RA = window.RA || []).push(a);
+  const randomReact = r => { RA("tap"); RA("react", ri % REACT.length); const [p, m, e] = REACT[ri++ % REACT.length]; r.react(p, m, e, m === "walk" ? 2400 : 1400); };
 
   // ---------- Помощник ----------
   const link = (href, t) => `<a href="${href}" target="_blank" rel="noopener">${t}</a>`;
@@ -141,7 +142,7 @@
   function say(t) { msg(t, "bot"); }
   function ask(f) {
     if (typing) return; typing = true;
-    msg(f.q.replace(/[<>&]/g, ""), "me");
+    msg(f.q.replace(/[<>&]/g, ""), "me"); RA("faq", FAQ.indexOf(f));
     const t = msg(`<span class="rb-typing"><i></i><i></i><i></i></span>`, "bot");
     chatEl._av.pose("gamer");
     setTimeout(() => { t.innerHTML = f.a(); logEl.scrollTop = logEl.scrollHeight; chatEl._av.react(f.pose || "happy", "hop", null, 1600); if (dockR) dockR.react(f.pose || "happy", "hop", null, 1600); typing = false; }, 700 + Math.random() * 500);
