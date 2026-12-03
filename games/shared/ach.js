@@ -141,6 +141,93 @@
     { id: "a_eggs", g: "all", i: "🔐", n: "Секретный коллекционер", d: "Найди все 3 пасхалки на главной", x: 50, p: () => P(N("egg"), 3) },
     { id: "a_fan", g: "all", i: "💙", n: "Верный поклонник", d: "Заходи на сайт 100 разных дней", x: 100, p: () => P(N("days"), 100) },
   ];
+
+  /* ---------------- иконки (свои, нарисованы в SVG 24×24) ---------------- */
+  const SVG = {
+    gamepad: '<path d="M7 6h10a5 5 0 0 1 4.6 7l-1 2.4a2.5 2.5 0 0 1-4.2.6L15 14H9l-1.4 2a2.5 2.5 0 0 1-4.2-.6l-1-2.4A5 5 0 0 1 7 6z"/><path d="M6 10h4M8 8v4"/><path d="M15.5 10.5h.01M17.5 8.5h.01" stroke-width="3"/>',
+    enter: '<path d="M14 3h5v18h-5"/><path d="M3 12h11M10 8l4 4-4 4"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L21 15"/><path d="M21 20v-5h-5"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6.5 6.5h.01M9.5 6.5h.01" stroke-width="2.6"/><path d="M8 13h8M8 16h5"/>',
+    news: '<path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/><path d="M12 7l1.1 2.2 2.4.4-1.8 1.7.4 2.4-2.1-1.1-2.1 1.1.4-2.4-1.8-1.7 2.4-.4z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="3"/>',
+    map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+    hourglass: '<path d="M6 3h12M6 21h12"/><path d="M7 3c0 4 5 6 5 9s-5 5-5 9M17 3c0 4-5 6-5 9s5 5 5 9"/>',
+    egg: '<path d="M12 3c3.5 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3.5-11 7-11z"/><path d="M7.5 13l2.2 1.6 2.3-1.6 2.3 1.6 2.2-1.6"/>',
+    tap: '<path d="M9 9l11 4-5 1.5L13 20z"/><path d="M5 3l1.5 2.5M2.5 7.5l2.8.8M9 2v3"/>',
+    ring: '<circle cx="12" cy="12" r="9.5"/>',
+    flame: '<path d="M12 21a7 7 0 0 0 7-7c0-5-5-6-5-11-3 2-4 5-4 7-1-1-2-2-2-3-2 2-3 4-3 7a7 7 0 0 0 7 7z"/><path d="M12 21a3 3 0 0 0 3-3c0-2-3-4-3-4s-3 2-3 4a3 3 0 0 0 3 3z"/>',
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>',
+    zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="3"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.8"/>',
+    heartbeat: '<path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/><path d="M6 12h3l1.5-2.5 2 5 1.5-2.5h4"/>',
+    heart: '<path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    swords: '<path d="M4 4l11 11M4 4h4M4 4v4M20 4L9 15M20 4h-4M20 4v4"/><path d="M6 14l4 4M18 14l-4 4M5 19l2-2M19 19l-2-2"/>',
+    hut: '<path d="M3 20L12 4l9 16z"/><path d="M10 20l2-4 2 4"/>',
+    castle: '<path d="M4 21V9h2V6h2v3h2V6h4v3h2V6h2v3h2v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',
+    coins: '<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.7-2.7-3-6-3"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    sword: '<path d="M20 3h1v1L10 15l-1.5-1.5z"/><path d="M6 12l6 6M4 20l3.5-3.5"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h13l-2.5 4.5L18 13H5"/>',
+    medal: '<circle cx="12" cy="15" r="6.5"/><path d="M8 3l2.2 5.8M16 3l-2.2 5.8M8 3h8"/>',
+    car: '<path d="M3 15v-3l2.5-5h13l2.5 5v3z"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+    gauge: '<path d="M3.5 18a9 9 0 1 1 17 0"/><path d="M12 15l5-5"/><circle cx="12" cy="15" r="1.3"/><path d="M6.5 13h.01M8 9h.01M12 7.5h.01" stroke-width="2.6"/>',
+    sparkles: '<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',
+    siren: '<path d="M6 18v-6a6 6 0 0 1 12 0v6"/><path d="M4 18h16v3H4z"/><path d="M12 2v2M4.5 5l1.5 1.5M19.5 5L18 6.5"/>',
+    road: '<path d="M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v3"/>',
+    pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    wind: '<path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 16h13a3 3 0 1 1-3 3"/><path d="M3 12h17"/>',
+    patient: '<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M12 14.5v4M10 16.5h4"/>',
+    stetho: '<path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v1a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/>',
+    pill: '<path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7z"/><path d="M7 7l7 7"/>',
+    book: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+    cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    flask: '<path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
+    houses: '<path d="M2 12l5-4 5 4v8H2z"/><path d="M12 10l5-4 5 4v10H12"/><path d="M6 20v-3h2v3M16 20v-3h2v3"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    skyline: '<path d="M3 21V10h5v11M8 21V4h6v17M14 21V8h7v13"/><path d="M2 21h20M10.5 8h1M10.5 12h1M10.5 16h1"/>',
+    tower: '<path d="M9 21V7l3-4 3 4v14"/><path d="M12 3V1"/><path d="M5 21h14M11 10h2M11 14h2M11 18h2"/>',
+    building: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+    tophat: '<path d="M7 16V5h10v11"/><path d="M3 17.5c3 2 15 2 18 0"/><path d="M7 12.5h10"/>',
+    utility: '<path d="M8 2L3 10h4l-1 6 5-8H7z"/><path d="M17 10s-4 4.5-4 7a4 4 0 0 0 8 0c0-2.5-4-7-4-7z"/>',
+    helmet: '<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M2 15h20v3H2z"/><path d="M12 7v3"/>',
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    knight: '<path d="M5 21h14M7 18h10"/><path d="M8 18c0-4 2.5-5 2.5-7.5L7 12l-1.5-2.5L11 3c4.5 0 7.5 3.5 7.5 8.5V18"/><path d="M13 7h.01" stroke-width="2.6"/>',
+    trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3.5 3.5 0 0 0 3.5 4M16 6h3.5a3.5 3.5 0 0 1-3.5 4"/><path d="M12 14v4M8 21h8M10 18h4"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    joystick: '<path d="M5 17h14v4H5z"/><path d="M12 17V9"/><circle cx="12" cy="6" r="3"/>',
+    stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2h4M12 2v4M18 6l1.5-1.5"/>',
+    ribbon: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/><path d="M12 6.5l.8 1.6 1.7.3-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.3z"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>',
+  };
+  // какая иконка у какого достижения; [иконка, надпись внутри]
+  const IC = {
+    s_first: "gamepad", s_visit: "enter", s_back: "refresh", s_guest: ["cal", "7"], s_local: ["cal", "30"], s_explore: "compass", s_windows: "window",
+    s_news_all: "news", s_news10: "bell", s_fav3: "star", s_favall: "bookmark", s_search: "search", s_random: "dice", s_travel: "map", s_nonstop: "hourglass", s_egg: "egg",
+    r_tap1: "tap", r_tap10: ["ring", "10"], r_tap100: ["ring", "100"], r_tap500: ["ring", "500"], r_tap1000: "crown", r_fast: "zap", r_listen: "headphones", r_secret: "chat", r_react: "smile", r_days: "heartbeat",
+    tk_knight: "shield", tk_marshal: "swords", tk_settle: "hut", tk_lands: "castle", tk_econ: "coins", tk_ally: "link", tk_battles: "sword", tk_conq: "flag", tk_emperor: "crown", tk_streak: "flame", tk_vet: ["medal", "10"],
+    dc_first: "car", dc_speed: "gauge", dc_clean: "sparkles", dc_heat1: "siren", dc_heat5: ["ring", "★5"], dc_100km: "road", dc_tourist: "pin", dc_escape: "wind",
+    bob_first: "patient", bob_diag: "stetho", bob_doc: "pill", bob_10: "book", bob_all: "cap", bob_24h: "clock", bob_5: "flask",
+    mc_first: "home", mc_10: "houses", mc_lv5: "trend", mc_50: "skyline", mc_sky: "tower", mc_tall: "building", mc_mayor: "tophat", mc_infra: "utility", mc_happy: "smile",
+    wi_first: "helmet", wi_win1: ["medal", "1"], wi_win5: "bulb", wi_win20: ["medal", "20"], wi_strong: "knight", wi_streak: "flame",
+    a_5: ["medal", "5"], a_10: ["medal", "10"], a_15: ["medal", "15"], a_30: ["medal", "30"], a_all: "trophy", a_univ: "target", a_uniplay: "joystick", a_marathon: "stopwatch", a_veteran: "ribbon", a_pioneer: "flag", a_eggs: "lock", a_fan: "heart",
+  };
+  const UIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>';
+  function svgIcon(id) {
+    let k = IC[id] || "trophy", t = null; if (Array.isArray(k)) [k, t] = k;
+    const ty = k === "medal" ? 17.6 : k === "cal" ? 18.4 : 15.6, fs = !t ? 0 : t.length >= 3 ? 6.6 : k === "medal" ? 7 : 9;
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVG[k] || SVG.trophy}${t ? `<text x="12" y="${ty}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,Segoe UI,sans-serif">${t}</text>` : ""}</svg>`;
+  }
   const BY = {}; A.forEach(a => BY[a.id] = a);
   function got(except) { let n = 0; for (const a of A) if (a.id !== except && RS.u[a.id]) n++; return n; }
   const xpOf = () => A.reduce((s, a) => s + (RS.u[a.id] ? a.x : 0), 0);
@@ -202,7 +289,7 @@
     fresh.forEach(a => hit("a-" + a.id));
     const show = fresh.slice(0, 3);
     show.forEach(toast);
-    if (fresh.length > show.length) toast({ i: "🏆", n: "И ещё " + (fresh.length - show.length) + " " + plural(fresh.length - show.length, "достижение", "достижения", "достижений") + "!", x: 0, g: "all", more: 1 });
+    if (fresh.length > show.length) toast({ id: "a_all", i: "", n: "И ещё " + (fresh.length - show.length) + " " + plural(fresh.length - show.length, "достижение", "достижения", "достижений") + "!", x: 0, g: "all", more: 1 });
     renderHome();
   }
   const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
@@ -222,8 +309,10 @@
 @keyframes ra-in{from{opacity:0;transform:translateY(-24px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes ra-out{to{opacity:0;transform:translateY(-16px) scale(.95)}}
 .ri{--rc:#ffd23a;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:26px;position:relative;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--rc) 55%,#fff 10%),color-mix(in srgb,var(--rc) 30%,#121722) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 12px color-mix(in srgb,var(--rc) 30%,transparent)}
-.ri.lk{background:#1f2636;box-shadow:inset 0 0 0 1px #35415a;filter:grayscale(1);opacity:.55}
-.ri.lk::after{content:"🔒";position:absolute;right:-5px;bottom:-5px;font-size:14px;filter:none}
+.ri.lk{background:#1f2636;box-shadow:inset 0 0 0 1px #35415a}.ri.lk svg{opacity:.75}
+.ri svg{width:60%;height:60%;color:#fff;filter:drop-shadow(0 1.5px 1px rgba(0,0,0,.35));overflow:visible}
+.ri.lk svg{color:#8b97ad;filter:none}
+.ri.lk::after{content:"";position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#2a3346 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3cddd' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/11px no-repeat;box-shadow:0 0 0 2px #151b28}
 .ra-m{position:fixed;inset:0;z-index:2147482000;background:rgba(6,9,15,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;font:500 14px/1.45 "Onest",system-ui,-apple-system,"Segoe UI",sans-serif;color:#e7edf7}
 .ra-m[hidden]{display:none}
 .ra-box{width:min(980px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#151b28;border:1px solid #283146;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -232,6 +321,8 @@
 .ra-lv{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffd23a var(--p,0%),#283146 0);position:relative;font-weight:800;font-size:20px}
 .ra-lv::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#151b28}
 .ra-lv span{position:relative}
+.ra-h svg{width:24px;height:24px;color:#ffd23a;vertical-align:-4px;margin-right:8px}
+.ra-u svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
 .ra-hd h2{margin:0;font-size:22px;line-height:1.1}
 .ra-hd p{margin:3px 0 0;color:#a6b2c6;font-size:13px}
 .ra-x{width:40px;height:40px;border-radius:12px;border:1px solid #35415a;background:#1a2130;color:#e7edf7;font-size:18px;cursor:pointer}
@@ -265,7 +356,7 @@
     document.head.appendChild(st);
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const icon = (a, locked) => `<span class="ri${locked ? " lk" : ""}" style="--rc:${GR[a.g].c}" aria-hidden="true">${a.i}</span>`;
+  const icon = (a, locked) => `<span class="ri${locked ? " lk" : ""}" style="--rc:${GR[a.g].c}" aria-hidden="true">${svgIcon(a.id)}</span>`;
   let tBox = null, tQ = [], tBusy = 0;
   function toast(a) {
     if (!document.body) return;
@@ -294,7 +385,7 @@
     if (!modal) {
       modal = document.createElement("div"); modal.className = "ra-m"; modal.hidden = true;
       modal.setAttribute("role", "dialog"); modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-label", "Достижения");
-      modal.innerHTML = `<div class="ra-box"><div class="ra-hd"><div class="ra-lv"><span></span></div><div><h2>🏆 Достижения</h2><p class="ra-st"></p></div><button class="ra-x" type="button" aria-label="Закрыть">✕</button></div><div class="ra-tabs" role="group" aria-label="Разделы"></div><div class="ra-list" data-lenis-prevent></div></div>`;
+      modal.innerHTML = `<div class="ra-box"><div class="ra-hd"><div class="ra-lv"><span></span></div><div><h2><span class="ra-h">${svgIcon("a_all")}</span>Достижения</h2><p class="ra-st"></p></div><button class="ra-x" type="button" aria-label="Закрыть">✕</button></div><div class="ra-tabs" role="group" aria-label="Разделы"></div><div class="ra-list" data-lenis-prevent></div></div>`;
       modal.addEventListener("click", e => { if (e.target === modal || e.target.closest(".ra-x")) closePanel(); const b = e.target.closest(".ra-tabs button"); if (b) { tab = b.dataset.g; drawPanel(); counts(tab, v => { CNT = v; if (!modal.hidden) drawPanel(); }); } });
       addEventListener("keydown", e => { if (e.key === "Escape" && modal && !modal.hidden) closePanel(); });
       document.body.appendChild(modal);
@@ -319,7 +410,7 @@
       const k0 = CNT && CNT["a-" + a.id], k = on && k0 === 0 ? 1 : k0, pct = k != null && pl ? Math.max(k ? 1 : 0, Math.round(k / pl * 100)) : null;
       const who = k == null ? "есть у … игроков" : k === 0 ? "пока ни у кого — будь первым!" : `есть у ${k} ${plural(k, "игрока", "игроков", "игроков")}` + (pct != null ? ` (${Math.min(100, pct)}%)` : "");
       const prog = on ? `<span class="ra-ok">✓ получено ${new Date(RS.u[a.id]).toLocaleDateString("ru-RU")}</span>` : need > 1 ? `<span>${fmt(c)} / ${fmt(need)}</span>` : `<span>не получено</span>`;
-      return `<div class="ra-c${on ? " on" : ""}" style="--rc:${GR[a.g].c}">${icon(a, !on)}<div style="flex:1;min-width:0"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p>${!on && need > 1 ? `<div class="ra-b"><i style="width:${Math.round(c / need * 100)}%"></i></div>` : ""}<div class="ra-f">${prog}<span>👥 ${who} · <b>${a.x} XP</b></span></div></div></div>`;
+      return `<div class="ra-c${on ? " on" : ""}" style="--rc:${GR[a.g].c}">${icon(a, !on)}<div style="flex:1;min-width:0"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p>${!on && need > 1 ? `<div class="ra-b"><i style="width:${Math.round(c / need * 100)}%"></i></div>` : ""}<div class="ra-f">${prog}<span><span class="ra-u">${UIC}</span>${who} · <b>${a.x} XP</b></span></div></div></div>`;
     }).join("");
   }
   const fmt = n => n >= 10000 ? Math.round(n / 1000) + " тыс." : String(n);
