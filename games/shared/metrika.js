@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   // счётчик «онлайн / просмотры» без регистрации
-  try { var me0 = document.currentScript && document.currentScript.src; if (me0) { var ls = document.createElement("script"); ls.src = new URL("live.js?v=1", me0).href; document.head.appendChild(ls); var as = document.createElement("script"); as.src = new URL("ach.js?v=3", me0).href; document.head.appendChild(as); } } catch (e) {}
+  try { var me0 = document.currentScript && document.currentScript.src; if (me0) { var ls = document.createElement("script"); ls.src = new URL("live.js?v=1", me0).href; document.head.appendChild(ls); var as = document.createElement("script"); as.src = new URL("ach.js?v=3", me0).href; document.head.appendChild(as); var st = document.createElement("script"); st.src = new URL("stats.js?v=1", me0).href; document.head.appendChild(st); } } catch (e) {}
   // robik-net-loader: счётчик «онлайн / сегодня / всего» (Firebase) работает на всех страницах
   try {
     var base = document.currentScript && document.currentScript.src;

@@ -1301,7 +1301,7 @@ function setGfx(v){QAUTO=v==='a';try{localStorage.setItem(QKEY,String(v))}catch(
 (function(){let s=null;try{s=localStorage.getItem(QKEY)}catch(e){}setGfx(s==null||s==='a'?'a':+s);
  // авто: каждые 2,5 с меряем FPS в заезде; медленно — понижаем, стабильно быстро — повышаем (на телефоне не выше «Средней»)
  let t0=0,n=0,good=0,lastDown=-1e9;const top=()=>QPHONE?1:2;
- function tick(t){requestAnimationFrame(tick);if(!QAUTO||mode!=='race'||document.hidden){t0=0;return}if(!t0){t0=t;n=0;return}n++;const d=t-t0;if(d<2500)return;const fps=n*1000/d;t0=t;n=0;window.DC_FPS=Math.round(fps);
+ function tick(t){requestAnimationFrame(tick);if(mode!=='race'||document.hidden){t0=0;return}if(!t0){t0=t;n=0;return}n++;const d=t-t0;if(d<2500)return;const fps=n*1000/d;t0=t;n=0;window.DC_FPS=Math.round(fps);if(!QAUTO)return;
   if(fps<28&&Q>0){applyQ(Q-1);lastDown=t;good=0;msg('Графика понижена для плавности')}else if(fps>55&&Q<top()&&t-lastDown>30000){if(++good>=3){good=0;applyQ(Q+1)}}else good=0}
  requestAnimationFrame(tick)})();
 // мост для телефонного управления (shared/gamebar.js)
@@ -1945,5 +1945,5 @@ loadMap(0);loadCar(DC.ST.car);ui();requestAnimationFrame(frame);
 <script src="online.js?v=4"></script><script src="../shared/gamebar.js?v=2" data-game="day-city" data-side="right"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
-<script src="../shared/metrika.js?v=21"></script>
+<script src="../shared/metrika.js?v=22"></script>
 </body></html>
