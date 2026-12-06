@@ -37,6 +37,18 @@ window.GAMES = [
     device: "all",          // "pc" — компьютер, "all" — телефон и компьютер
   },
   {
+    id: "crash-lab",
+    title: "Краш-Полигон",
+    desc: "Физическая песочница: краш-тесты на скорости до 150 км/ч, переломы, мнущиеся тачки, кирпичные стены и 4 карты. Закрытая альфа — вход по паролю.",
+    tags: ["Физика", "3D", "Симулятор"],
+    emoji: "💥", deco: ["🚗", "🧱", "🦴"],
+    colors: ["#ffc21a", "#e5392b"],
+    cover: "media/crash-lab/cover-1.jpg",
+    media: ["media/crash-lab/1.jpg", "media/crash-lab/2.jpg", "media/crash-lab/3.jpg", "media/crash-lab/4.jpg"],
+    version: "альфа",
+    device: "all",
+  },
+  {
     id: "warsim",
     title: "WarSim: городской бой",
     desc: "Бой в разрушаемом городе: солдаты с физикой тел, умный ИИ, медики и танки. Игра для Windows — скачай и играй.",
