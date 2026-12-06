@@ -95,7 +95,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 <div class="grp"><h4>Трафик</h4><div class="row" id="trf"></div></div>
 <div class="grp"><h4>Полиция</h4><div class="row"><button class="chip" data-po="0">Нет</button><button class="chip on" data-po="1">Есть</button></div></div>
 <div class="grp"><h4>Помощь при вождении</h4><div class="row" id="as"><button class="chip" data-as="0">Выкл</button><button class="chip on" data-as="1">Норма</button><button class="chip" data-as="2">Макс. стабильность</button></div></div>
-<div class="grp"><h4>Графика</h4><div class="row"><button class="chip on" data-gx="0">Обычная</button><button class="chip" data-gx="1">Высокая</button></div></div>
+<div class="grp"><h4>Графика</h4><div class="row"><button class="chip on" data-gx="a">Авто</button><button class="chip" data-gx="0">Низкая</button><button class="chip" data-gx="1">Средняя</button><button class="chip" data-gx="2">Высокая</button><button class="chip" data-gx="3">Ультра</button></div></div>
 <div class="grp" id="rtg" style="display:none"><h4>Маршрут заезда по городу</h4><div class="row" id="rts"></div></div>
 <div class="grp" id="tdg"><h4>Время суток</h4><div class="row" id="tods"></div></div>
 </div></div></div></div>
@@ -262,12 +262,12 @@ const FXA=window.FXA,comp=new FXA.EffectComposer(ren,new T.WebGLRenderTarget(4,4
 // fin — последний проход: размытие от центра и цветные каёмки на скорости (sp: 0..1), лёгкий контраст, виньетка, зерно
 const fin=new FXA.ShaderPass({uniforms:{tDiffuse:{value:null},sp:{value:0},tm:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float sp,tm;varying vec2 v;void main(){vec2 d=v-.5;float r=dot(d,d),a=(.0015+sp*.004)*r*4.;vec3 c=vec3(0.);for(int i=0;i<8;i++){float k=1.-sp*r*float(i)*.035;c+=vec3(texture2D(tDiffuse,.5+d*(k+a)).r,texture2D(tDiffuse,.5+d*k).g,texture2D(tDiffuse,.5+d*(k-a)).b);}c/=8.;c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.1);c=mix(c,c*c*(3.-2.*c),.3);c*=1.-r*.45;c+=(fract(sin(dot(v*(tm+1.),vec2(12.9898,78.233)))*43758.5453)-.5)*.016;gl_FragColor=vec4(c,1.);}'});
 comp.addPass(rpass);comp.addPass(bloom);comp.addPass(new FXA.OutputPass());comp.addPass(fin);
-function draw(sc,cm){rpass.scene=sc;rpass.camera=cm;bloom.enabled=sc===scene;fin.uniforms.tm.value=performance.now()%1000/1000;comp.render()}
+function draw(sc,cm){let pf=0;if(cm.isPerspectiveCamera&&cm.aspect<.95){const h=2*Math.atan(Math.tan(cm.fov*Math.PI/360)*cm.aspect),w=cm.fov*Math.PI/180*.8;if(h<w){pf=cm.fov;cm.fov=Math.min(110,2*Math.atan(Math.tan(w/2)/cm.aspect)*180/Math.PI);cm.updateProjectionMatrix()}}if(Q<2){ren.render(sc,cm)}else{rpass.scene=sc;rpass.camera=cm;bloom.enabled=sc===scene;fin.uniforms.tm.value=performance.now()%1000/1000;comp.render()}if(pf){cm.fov=pf;cm.updateProjectionMatrix()}}
 // живые отражения: раз в несколько кадров снимаем город вокруг машины в кубическую карту crt — она лежит на кузове, стёклах и дисках машины игрока (см. loadCar)
 const crt=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}),ccm=new T.CubeCamera(.6,2600,crt);let crN=0;
-function liveEnv(){if(!carG||crN++%(GFX?2:4))return;carG.visible=false;ccm.position.set(carG.position.x,carG.position.y+1.1,carG.position.z);ren.shadowMap.autoUpdate=false;ccm.update(ren,scene);ren.shadowMap.autoUpdate=true;carG.visible=true}
+function liveEnv(){if(!carG||crN++%[30,8,4,2][Q])return;carG.visible=false;ccm.position.set(carG.position.x,carG.position.y+1.1,carG.position.z);ren.shadowMap.autoUpdate=false;ccm.update(ren,scene);ren.shadowMap.autoUpdate=true;carG.visible=true}
 function rs(){ren.setSize(innerWidth,innerHeight,false);comp.setPixelRatio(ren.getPixelRatio());comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
-let GFX=0,MAP,mapG,carG,CAR,C,PTS,TAN,N=480,sun,envT,mi=0,ci=10,mode='menu',cd=0,camH=0,camMode=0,OB=[],AI=[],SL=2,LIM=300,CITY=false,GX0=-360,GZ0=-300,GPT=120,COLS=7,ROWS=6,HW=9,RI=0,PLZ=[],NODES=[],EDGES=[],SEG=new Map(),PARKS=[],ISL=[],CLIM=600,ASSIST=1,mmFor=-1,mmBg=null,mmS=1,mmO=[85,85],FR=true,TRAF=18,nitro=1,lightsOn=false,TRI=2,RIVAL=2,GT=0,RIV=null,RVP=null,LAPS=2,raceDone=false,TLI=null,TOD=0,SKYU=null,BLOB=null,PED=null,FNT=null,POL=true,ts=1,slowT=0,slowCd=0,shake=0,heat=0,heatT=0,chase=false,escT=0,bustT=0,busy=0,crs=0,tcs=0,man=0,bodyGeo=[],orig=[],origN=[],SKY=null,MCX=0,WATER=null,RLINE=null;const DMG={f:0,r:0,l:0,rt:0};let mapOpen=0,mmMode=0,mouseFree=false,NAV=null,WPT=null,NAVL=null,NAVT=null,navT=0,fmHover=null,FML=[],DENTA=[],COPK=.75,STOL=null,EJ=[];
+let Q=2,QAUTO=1,GFX=0,MAP,mapG,carG,CAR,C,PTS,TAN,N=480,sun,envT,mi=0,ci=10,mode='menu',cd=0,camH=0,camMode=0,OB=[],AI=[],SL=2,LIM=300,CITY=false,GX0=-360,GZ0=-300,GPT=120,COLS=7,ROWS=6,HW=9,RI=0,PLZ=[],NODES=[],EDGES=[],SEG=new Map(),PARKS=[],ISL=[],CLIM=600,ASSIST=1,mmFor=-1,mmBg=null,mmS=1,mmO=[85,85],FR=true,TRAF=18,nitro=1,lightsOn=false,TRI=2,RIVAL=2,GT=0,RIV=null,RVP=null,LAPS=2,raceDone=false,TLI=null,TOD=0,SKYU=null,BLOB=null,PED=null,FNT=null,POL=true,ts=1,slowT=0,slowCd=0,shake=0,heat=0,heatT=0,chase=false,escT=0,bustT=0,busy=0,crs=0,tcs=0,man=0,bodyGeo=[],orig=[],origN=[],SKY=null,MCX=0,WATER=null,RLINE=null;const DMG={f:0,r:0,l:0,rt:0};let mapOpen=0,mmMode=0,mouseFree=false,NAV=null,WPT=null,NAVL=null,NAVT=null,navT=0,fmHover=null,FML=[],DENTA=[],COPK=.75,STOL=null,EJ=[];
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
 const noise=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}};
 const PO=f=>({polygonOffset:true,polygonOffsetFactor:-f,polygonOffsetUnits:-f});
@@ -299,7 +299,7 @@ function loadMap(){mi=0;MAP=Object.assign({},MAPS[0],TODS[TOD]);PED=null;FNT=nul
  const sky=SKY=mkSky(m,2300);sky.renderOrder=-5;SKYU=sky.material.uniforms.u;if(envT)envT.dispose();envT=mkEnv(m);mapG.add(sky);scene.environment=envT;
  scene.fog=new T.FogExp2(L_(m.sky[1]),m.fd);
  bloom.threshold=m.night?1.05:(m.si+m.hi)*.95;bloom.strength=m.night?.13:.22;bloom.radius=m.night?.35:.6;   // свечение: ночью — окна, фонари, фары; днём — только солнце и блики
-  mapG.add(new T.HemisphereLight(L_(m.sky[0]),L_(m.gnd),m.hi*PI));sun=new T.DirectionalLight(0xfff0dc,m.si*PI);sun.castShadow=true;const shs=Math.min(GFX?4096:2048,ren.capabilities.maxTextureSize);sun.shadow.mapSize.set(shs,shs);const sc=sun.shadow.camera;sc.left=sc.bottom=-70;sc.right=sc.top=70;sc.far=260;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;mapG.add(sun,sun.target);
+  mapG.add(new T.HemisphereLight(L_(m.sky[0]),L_(m.gnd),m.hi*PI));sun=new T.DirectionalLight(0xfff0dc,m.si*PI);sun.castShadow=true;const shs=Math.min([512,1024,2048,4096][Q],ren.capabilities.maxTextureSize);sun.shadow.mapSize.set(shs,shs);const sc=sun.shadow.camera;sc.left=sc.bottom=-70;sc.right=sc.top=70;sc.far=260;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;mapG.add(sun,sun.target);
  buildCity(m);placeCar()}
 // ===== 5. КУЗОВ: ФОРМА =====
 function ringPts(r){const hw=r.hw,yb=r.yb,yt=r.yt,H_=yt-yb,rt=Math.min(r.rt||.06,hw*.4,H_*.25),rb=Math.min(r.rb||.1,hw*.4,H_*.25),P=[],A=Math.PI/2;
@@ -980,9 +980,9 @@ function flameUpd(dt){FL.forEach(p=>{const u=p.userData;if(u.l<=0){p.visible=fal
 // ===== 14. КАМЕРА И КАДР =====
 let last=performance.now(),ot=0,ofs=0,drag=0,GP={};
 // мышь: клик по игре захватывает курсор; движение — осмотр/прицел (пешком — поворот), ЛКМ — огонь
-addEventListener('pointerdown',e=>{if(mode!='race'||(e.target.closest&&e.target.closest('#mm,#tools,#nav,#fm')))return;drag=1;if(e.button==0&&(e.target===rd||document.pointerLockElement)){if(document.pointerLockElement||mouseFree||!rd.requestPointerLock)K.M0=1;else{try{const q=rd.requestPointerLock();if(q&&q.catch)q.catch(()=>{K.M0=1})}catch(x){K.M0=1}}}});addEventListener('pointerup',()=>{drag=0;K.M0=0});addEventListener('pointermove',e=>{if((drag||document.pointerLockElement)&&mode=='race'){if(FOOT)FOOT.h-=e.movementX*.004;else{ofs-=e.movementX*.005;lookT=1.6}}});
+addEventListener('pointerdown',e=>{if(e.pointerType!='mouse'&&document.documentElement.classList.contains('ui-phone'))return;if(mode!='race'||(e.target.closest&&e.target.closest('#mm,#tools,#nav,#fm')))return;drag=1;if(e.button==0&&(e.target===rd||document.pointerLockElement)){if(document.pointerLockElement||mouseFree||!rd.requestPointerLock)K.M0=1;else{try{const q=rd.requestPointerLock();if(q&&q.catch)q.catch(()=>{K.M0=1})}catch(x){K.M0=1}}}});addEventListener('pointerup',()=>{drag=0;K.M0=0});addEventListener('pointermove',e=>{if((drag||document.pointerLockElement)&&mode=='race'){if(FOOT)FOOT.h-=e.movementX*.004;else{ofs-=e.movementX*.005;lookT=1.6}}});
 function frame(now){requestAnimationFrame(frame);const dtr=Math.min(.05,(now-last)/1000);last=now;if(!C||!MAP)return;if(TRL){trlTick(dtr);return}
- const gp=navigator.getGamepads?navigator.getGamepads()[0]:null;GP=gp?{s:Math.abs(gp.axes[0])>.08?gp.axes[0]:0,t:gp.buttons[7]?gp.buttons[7].value:0,b:gp.buttons[6]?gp.buttons[6].value:0,h:gp.buttons[0]&&gp.buttons[0].pressed?1:0}:{};
+ const gp=navigator.getGamepads?navigator.getGamepads()[0]:null;GP=gp?{s:Math.abs(gp.axes[0])>.08?gp.axes[0]:0,t:gp.buttons[7]?gp.buttons[7].value:0,b:gp.buttons[6]?gp.buttons[6].value:0,h:gp.buttons[0]&&gp.buttons[0].pressed?1:0}:(window.TCH||{});
  if(mmFor!==mi){buildMM();mmFor=mi}if(SKYU)SKYU.value=now/1000;GT+=dtr;if(WATER)WATER.offset.y=now/9000;if(CITY){pedUpd(dtr);fountUpd(now/1000);tlUpd(GT)}
  if(mode=='race'){if(!FR){if(cd>0){cd-=dtr;$('#cd').textContent=cd>.2?Math.ceil(cd-.2):'GO!'}else if(cd>-.8){cd-=dtr;$('#cd').textContent=cd>-.8?'GO!':''}}
   predict();slowCd-=dtr;if(slowT>0){slowT-=dtr;if(slowT<=0)slowCd=4}ts+=((slowT>0?.17:1)-ts)*Math.min(1,dtr*8);
@@ -1292,9 +1292,20 @@ const hx=n=>'#'+n.toString(16).padStart(6,'0');
 function ui(){
  $('#cars').innerHTML=CARS.map((c,i)=>i).sort((a,b)=>price(a)-price(b)).map(i=>{const c=CARS[i];return`<button class="card${i==ci?' on':''}" data-c="${i}"><b><span class="dot" style="background:${hx(c[14])}"></span>${c[0]}${c[17]&&c[17].nfs?'<span class="tag">NFS</span>':''}${c[17]&&c[17].ff?'<span class="tag ff">F&F</span>':''}${c[15]==3?'<span class="tag" style="background:#c9a227">SUPER</span>':''}</b><small>${c[2]} л.с. · ${DC.ST.own.includes(i)?'<span style="color:#8f8">в гараже</span>':'$'+price(i)}</small></button>`}).join('');$('#rts').innerHTML=ROUTES.map((r,i)=>`<button class="chip${i==RI?' on':''}" data-r="${i}">${r.n}</button>`).join('');$('#rtg').style.display=FR?'none':'block';$('#rvg').style.display=FR?'none':'block';$('#trf').innerHTML=TRAFN.map((n,i)=>`<button class="chip${i==TRI?' on':''}" data-tf="${i}">${n}</button>`).join('');$('#tods').innerHTML=TODS.map((t,i)=>`<button class="chip${i==TOD?' on':''}" data-td="${i}">${t.n}</button>`).join('');info()}
 $('#cars').onclick=e=>{const b=e.target.closest('[data-c]');if(b){loadCar(+b.dataset.c);ui()}};
-$('#opts').onclick=e=>{const b=e.target.closest('[data-md],[data-po],[data-as],[data-tf],[data-rv],[data-gx]');if(!b)return;b.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');const d=b.dataset;if(d.md!=null){FR=d.md=='1';ui()}else if(d.po!=null)POL=d.po=='1';else if(d.as!=null)ASSIST=+d.as;else if(d.tf!=null)TRI=+d.tf;else if(d.rv!=null)RIVAL=+d.rv;else if(d.gx!=null)setGfx(+d.gx)};
+$('#opts').onclick=e=>{const b=e.target.closest('[data-md],[data-po],[data-as],[data-tf],[data-rv],[data-gx]');if(!b)return;b.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');const d=b.dataset;if(d.md!=null){FR=d.md=='1';ui()}else if(d.po!=null)POL=d.po=='1';else if(d.as!=null)ASSIST=+d.as;else if(d.tf!=null)TRI=+d.tf;else if(d.rv!=null)RIVAL=+d.rv;else if(d.gx!=null)setGfx(d.gx=='a'?'a':+d.gx)};
 // «Графика»: Обычная (0) — меньше тени и разрешение, проще машины NPC; Высокая (1)
-function setGfx(v){GFX=v;ren.setPixelRatio(Math.min(devicePixelRatio,GFX?2:1.5));rs();if(sun){const n=Math.min(GFX?4096:2048,ren.capabilities.maxTextureSize);sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
+// Качество графики: 0 низкая · 1 средняя · 2 высокая (постобработка) · 3 ультра. 'a' — авто: подбирается по FPS во время езды
+const QKEY='dc_q',QPHONE=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<600;
+function applyQ(q){q=Math.max(0,Math.min(3,q|0));Q=q;GFX=q>=3?1:0;ren.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.5,2][q]));rs();const sh=q>=1;if(ren.shadowMap.enabled!==sh){ren.shadowMap.enabled=sh;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)})}if(sun){sun.castShadow=sh;const n=Math.min([512,1024,2048,4096][q],ren.capabilities.maxTextureSize);sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
+function setGfx(v){QAUTO=v==='a';try{localStorage.setItem(QKEY,String(v))}catch(e){}applyQ(QAUTO?(QPHONE?1:2):v);document.querySelectorAll('#opts [data-gx]').forEach(b=>b.classList.toggle('on',b.dataset.gx==String(v)))}
+(function(){let s=null;try{s=localStorage.getItem(QKEY)}catch(e){}setGfx(s==null||s==='a'?'a':+s);
+ // авто: каждые 2,5 с меряем FPS в заезде; медленно — понижаем, стабильно быстро — повышаем (на телефоне не выше «Средней»)
+ let t0=0,n=0,good=0,lastDown=-1e9;const top=()=>QPHONE?1:2;
+ function tick(t){requestAnimationFrame(tick);if(!QAUTO||mode!=='race'||document.hidden){t0=0;return}if(!t0){t0=t;n=0;return}n++;const d=t-t0;if(d<2500)return;const fps=n*1000/d;t0=t;n=0;window.DC_FPS=Math.round(fps);
+  if(fps<28&&Q>0){applyQ(Q-1);lastDown=t;good=0;msg('Графика понижена для плавности')}else if(fps>55&&Q<top()&&t-lastDown>30000){if(++good>=3){good=0;applyQ(Q+1)}}else good=0}
+ requestAnimationFrame(tick)})();
+// мост для телефонного управления (shared/gamebar.js)
+window.DCX={st:()=>({race:mode==='race',foot:!!FOOT,map:!!mapOpen,cut:!!(typeof CUT!=='undefined'&&CUT)}),look(dx){if(mode!=='race')return;if(FOOT)FOOT.h-=dx*.0065;else{ofs-=dx*.006;lookT=1.6}}};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['cars','opts'].forEach(k=>{$('#'+k).hidden=k!=b.dataset.t})};
 $('#rts').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;RI=+b.dataset.r;mmFor=-1;loadMap(mi);loadCar(ci);ui()};
 $('#tods').onclick=e=>{const b=e.target.closest('[data-td]');if(!b)return;TOD=+b.dataset.td;loadMap(mi);loadCar(ci);ui()};
@@ -1931,7 +1942,7 @@ function buyWpn(i){const s=DC.ST,p=WPNS[i].pr;if(s.wp.includes(i))return;if(s.ca
 function msg2(t){const e=$('#shopmsg');if(e)e.textContent=t}
 loadMap(0);loadCar(DC.ST.car);ui();requestAnimationFrame(frame);
 </script>
-<script src="online.js?v=4"></script><script src="../shared/gamebar.js" data-game="day-city" data-side="right"></script>
+<script src="online.js?v=4"></script><script src="../shared/gamebar.js?v=2" data-game="day-city" data-side="right"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
 <script src="../shared/metrika.js?v=21"></script>

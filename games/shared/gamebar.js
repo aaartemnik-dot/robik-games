@@ -65,27 +65,74 @@
   const GAME_CSS = {
     "day-city": `
       html.ui-phone #hint{display:none!important}
-      #rtc{display:none}
-      html.ui-phone.dc-race #rtc{display:block}
-      #rtc{position:fixed;inset:0;z-index:30;pointer-events:none;user-select:none;-webkit-user-select:none}
-      #rtc .k{pointer-events:auto;position:absolute;display:grid;place-items:center;border-radius:20px;background:rgba(14,16,24,.42);border:1.5px solid #ffffff3a;color:#fff;font:900 15px system-ui,sans-serif;letter-spacing:.04em;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none}
-      #rtc .k.on{background:rgba(255,122,61,.55);border-color:#ffb08a}
-      #rtc .k span{font-size:26px;line-height:1}
-      /* --s — размер кнопки, подстраивается под ширину экрана */
-      #rtc{--s:clamp(64px,21vw,96px);--g:8px;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom))}
-      #rtcL{left:var(--l);bottom:var(--b);width:var(--s);height:var(--s)}
-      #rtcR{left:calc(var(--l) + var(--s) + var(--g));bottom:var(--b);width:var(--s);height:var(--s)}
-      #rtcG{right:var(--r);bottom:var(--b);width:var(--s);height:calc(var(--s) * 1.4);background:rgba(36,160,90,.45)!important}
-      #rtcB{right:var(--r);bottom:calc(var(--b) + var(--s) * 1.4 + var(--g));width:var(--s);height:calc(var(--s) * .8);background:rgba(200,50,50,.42)!important;font-size:12px}
-      #rtcB span{font-size:20px}
-      #rtcN{right:calc(var(--r) + var(--s) + var(--g));bottom:var(--b);width:calc(var(--s) * .85);height:calc(var(--s) * .7);font-size:12px}
-      #rtcH{right:calc(var(--r) + var(--s) + var(--g));bottom:calc(var(--b) + var(--s) * .7 + var(--g));width:calc(var(--s) * .85);height:calc(var(--s) * .62);font-size:12px}
-      #rtcC,#rtcM,#rtcE{bottom:calc(var(--b) + var(--s) + var(--g));height:42px;font-size:14px;border-radius:14px}
-      #rtcC{left:var(--l);width:calc(var(--s) * .62)}
-      #rtcM{left:calc(var(--l) + var(--s) * .62 + var(--g));width:calc(var(--s) * .62)}
-      #rtcE{left:calc(var(--l) + var(--s) * 1.24 + var(--g) * 2);width:calc(var(--s) * .76 - var(--g))}
       html.ui-phone #tools{display:none!important}
       html.ui-phone #menu .chip, html.ui-phone #menu .tab{min-height:40px}
+      /* во время игры на телефоне прячем ☰ и «Справку» — пауза через ⏸ */
+      html.ui-phone.dc-play #rgb, html.ui-phone.dc-play .rt-help{display:none!important}
+      #rtc{display:none;position:fixed;inset:0;z-index:30;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+        --k:1;--s:calc(clamp(60px,24vh,100px) * var(--k));--g:8px;--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(14px,env(safe-area-inset-bottom));--a:.42}
+      @media (orientation:portrait){#rtc{--s:calc(clamp(60px,21vw,96px) * var(--k))}}
+      html.ui-phone.dc-play #rtc{display:block}
+      #rtc .k{pointer-events:auto;position:absolute;display:grid;place-items:center;align-content:center;gap:2px;border-radius:20px;background:rgba(14,16,24,var(--a));border:1.5px solid #ffffff40;color:#fff;font:900 13px system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 3px #000a;touch-action:none;box-sizing:border-box;transition:transform .06s,background .06s}
+      #rtc .k.on{background:rgba(255,122,61,.6);border-color:#ffb08a;transform:scale(.95)}
+      #rtc .k span{font-size:24px;line-height:1}
+      #rtc .dv,#rtc .ft{display:none}
+      html.dc-drive #rtc .dv, html.dc-foot #rtc .ft{display:grid}
+      html.dc-drive #rtc #tTop, html.dc-foot #rtc #tTop{display:flex}
+      /* езда: руль-слайдер слева, педали справа */
+      #tSt{left:var(--l);bottom:var(--b);width:min(42vw,calc(var(--s) * 3.3));height:calc(var(--s) * 1.05);border-radius:999px!important}
+      #tSt .rail{position:absolute;left:14%;right:14%;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#ffffff30}
+      #tSt .knob{position:absolute;left:50%;top:50%;width:calc(var(--s) * .78);height:calc(var(--s) * .78);margin:calc(var(--s) * -.39) 0 0 calc(var(--s) * -.39);border-radius:50%;background:rgba(255,255,255,.22);border:2px solid #ffffffaa;display:grid;place-items:center;font-size:26px}
+      #tSt .lbl{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;font-weight:800;opacity:.7}
+      #tSL,#tSR{bottom:var(--b);width:var(--s);height:var(--s)}
+      #tSL{left:var(--l)} #tSR{left:calc(var(--l) + var(--s) + var(--g))}
+      html.st-btn #tSt, html:not(.st-btn) #tSL, html:not(.st-btn) #tSR{display:none!important}
+      html.st-tilt #tSt .lbl::after{content:" · наклон"}
+      #tGas{right:var(--r);bottom:var(--b);width:var(--s);height:calc(var(--s) * 1.4);background:rgba(36,160,90,.5)!important}
+      #tBrk{right:calc(var(--r) + var(--s) + var(--g));bottom:var(--b);width:var(--s);height:calc(var(--s) * .9);background:rgba(200,50,50,.45)!important}
+      #tHb{right:calc(var(--r) + var(--s) + var(--g));bottom:calc(var(--b) + var(--s) * .9 + var(--g));width:var(--s);height:calc(var(--s) * .62)}
+      #tNit{right:var(--r);bottom:calc(var(--b) + var(--s) * 1.4 + var(--g));width:var(--s);height:calc(var(--s) * .62);background:rgba(60,110,255,.45)!important}
+      /* пешком: стик слева, огонь справа */
+      #tJoy{left:var(--l);bottom:var(--b);width:calc(var(--s) * 1.6);height:calc(var(--s) * 1.6);border-radius:50%!important}
+      #tJoy .knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid #ffffffaa}
+      #tFire{right:var(--r);bottom:var(--b);width:calc(var(--s) * 1.15);height:calc(var(--s) * 1.15);border-radius:50%!important;background:rgba(220,60,50,.5)!important}
+      #tEnt{right:var(--r);bottom:calc(var(--b) + var(--s) * 1.15 + var(--g));width:calc(var(--s) * 1.15);height:calc(var(--s) * .6)}
+      #tWpn{right:calc(var(--r) + var(--s) * 1.15 + var(--g));bottom:var(--b);width:calc(var(--s) * .75);height:calc(var(--s) * .75);border-radius:50%!important}
+      /* верхний ряд маленьких кнопок */
+      #tTop{display:none;position:absolute;left:var(--l);top:calc(66px + env(safe-area-inset-top,0px));gap:6px;pointer-events:none}
+      #tTop .k{position:static;width:44px;height:44px;border-radius:13px;font-size:20px}
+      html.dc-foot #tTop .dvo{display:none}
+      html.dc-mapopen #rtc .dv, html.dc-mapopen #rtc .ft, html.dc-mapopen #tTop .k:not(#tMap){display:none!important}
+      html.dc-mapopen #rtc #tTop{display:flex}
+      /* HUD под кнопки: спидометр — сверху по центру, мини-карта и звёзды — компактно справа */
+      html.ui-phone.dc-play #spd{top:6px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translateX(-50%) scale(.62);transform-origin:top center}
+      html.ui-phone.dc-play #mm{transform:scale(.6);transform-origin:top right}
+      html.ui-phone.dc-play #wst{top:128px!important;bottom:auto!important;transform:scale(.8);transform-origin:top right}
+      html.ui-phone.dc-play #dmg{top:calc(118px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:var(--l,14px)!important;right:auto!important;transform:scale(.55);transform-origin:top left}
+      html.ui-phone.dc-play #nos{bottom:calc(var(--b,14px) + 4px)!important}
+      html.ui-phone.dc-play #nosl{bottom:calc(var(--b,14px) + 20px)!important}
+      @media (orientation:portrait){
+        html.ui-phone.dc-play #spd{transform:translateX(-50%) scale(.5)}
+        html.ui-phone.dc-play #mm{transform:scale(.5)}
+        html.ui-phone.dc-play #wst{top:104px!important}
+        #tTop{flex-direction:column}
+        #tTop .k{width:42px;height:42px;font-size:18px}
+        #tSt{width:min(48vw,calc(var(--s) * 3.3))}
+        html.ui-phone.dc-play #dmg{top:156px!important;left:auto!important;right:14px!important;transform-origin:top right}
+        html.ui-phone.dc-play #nos{bottom:calc(var(--b,14px) + 190px)!important;width:60vw!important;left:50%!important}
+        html.ui-phone.dc-play #nosl{bottom:calc(var(--b,14px) + 206px)!important}
+      }
+      /* настройки управления */
+      #tSet{position:fixed;inset:0;z-index:2147483002;display:none;align-items:center;justify-content:center;background:rgba(5,6,12,.6);font:15px/1.4 system-ui,sans-serif;color:#fff;padding:12px}
+      #tSet.open{display:flex}
+      #tSet .bx{width:min(440px,100%);max-height:100%;overflow:auto;background:#151826;border:1px solid #ffffff26;border-radius:18px;padding:16px 16px 12px;box-shadow:0 20px 60px #000b}
+      #tSet h3{margin:0 0 10px;font-size:18px}
+      #tSet .r{margin:0 0 12px}
+      #tSet .r b{display:block;font-size:12px;color:#9aa6b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+      #tSet .r div{display:flex;gap:6px;flex-wrap:wrap}
+      #tSet button{flex:1 1 0;min-height:40px;border-radius:11px;border:1px solid #ffffff26;background:#ffffff0d;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}
+      #tSet button.on{background:#ff7a3d;border-color:#ffb08a}
+      #tSet .x{width:100%;margin-top:4px;background:#ffffff1a}
     `,
     "my-city": `
       html.ui-phone #help{display:none!important}
@@ -208,34 +255,118 @@
 
   /* ---------- Телефонный режим: Day City ---------- */
   function setupDayCity() {
-    const keys = [
-      ["rtcL", "ArrowLeft", "<span>◀</span>"], ["rtcR", "ArrowRight", "<span>▶</span>"],
-      ["rtcG", "KeyW", "<span>⛽</span>ГАЗ"], ["rtcB", "KeyS", "<span>🛑</span>ТОРМОЗ"],
-      ["rtcN", "ShiftLeft", "⚡ НИТРО"], ["rtcH", "Space", "✋ РУЧНИК"],
-      ["rtcC", "KeyC", "🎥"], ["rtcM", "KeyM", "🗺"], ["rtcE", "Escape", "⏸"],
-    ];
+    // Сенсорное управление Day City: руль-слайдер (или кнопки/наклон) и педали в машине, стик и «огонь» пешком.
+    // Аналоговые руль/газ/тормоз идут в игру через window.TCH (читается вместо геймпада), остальное — нажатиями клавиш.
+    const SKEY = "robik-dc-touch";
+    const S = Object.assign({ steer: "slide", size: 1 }, (() => { try { return JSON.parse(store.get(SKEY)) || {}; } catch (e) { return {}; } })());
+    const save = () => store.set(SKEY, JSON.stringify(S));
+    const T = window.TCH = { s: 0, t: 0, b: 0, h: 0 };
     const box = document.createElement("div");
     box.id = "rtc";
-    box.innerHTML = keys.map(([id, , label]) => `<div class="k" id="${id}">${label}</div>`).join("");
+    box.innerHTML = `
+      <div class="k dv" id="tSt"><div class="rail"></div><div class="knob">🎮</div><div class="lbl">РУЛЬ</div></div>
+      <div class="k dv" id="tSL"><span>◀</span></div><div class="k dv" id="tSR"><span>▶</span></div>
+      <div class="k dv" id="tGas"><span>⛽</span>ГАЗ</div><div class="k dv" id="tBrk"><span>🛑</span>ТОРМОЗ</div>
+      <div class="k dv" id="tHb"><span>✋</span>РУЧНИК</div><div class="k dv" id="tNit"><span>⚡</span>НИТРО</div>
+      <div class="k ft" id="tJoy"><div class="knob"></div></div>
+      <div class="k ft" id="tFire"><span>🔫</span>ОГОНЬ</div><div class="k ft" id="tEnt"><span>🚗</span>СЕСТЬ</div><div class="k ft" id="tWpn"><span>🔄</span></div>
+      <div id="tTop"><div class="k" id="tPause">⏸</div><div class="k" id="tMap">🗺</div><div class="k dvo" id="tCam">🎥</div><div class="k dvo" id="tOut">🚪</div><div class="k dvo" id="tShoot">🔫</div><div class="k" id="tCfg">⚙</div></div>`;
     document.body.appendChild(box);
-    const keyName = c => c === "Space" ? " " : c === "Escape" ? "Escape" : c.startsWith("Key") ? c.slice(3).toLowerCase() : c;
+    const $ = id => document.getElementById(id);
+    const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
+    const keyName = c => c === "Space" ? " " : c === "Escape" ? "Escape" : c.startsWith("Key") ? c.slice(3).toLowerCase() : c.startsWith("Digit") ? c.slice(5) : c;
     const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: keyName(code), bubbles: true }));
-    keys.forEach(([id, code]) => {
-      const el = document.getElementById(id);
-      const tap = code === "KeyC" || code === "KeyM" || code === "Escape";
-      let down = false;
-      const press = e => { e.preventDefault(); if (down) return; down = true; el.classList.add("on"); try { el.setPointerCapture(e.pointerId); } catch (x) {} send("keydown", code); if (tap) setTimeout(() => release(), 60); };
-      const release = () => { if (!down) return; down = false; el.classList.remove("on"); send("keyup", code); };
-      el.addEventListener("pointerdown", press);
-      ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => el.addEventListener(t, release));
+    const held = {};
+    const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(on ? "keydown" : "keyup", code); };
+    const tap = code => { send("keydown", code); setTimeout(() => send("keyup", code), 50); };
+    // кнопка: на время нажатия — onDown/onUp
+    function btn(id, onDown, onUp) {
+      const el = $(id); let pid = null;
+      el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (pid !== null) return; pid = e.pointerId; try { el.setPointerCapture(pid); } catch (x) {} el.classList.add("on"); buzz(); onDown && onDown(); });
+      const up = e => { if (pid === null || (e && e.pointerId !== pid)) return; pid = null; el.classList.remove("on"); onUp && onUp(); };
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => el.addEventListener(t, up));
       el.addEventListener("contextmenu", e => e.preventDefault());
-    });
-    // Кнопки показываем только во время заезда
+    }
+    btn("tGas", () => T.t = 1, () => T.t = 0);
+    btn("tBrk", () => T.b = 1, () => T.b = 0);
+    btn("tHb", () => T.h = 1, () => T.h = 0);
+    btn("tNit", () => hold("ShiftLeft", true), () => hold("ShiftLeft", false));
+    btn("tShoot", () => hold("KeyJ", true), () => hold("KeyJ", false));
+    btn("tFire", () => hold("KeyJ", true), () => hold("KeyJ", false));
+    btn("tPause", () => tap("Escape")); btn("tMap", () => tap("KeyM")); btn("tCam", () => tap("KeyC"));
+    btn("tOut", () => tap("KeyF")); btn("tEnt", () => tap("KeyF"));
+    let wpn = 0; btn("tWpn", () => { wpn = (wpn + 1) % 3; tap("Digit" + (wpn + 1)); });
+    // руль кнопками: плавный довод, а не резкий рывок
+    let bl = 0, br = 0;
+    btn("tSL", () => bl = 1, () => bl = 0); btn("tSR", () => br = 1, () => br = 0);
+    // руль-слайдер: тянешь палец влево-вправо от места касания
+    { const el = $("tSt"), kn = el.querySelector(".knob"); let pid = null, x0 = 0;
+      const R = () => el.clientWidth * .3;
+      el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (pid !== null || S.steer !== "slide") return; pid = e.pointerId; x0 = e.clientX; try { el.setPointerCapture(pid); } catch (x) {} el.classList.add("on"); buzz(); });
+      el.addEventListener("pointermove", e => { if (e.pointerId !== pid) return; let d = e.clientX - x0; const r = R(); if (Math.abs(d) > r) { x0 = e.clientX - Math.sign(d) * r; d = Math.sign(d) * r; } T.s = d / r; });
+      const up = e => { if (e.pointerId !== pid) return; pid = null; T.s = 0; el.classList.remove("on"); };
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => el.addEventListener(t, up));
+      setInterval(() => { kn.style.transform = `translateX(${T.s * R()}px) rotate(${T.s * 50}deg)`; }, 33); }
+    // наклон телефона
+    let tilt = null, tilt0 = null;
+    const onTilt = e => { const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0; const v = a === 90 ? e.beta : (a === -90 || a === 270) ? -e.beta : e.gamma; if (v == null) return; if (tilt0 === null) tilt0 = v; tilt = v - tilt0; };
+    function useTilt(on) {
+      if (on) { tilt0 = null; const go = () => window.addEventListener("deviceorientation", onTilt);
+        if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(r => r === "granted" ? go() : null).catch(() => {}); else go(); }
+      else { window.removeEventListener("deviceorientation", onTilt); tilt = null; }
+    }
     setInterval(() => {
-      let racing = false;
-      try { racing = (0, eval)("typeof mode!=='undefined'&&mode==='race'&&!(typeof FOOT!=='undefined'&&FOOT)"); } catch (e) {}
-      html.classList.toggle("dc-race", racing);
-    }, 250);
+      if (S.steer === "btn") { const want = br - bl; T.s += (want - T.s) * (want ? .22 : .35); if (Math.abs(T.s) < .02) T.s = 0; }
+      else if (S.steer === "tilt" && tilt !== null) T.s = Math.max(-1, Math.min(1, tilt / 22));
+    }, 33);
+    // стик пешком: вперёд/назад/вбок, до упора — бег
+    { const el = $("tJoy"), kn = el.querySelector(".knob"); let pid = null, cx = 0, cy = 0;
+      const set = (x, y) => { kn.style.transform = `translate(${x * el.clientWidth * .32}px,${y * el.clientWidth * .32}px)`;
+        hold("KeyW", y < -.35); hold("KeyS", y > .35); hold("KeyA", x < -.35); hold("KeyD", x > .35); hold("ShiftLeft", Math.hypot(x, y) > .92); };
+      el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (pid !== null) return; pid = e.pointerId; const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; try { el.setPointerCapture(pid); } catch (x) {} el.classList.add("on"); move(e); });
+      const move = e => { if (e.pointerId !== pid) return; const R = el.clientWidth * .32; let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } set(x, y); };
+      el.addEventListener("pointermove", move);
+      const up = e => { if (e.pointerId !== pid) return; pid = null; el.classList.remove("on"); set(0, 0); };
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => el.addEventListener(t, up)); }
+    // обзор: тянешь пальцем по свободной части экрана — поворот камеры (пешком — поворот героя)
+    { let pid = null, lx = 0;
+      window.addEventListener("pointerdown", e => { if (!html.classList.contains("ui-phone") || !html.classList.contains("dc-play") || e.pointerType === "mouse" || pid !== null) return; if (e.target.id !== "c" && !(e.target.closest && e.target.closest("#hud")) ) return; pid = e.pointerId; lx = e.clientX; }, true);
+      window.addEventListener("pointermove", e => { if (e.pointerId !== pid) return; const d = e.clientX - lx; lx = e.clientX; if (window.DCX) window.DCX.look(d * 1.4); }, true);
+      ["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, e => { if (e.pointerId === pid) pid = null; }, true)); }
+    // настройки управления
+    const set = document.createElement("div"); set.id = "tSet";
+    const opt = (k, v, t) => `<button data-k="${k}" data-v="${v}">${t}</button>`;
+    set.innerHTML = `<div class="bx"><h3>⚙ Управление</h3>
+      <div class="r"><b>Руль</b><div>${opt("steer", "slide", "Слайдер")}${opt("steer", "btn", "Кнопки ◀ ▶")}${opt("steer", "tilt", "Наклон")}</div></div>
+      <div class="r"><b>Размер кнопок</b><div>${opt("size", .85, "Мелкие")}${opt("size", 1, "Обычные")}${opt("size", 1.18, "Крупные")}</div></div>
+      <div class="r"><b>Графика</b><div>${opt("gfx", "a", "Авто")}${opt("gfx", 0, "Низкая")}${opt("gfx", 1, "Средняя")}${opt("gfx", 2, "Высокая")}</div></div>
+      <button class="x" type="button">Готово</button></div>`;
+    document.body.appendChild(set);
+    const gfxNow = () => { try { return localStorage.getItem("dc_q") || "a"; } catch (e) { return "a"; } };
+    const paint = () => { set.querySelectorAll("[data-k]").forEach(b => { const k = b.dataset.k, v = b.dataset.v; b.classList.toggle("on", k === "gfx" ? v === gfxNow() : String(S[k]) === v); });
+      html.classList.toggle("st-btn", S.steer === "btn"); html.classList.toggle("st-tilt", S.steer === "tilt"); box.style.setProperty("--k", S.size); };
+    set.addEventListener("click", e => {
+      if (e.target === set || e.target.classList.contains("x")) { set.classList.remove("open"); return; }
+      const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k, v = b.dataset.v;
+      if (k === "gfx") { try { (0, eval)("setGfx")(v === "a" ? "a" : +v); } catch (x) {} }
+      else { S[k] = k === "size" ? +v : v; save(); if (k === "steer") useTilt(v === "tilt"); T.s = 0; }
+      paint();
+    });
+    set.addEventListener("keydown", e => e.stopPropagation());
+    btn("tCfg", () => { paint(); set.classList.add("open"); });
+    paint(); if (S.steer === "tilt") useTilt(true);
+    // что показывать: машина / пешком / карта / ничего
+    setInterval(() => {
+      let st = null; try { st = window.DCX && window.DCX.st(); } catch (e) {}
+      const play = !!(st && st.race && !st.cut);
+      html.classList.toggle("dc-play", play);
+      html.classList.toggle("dc-drive", play && !st.foot && !st.map);
+      html.classList.toggle("dc-foot", play && st.foot && !st.map);
+      html.classList.toggle("dc-mapopen", play && st.map);
+      if (!play || st.foot) { T.s = T.t = T.b = T.h = 0; }
+      if (!play) Object.keys(held).forEach(c => hold(c, false));
+      const out = $("tOut"); if (out) out.textContent = "🚪";
+    }, 150);
   }
 
   /* ---------- Телефонный режим: Племя и Королевство ---------- */
