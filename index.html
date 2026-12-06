@@ -524,7 +524,7 @@ html,body{max-width:100%;overflow-x:clip}
   <div class="wrap">
     <div class="fr-top">
       <span>Небольшие игры, которые я делаю сам.<br>Играй в браузере — бесплатно и без установки.</span>
-      <nav aria-label="Подвал"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#soon">Скоро</a><a data-soc="max" href="#" target="_blank" rel="noopener">Max</a><a data-soc="tg" href="#" target="_blank" rel="noopener">Telegram</a><a data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a><span id="onlineLinks" hidden><a href="online/check.html">Проверка связи</a> · <a href="admin.html">Админ</a></span></nav>
+      <nav aria-label="Подвал"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#soon">Скоро</a><a data-soc="max" href="#" target="_blank" rel="noopener">Max</a><a data-soc="tg" href="#" target="_blank" rel="noopener">Telegram</a><a data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a><a href="stats.html">Статистика</a><span id="onlineLinks" hidden><a href="online/check.html">Проверка связи</a> · <a href="admin.html">Админ</a></span></nav>
     </div>
     <div class="huge" aria-hidden="true">Robik<span>.</span></div>
     <div class="copy mono"><span>© <span id="year"></span> Робик</span><span>Прогресс в играх хранится в твоём браузере</span></div>
@@ -999,12 +999,13 @@ html,body{max-width:100%;overflow-x:clip}
 .lsc .on b{color:#7CF0A8}
 .lsc .v img{height:26px;width:auto;max-width:100%;border-radius:6px;margin:4px 0 2px}
 @media (max-width:680px){.lsc{gap:6px;padding:10px}.lsc .c b{font-size:22px}}
+.lsc .more{grid-column:1/-1;display:block;text-align:center;padding:9px;border-radius:12px;background:#ffffff0d;color:#C9D6EA;font-size:13px;font-weight:800;text-decoration:none;transition:background .15s}.lsc .more:hover{background:#ffffff1a;color:#fff}
 </style>
 <script>
 (function liveStats(){
   var box=document.getElementById('ymInformer');if(!box)return;
   if(!window.RobikLive){return setTimeout(liveStats,400)}
-  box.innerHTML='<div class="lsc" aria-live="polite"><h4><i></i>Сайт сейчас</h4><div class="c on" title="Столько людей прямо сейчас на сайте или в приложении"><b id="lsOn">…</b><span>🟢 онлайн</span><small id="lsApp">&nbsp;</small></div><div class="c v" title="Сколько раз открывали страницы сайта и приложения: сегодня / за всё время"><img id="lsHits" alt="просмотры" src="'+RobikLive.badge+'"><span>👁 просмотры страниц</span></div></div>';
+  box.innerHTML='<div class="lsc" aria-live="polite"><h4><i></i>Сайт сейчас</h4><div class="c on" title="Столько людей прямо сейчас на сайте или в приложении"><b id="lsOn">…</b><span>🟢 онлайн</span><small id="lsApp">&nbsp;</small></div><div class="c v" title="Сколько раз открывали страницы сайта и приложения: сегодня / за всё время"><img id="lsHits" alt="просмотры" src="'+RobikLive.badge+'"><span>👁 просмотры страниц</span></div><a class="more" href="stats.html">📊 Подробная статистика →</a></div>';
   box.hidden=false;
   var last=0;
   RobikLive.watch(function(s){var e=document.getElementById('lsOn');if(!e)return;if(s.online>last&&last){e.classList.add('up');setTimeout(function(){e.classList.remove('up')},900)}last=s.online;e.textContent=s.online;var a=document.getElementById('lsApp');if(a)a.textContent=s.app?'в приложении: '+s.app:'на сайте';});
