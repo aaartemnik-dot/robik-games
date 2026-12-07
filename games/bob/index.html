@@ -1874,13 +1874,13 @@ const isDark=()=>r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefe
 b.onclick=()=>{r.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('bobTheme',r.dataset.theme)}catch(e){}upd()};upd()})();
 
 (function(){const r=document.documentElement,box=document.getElementById('uiPick');if(!box)return;
-let saved=null;try{saved=localStorage.getItem('bobUI')}catch(e){}
-const guess=(matchMedia('(pointer:coarse)').matches||innerWidth<780)?'phone':'pc';
-const apply=u=>{r.dataset.ui=u;try{localStorage.setItem('bobUI',u)}catch(e){}const b=document.getElementById('uiBtn');if(b)b.textContent=u==='phone'?'📱':'💻'};
+const guess=(matchMedia('(pointer:coarse)').matches||innerWidth<780)?'phone':'pc',SK='bobUI:'+(guess==='phone'?'touch':'mouse');
+let saved=null;try{saved=localStorage.getItem(SK)}catch(e){}
+const apply=u=>{r.dataset.ui=u;try{localStorage.setItem(SK,u)}catch(e){}const b=document.getElementById('uiBtn');if(b)b.textContent=u==='phone'?'📱':'💻'};
 const open=()=>{box.querySelectorAll('button[data-u]').forEach(b=>b.classList.toggle('rec',b.dataset.u===guess));box.hidden=false};
 box.addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;apply(b.dataset.u);box.hidden=true});
 document.getElementById('uiBtn').onclick=open;
-apply(saved||guess);if(!saved)open();
+apply(saved||guess);
 const tg=document.getElementById('bodyTgl');if(tg){tg.onclick=()=>{const bw=tg.closest('.bw'),m=bw.classList.toggle('min');tg.textContent=m?'🫀 Показать тело ▼':'🫀 Скрыть тело ▲'}}})();
 
 /* ===== Звуки: сердцебиение, дыхание, аппараты, рвота, судороги (всё синтезируется, без файлов) ===== */
@@ -2230,7 +2230,7 @@ window.RL=(function(){
    g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;[.25,.5,.75].forEach(y=>{g.beginPath();g.moveTo(6,sy(y));g.lineTo(W-6,sy(y));g.stroke()});
    [[1,'#E8706A'],[2,'#6FD39A']].forEach(([i,c])=>{g.strokeStyle=c;g.lineWidth=2;g.beginPath();R.hist.forEach((p,j)=>{const x=sx(p[0]),y=sy(Math.min(1,p[i]));j?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()})}}
  return{init,step,draw,contagion,RULES}})();
-</script><script src="real2.js"></script><script src="../shared/gamebar.js" data-game="bob" data-side="right" data-picker="off"></script>
+</script><script src="real2.js"></script><script src="../shared/gamebar.js?v=3" data-game="bob" data-side="right" data-picker="off"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
 <script src="../shared/metrika.js?v=22"></script>

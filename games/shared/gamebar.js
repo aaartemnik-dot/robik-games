@@ -19,7 +19,11 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   };
   const isTouchDevice = matchMedia("(pointer: coarse)").matches || ("ontouchstart" in window && Math.min(screen.width, screen.height) < 820);
-  let mode = PICKER ? store.get(KEY) : null;
+  // интерфейс выбирается сам по устройству; ручной выбор помним только для этого типа устройства
+  // (раньше «Компьютер», выбранный один раз, оставался и на телефоне — и кнопок не было)
+  const DEV = isTouchDevice ? "touch" : "mouse";
+  let mode = null;
+  if (PICKER) { const sv = store.get(KEY + ":" + DEV); mode = sv === "phone" || sv === "pc" ? sv : (isTouchDevice ? "phone" : "pc"); }
   const listeners = [];
   function apply(m) {
     mode = m;
@@ -29,7 +33,8 @@
     const b = document.getElementById("rgbUi");
     if (b) b.innerHTML = m === "phone" ? "📱 Интерфейс: телефон" : "💻 Интерфейс: компьютер";
   }
-  window.RobikUI = { get mode() { return mode; }, set(m) { store.set(KEY, m); apply(m); }, on(f) { listeners.push(f); if (mode) f(mode); } };
+  window.RobikUI = { get mode() { return mode; }, set(m) { store.set(KEY + ":" + DEV, m); apply(m); }, on(f) { listeners.push(f); if (mode) f(mode); } };
+  if (mode) apply(mode);
 
   /* ---------- Общие стили ---------- */
   const css = `
@@ -58,6 +63,11 @@
   #rgp .c i{position:absolute;top:10px;right:10px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#ff6b4a;color:#fff;padding:3px 8px;border-radius:999px}
   #rgp .ft{margin-top:14px;color:#7d869a;font-size:12px;text-align:center}
   @media(max-width:480px){#rgp .cs{grid-template-columns:1fr}}
+  /* телефон: ☰ поуже и под окнами игр (обучение, меню), чтобы не закрывал кнопки и текст */
+  html.ui-phone #rgb{z-index:7000}
+  html.ui-phone .rt-help{transform:translateY(-50%) scale(.78);opacity:.85}
+  html.ui-phone #rgbBtn{width:26px;height:46px;font-size:15px;opacity:.6}
+  html.ui-phone #rgb.open #rgbBtn{width:34px;opacity:1}
   /* Общий телефонный режим */
   html.ui-phone, html.ui-phone body{-webkit-tap-highlight-color:transparent}
   html.ui-phone button{touch-action:manipulation}
@@ -445,7 +455,6 @@
     buildBar();
     if (GAME === "day-city") setupDayCity();
     if (GAME === "tribe-kingdom") setupTribe();
-    if (PICKER && !mode) showPicker();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

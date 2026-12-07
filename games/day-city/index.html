@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 #opts{background:var(--pn);border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:8px;max-width:340px}
 .tag{display:inline-block;background:var(--ac);color:#fff;font-size:10px;font-weight:800;border-radius:4px;padding:0 5px;margin-left:6px}
 #dmg{position:absolute;left:18px;bottom:46px}
-#msg{position:absolute;top:16%;left:0;right:0;text-align:center;font-size:42px;font-weight:900;text-shadow:0 3px 20px #000a;letter-spacing:.05em}
+#msg{position:absolute;top:16%;left:0;right:0;text-align:center;font-size:clamp(24px,7vw,42px);font-weight:900;text-shadow:0 3px 20px #000a;letter-spacing:.05em}
 #wst{position:absolute;right:18px;top:212px;width:170px;text-align:right;font-size:12px;text-shadow:0 1px 6px #000;line-height:1.5}#wst .st{color:#ffd23a;font-size:20px;letter-spacing:2px;min-height:26px}#wst .hp{height:7px;background:#0009;border-radius:4px;overflow:hidden;border:1px solid #ffffff30;margin:2px 0 3px}#wst .hp i{display:block;height:100%;background:linear-gradient(90deg,#f43,#4d6)}
 #aim{position:absolute;left:50%;top:44%;width:16px;height:16px;margin:-8px;border:2px solid #fffc;border-radius:50%;box-shadow:0 0 4px #000}.buy{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:7px 12px;margin:6px 6px 0 0;color:#fff;background:linear-gradient(135deg,#ff7a3d,#ff3b30);font-weight:800}.buy.off{background:#ffffff18;color:var(--mut)}
 #vig{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(255,40,20,.5));transition:opacity .15s}
@@ -60,6 +60,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.
 .grp{background:rgba(12,15,22,.78);border:1px solid #ffffff1c;border-radius:14px;padding:12px 14px;backdrop-filter:blur(12px)}.grp h4{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .chip{padding:9px 14px;border-radius:10px}
 @media(max-width:700px){#tabs .tab{padding:8px 10px;font-size:12px}#go{padding:11px 18px}.logo{font-size:22px}}
+@media(max-width:520px){#tabs{flex-wrap:wrap;row-gap:8px}#tabs .sp{display:none}#tabs .tab{flex:1 1 auto;text-align:center}#go{flex:1 0 100%;order:9;padding:15px;font-size:18px}}
+html.ui-phone .rt-help{top:calc(env(safe-area-inset-top) + 6px)!important;bottom:auto!important;left:auto!important;right:8px!important;transform:scale(.82)!important;transform-origin:top right}
 #nos{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));width:260px;height:12px;background:#0009;border-radius:7px;overflow:hidden;border:1px solid #ffffff30}#nos i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2b7bff,#7fe3ff)}
 #nosl{position:absolute;left:50%;transform:translateX(-50%);bottom:max(34px,calc(env(safe-area-inset-bottom) + 16px));font-size:11px;letter-spacing:.3em;color:#9fd8ff;text-shadow:0 1px 6px #000}
 #sl{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 5deg,rgba(150,210,255,.13) 5deg 5.6deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 38%,#000 85%);mask:radial-gradient(circle at 50% 50%,transparent 38%,#000 85%)}
@@ -1189,6 +1191,7 @@ function glbPanel(re){let p=document.getElementById('glbp');if(p&&!re){p.remove(
 // ===== 15. МЕНЮ И HUD =====
 const K={};addEventListener('keydown',e=>{K[e.code]=1;if(mapOpen){if(e.code=='KeyM'||e.code=='Escape')closeFull();e.preventDefault();return}if(mode=='race'){if(e.code=='KeyR'&&!FOOT&&!heat){const nr=nearRoadPt(car.x,car.z);Object.assign(car,{x:nr.px,z:nr.pz,vf:0,vl:0,w:0})}if(e.code=='KeyC')camMode=(camMode+1)%3;if(e.code=='KeyF')footToggle();if(e.code=='KeyB'&&!FOOT)stRepair();if(e.code=='KeyM')openFull();if(e.code=='KeyN')mmZoom();if(e.code=='KeyU')mouseToggle();if(/^Digit[123]$/.test(e.code)){const i=+e.code[5]-1;if(DC.ST.wp.includes(i)){WPN=i;msg(WPNS[i].n)}else msg(WPNS[i].n+' — купи в меню «Машина»')}if(e.code=='KeyL'){lightsOn=!lightsOn;msg(lightsOn?'Фары включены':'Фары выключены')}if(e.code=='KeyH')hornOn();if(e.code=='KeyX'){ASSIST=(ASSIST+1)%3;msg(['Помощь выкл','Помощь норма','Макс. стабильность'][ASSIST])}if(e.code=='KeyG'){man^=1;msg(man?'Ручная КПП: Q/E':'Автомат')}if(e.code=='KeyT'){tcs^=1;msg(tcs?'TCS включён':'TCS выключен')}if(man&&e.code=='KeyE'&&car.g<6)car.g++;if(man&&e.code=='KeyQ'&&car.g>1)car.g--;if(e.code=='Escape')toMenu()}if(e.code.startsWith('Arrow')||e.code=='Space'||e.code=='Tab')e.preventDefault()});addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='KeyH')hornOff()});
 function msg(t){$('#msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('#msg').textContent='',2600)}
+function qNote(t){let e=document.getElementById('qNote');if(!e){e=document.createElement('div');e.id='qNote';e.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:50;padding:6px 12px;border-radius:999px;background:#0b0d14cc;color:#cfd6e2;font:600 12.5px system-ui;pointer-events:none;transition:opacity .4s';document.body.appendChild(e)}e.textContent=t;e.style.opacity=1;clearTimeout(qNote.t);qNote.t=setTimeout(()=>e.style.opacity=0,2200)}
 // миникарта: вся карта рисуется один раз на большой холст (mmBg), а на экране — окно вокруг игрока (M — вся карта с названиями мест)
 function buildMM(){const sc=mmS=.4,x0=MCX-CLIM-60,z0=-CLIM*.62,c=document.createElement('canvas');c.width=Math.ceil((CLIM*2+120)*sc);c.height=Math.ceil(-z0*2*sc);mmO=[x0,z0];const g=c.getContext('2d'),mx=x=>(x-x0)*sc,mz=z=>(z-z0)*sc;g.fillStyle='#10141c';g.fillRect(0,0,c.width,c.height);
  g.strokeStyle='#1d5f7c';g.lineWidth=RW*2*sc;g.beginPath();for(let z=z0;z<=-z0;z+=40)g.lineTo(mx(RX(z)),mz(z));g.stroke();g.fillStyle='#24452a';PARKS.forEach(p=>{g.beginPath();g.arc(mx(p.x),mz(p.z),p.r*sc,0,6.3);g.fill()});LOTS.forEach(l=>{g.save();g.translate(mx(l.x),mz(l.z));g.rotate(Math.atan2(-l.s,l.c));g.fillStyle='#2a3a5c';g.fillRect(-l.hx*sc,-l.hz*sc,l.hx*2*sc,l.hz*2*sc);g.restore()});
@@ -1302,7 +1305,7 @@ function setGfx(v){QAUTO=v==='a';try{localStorage.setItem(QKEY,String(v))}catch(
  // авто: каждые 2,5 с меряем FPS в заезде; медленно — понижаем, стабильно быстро — повышаем (на телефоне не выше «Средней»)
  let t0=0,n=0,good=0,lastDown=-1e9;const top=()=>QPHONE?1:2;
  function tick(t){requestAnimationFrame(tick);if(mode!=='race'||document.hidden){t0=0;return}if(!t0){t0=t;n=0;return}n++;const d=t-t0;if(d<2500)return;const fps=n*1000/d;t0=t;n=0;window.DC_FPS=Math.round(fps);if(!QAUTO)return;
-  if(fps<28&&Q>0){applyQ(Q-1);lastDown=t;good=0;msg('Графика понижена для плавности')}else if(fps>55&&Q<top()&&t-lastDown>30000){if(++good>=3){good=0;applyQ(Q+1)}}else good=0}
+  if(fps<28&&Q>0){applyQ(Q-1);lastDown=t;good=0;qNote('⚙ Графика упрощена для плавности')}else if(fps>55&&Q<top()&&t-lastDown>30000){if(++good>=3){good=0;applyQ(Q+1)}}else good=0}
  requestAnimationFrame(tick)})();
 // мост для телефонного управления (shared/gamebar.js)
 window.DCX={st:()=>({race:mode==='race',foot:!!FOOT,map:!!mapOpen,cut:!!(typeof CUT!=='undefined'&&CUT)}),look(dx){if(mode!=='race')return;if(FOOT)FOOT.h-=dx*.0065;else{ofs-=dx*.006;lookT=1.6}}};
@@ -1942,7 +1945,7 @@ function buyWpn(i){const s=DC.ST,p=WPNS[i].pr;if(s.wp.includes(i))return;if(s.ca
 function msg2(t){const e=$('#shopmsg');if(e)e.textContent=t}
 loadMap(0);loadCar(DC.ST.car);ui();requestAnimationFrame(frame);
 </script>
-<script src="online.js?v=4"></script><script src="../shared/gamebar.js?v=2" data-game="day-city" data-side="right"></script>
+<script src="online.js?v=4"></script><script src="../shared/gamebar.js?v=3" data-game="day-city" data-side="right"></script>
 <script src="tutor.js"></script>
 <script src="../shared/robik-tutor.js"></script>
 <script src="../shared/metrika.js?v=22"></script>
