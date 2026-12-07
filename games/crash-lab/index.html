@@ -55,7 +55,15 @@ html:not(.touch) #dL,html:not(.touch) #dR,html:not(.touch) #dG,html:not(.touch) 
 #wpop .bx{background:rgba(18,20,30,.95);border-radius:16px;padding:12px 14px;max-width:min(440px,94vw);max-height:86vh;overflow:auto;color:#fff;font:800 13px system-ui}
 #wpop .h{opacity:.7;margin:2px 0 6px}#wpop .g{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #wpop button{border:1.5px solid #ffffff30;background:#ffffff12;color:#fff;border-radius:12px;padding:6px 10px;font:800 12px system-ui;display:flex;align-items:center;gap:6px;cursor:pointer}#wpop button span{font-size:20px}#wpop button.on{background:rgba(255,194,26,.55);border-color:#ffc21a}
-svg.ic{width:1em;height:1em;display:block}.ch svg.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:5px}.ib svg.ic{width:22px;height:22px;margin:auto}#pX svg.ic,#dX svg.ic{display:inline-block;width:18px;height:18px;vertical-align:-4px}
+svg.ic{width:1em;height:1em;display:block}
+.tb>span{width:32px;height:30px;border-radius:10px;display:grid;place-items:center;margin-bottom:3px;background:linear-gradient(160deg,#ffffff2e,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff30,0 2px 6px #0004}
+.tb>span svg.ic{width:19px;height:19px;stroke-width:1.9;filter:drop-shadow(0 1px 1px #0006)}
+.tb.on>span{background:linear-gradient(160deg,#ffffff,#ffe38a);box-shadow:inset 0 -1px 0 #0002,0 2px 6px #0003}
+.tb>span img.ic.pic{width:30px;height:30px}
+.ib{background:linear-gradient(160deg,#2b3242ee,#161b26ee)!important;box-shadow:inset 0 1px 0 #ffffff1c,0 3px 10px #0005}.ib.on{background:linear-gradient(160deg,#ffd84a,#ffb300)!important}
+.ib svg.ic{stroke-width:1.9;filter:drop-shadow(0 1px 1px #0007)}
+.ch svg.ic{stroke-width:2.1}
+.mc>span svg.ic{width:30px;height:30px;margin:0 auto;stroke-width:1.7}.ch svg.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:5px}.ib svg.ic{width:22px;height:22px;margin:auto}#pX svg.ic,#dX svg.ic{display:inline-block;width:18px;height:18px;vertical-align:-4px}
 #pJ{right:calc(max(16px,env(safe-area-inset-right)) + 138px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px);width:64px!important;height:64px!important}
 #pA{right:calc(max(16px,env(safe-area-inset-right)) + 112px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 196px);width:60px!important;height:60px!important}
 #pK{left:calc(max(16px,env(safe-area-inset-left)) + 30px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 176px);width:60px!important;height:60px!important}
@@ -1632,7 +1640,14 @@ function pickParticle(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ra
 // ---------- инструменты ----------
 let optKind=LS.get('cl_kind','person'),optBeh=LS.get('cl_beh','none'),optModel=LS.get('cl_model','sedan'),playing=false;let tool='dummy',optH=LS.get('cl_h',0),optV=LS.get('cl_v',60),optBelt=LS.get('cl_belt',true),optBoom=1,optDriver=true,control=null,autoSlow=true;
 // иконки (SVG, рисуются линией): '*…' — залитая фигура, 'c x y r' — кружок
-const ICON={person:['c 12 5 2.5','M12 8v7M8 11h8M12 15l-3 6M12 15l3 6'],play:['M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.2 2L14.5 14h-5l-1.3 1.5A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4z','M8 10.5v3M6.5 12h3','*c 15.5 11 1','*c 17.5 13 1'],
+const ICON={dummy:['*c 12 4.5 2.6','*M9 8.2h6v7H9z','M9 9.5l-3.2 4.5M15 9.5l3.2 4.5','M10.2 15.2l-1.2 6M13.8 15.2l1.2 6'],
+  b_obey:['c 12 12 9','M7.8 12.3l2.8 2.8 5.6-5.8'],b_defend:['M12 2.8l8 3v6.2c0 5-3.4 8.2-8 9.4-4.6-1.2-8-4.4-8-9.4V5.8z','M8.8 12l2.3 2.3 4.4-4.6'],
+  b_aggr:['M12 2.5c.8 3.6 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.8-5 3-6 .2 2 1 3.2 2.2 3.4C11 7.8 10.4 5.4 12 2.5z'],
+  dice:['M7 3.5h10a3.5 3.5 0 0 1 3.5 3.5v10a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 17V7A3.5 3.5 0 0 1 7 3.5z','*c 8.5 8.5 1.4','*c 15.5 15.5 1.4','*c 12 12 1.4','*c 15.5 8.5 1.4','*c 8.5 15.5 1.4'],
+  lock:['M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-7A1.5 1.5 0 0 1 6.5 11z','M8.5 11V8a3.5 3.5 0 0 1 7 0v3'],unlock:['M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-7A1.5 1.5 0 0 1 6.5 11z','M8.5 11V8a3.5 3.5 0 0 1 6.9-.9'],
+  tri:['*M7 4.5v15l12-7.5z'],arL:['*M15.5 4.5v15L4.5 12z'],arR:['*M8.5 4.5v15l11-7.5z'],brake:['c 12 12 9','*M7 10.5h10v3H7z'],gas:['*M4.5 4.5h9v16h-9z','M13.5 8.5h2.5a2 2 0 0 1 2 2v6.5a1.5 1.5 0 0 0 3 0V9.5l-3-3'],
+  m_city:['M3 21h18','M5 21V9h6v12','M11 21V3h8v18','M14 7h2M14 11h2M14 15h2M7.5 12.5h1M7.5 16.5h1'],m_cliff:['M2 20.5l7-12.5 4 6 3-4 6 10.5z','M9 8l1.5 3'],m_stunt:['M2 19.5h20','M3 19.5c7 0 13-3.5 17-11v11'],
+  belt:['M5 3l14 18','M5 21L19 3'],person:['c 12 5 2.5','M12 8v7M8 11h8M12 15l-3 6M12 15l3 6'],play:['M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.2 2L14.5 14h-5l-1.3 1.5A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4z','M8 10.5v3M6.5 12h3','*c 15.5 11 1','*c 17.5 13 1'],
   order:['M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z','c 12 10 2'],crash:['M5 21V4','M5 4h12l-2.5 4 2.5 4H5'],car:['M3 15l2.2-5.2A2 2 0 0 1 7 8.5h10a2 2 0 0 1 1.8 1.3L21 15v3H3z','M7 18v2M17 18v2','*c 7 14.5 1.2','*c 17 14.5 1.2'],
   weapon:['c 12 12 7','M12 2v5M12 17v5M2 12h5M17 12h5','*c 12 12 1.2'],hand:['M8 13V6a1.5 1.5 0 0 1 3 0v5','M11 11V4.5a1.5 1.5 0 0 1 3 0V11','M14 11V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.6-1.4L8 15'],
   slow:['c 12 13 8','M12 9v4l2.5 2M10 2h4'],follow:['M3 7h12v10H3z','M15 10.5l6-3.5v10l-6-3.5'],snd:['*M4 9h4l5-4v14l-5-4H4z','M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'],mute:['*M4 9h4l5-4v14l-5-4H4z','M16.5 9.5l5 5M21.5 9.5l-5 5'],
@@ -1652,7 +1667,7 @@ const ICON={person:['c 12 5 2.5','M12 8v7M8 11h8M12 15l-3 6M12 15l3 6'],play:['M
   sniper:['*M1.5 11h20v2h-12l-2 4H5l1.6-4H1.5z','*M8 7.5h7v2.5H8z'],minigun:['*M2 8h14v2H2zM2 11h14v2H2zM2 14h14v2H2z','*M16 7h5v10h-5z'],c4:['*M3 8h18v9H3z','M7 8V6M17 8V6','c 12 12.5 1.6'],
   mine:['M3 15h18','*M4.5 15a7.5 4 0 0 1 15 0z','c 12 9 1.2'],strike:['M12 21V11','M8 7a5.7 5.7 0 0 1 8 0M5.5 4.5a9.2 9.2 0 0 1 13 0','*c 12 10 1.6'],jump:['c 12 4 2','M12 7v6M8 10l4-3 4 3M9 20l3-7 3 7','M4 22h16'],crouch:['c 13 6 2','M13 9l-3 5h5l1 6M10 14l-3 6'],
   left:['M15 5l-7 7 7 7'],right:['M9 5l7 7-7 7'],brake:['c 12 12 8.5','M8 12h8'],gas:['M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16','M3 21h14','M5 10h10','M15 8l3 3v7a1.5 1.5 0 0 0 3 0v-8l-3-3']};
-function ic(n){if(PICS&&PICS[n])return'<img class="ic pic" src="'+PICS[n]+'" alt="" draggable="false">';return'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICON[n]||[]).map(p=>{const f=p[0]==='*',q=f?p.slice(1):p,a=f?' fill="currentColor" stroke="none"':'';
+function ic(n,so){if(!so&&PICS&&PICS[n])return'<img class="ic pic" src="'+PICS[n]+'" alt="" draggable="false">';return'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICON[n]||[]).map(p=>{const f=p[0]==='*',q=f?p.slice(1):p,a=f?' fill="currentColor" stroke="none"':'';
   if(q[0]==='c'){const [,x,y,r]=q.split(' ');return'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"'+a+'/>'}return'<path d="'+q+'"'+a+'/>'}).join('')+'</svg>'}
 const TIC={dummy:'person',play:'play',order:'order',crash:'crash',car:'car',weapon:'weapon',hand:'hand'},CIC={'3rd':'person','1st':'eye',drone:'drone'};
 for(const [id,n] of [['bSlow','slow'],['bFollow','follow'],['bBlood','blood'],['bClear','clear'],['bMap','map'],['bReset','reset'],['bHelp','help']])$(id).innerHTML=ic(n);
@@ -1684,17 +1699,20 @@ function genPics(){try{const S=256,rt=new THREE.WebGLRenderTarget(S,S);rt.textur
   snap('person',personMesh(Object.assign(makeLook('person'),{f:false,skin:'#efc6a6',hair:'#47301f',shirt:'#2f6fd6',pants:'#2b3a5c',shoes:'#141414',style:'short',cap:false,glasses:false,bag:false,jacket:null,longSl:false,shorts:false,stache:false,stub:false})),.12,-.45,0);
   PICS.weapon=PICS.ak;ren.setClearColor(cc,ca);rt.dispose()}catch(e){console.warn('pics',e)}}
 genPics();
+const EMO=/[\p{Extended_Pictographic}\u2600-\u27BF\u2B00-\u2BFF](?:\uFE0F|\u200D[\p{Extended_Pictographic}\u2600-\u27BF])*\uFE0F?[ \u00a0]?/gu,EMO1=/[\p{Extended_Pictographic}\u2600-\u27BF\u2B00-\u2BFF]/u;
+function deEmo(n){if(n.nodeType===3){const t=n.nodeValue;if(EMO1.test(t))n.nodeValue=t.replace(EMO,'');return}if(n.nodeType===1&&n.tagName!=='SCRIPT'&&n.tagName!=='STYLE')for(const c of n.childNodes)deEmo(c)}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')deEmo(m.target);else for(const a of m.addedNodes)deEmo(a)}}).observe(document.body,{childList:true,subtree:true,characterData:true});deEmo(document.body);
 $('pR').querySelector('span').innerHTML=ic('run');$('pJ').querySelector('span').innerHTML=ic('jump');$('pK').querySelector('span').innerHTML=ic('crouch');$('pA').querySelector('span').innerHTML=ic('weapon');$('pX').innerHTML=ic('exit')+' Выйти из игры';$('dX').innerHTML=ic('exit')+' Выйти из-за руля';
 const TOOLS=[['dummy','🧑','Человек'],['play','🕹','Играть'],['order','📍','Приказ'],['crash','🏁','Краш-тест'],['car','🚗','Тачка'],['weapon','🔫','Оружие'],['hand','✋','Рука']];
-function renderTools(){$('tools').innerHTML=TOOLS.map(([id,e,n],k)=>`<button class="tb${tool===id?' on':''}" data-t="${id}" title="${n} (${k+1})"><span>${ic(TIC[id])}</span>${n}</button>`).join('');renderOpts()}
+function renderTools(){$('tools').innerHTML=TOOLS.map(([id,e,n],k)=>`<button class="tb${tool===id?' on':''}" data-t="${id}" title="${n} (${k+1})"><span>${ic(TIC[id],1)}</span>${n}</button>`).join('');renderOpts()}
 function chip(k,v,t,on){return`<button class="ch${on?' on':''}" data-o="${k}" data-v="${v}">${t}</button>`}
 function renderOpts(){let h='';
-  const mch=()=>'<span class="lb">Модель:</span>'+Object.entries(CARS).map(([k,m])=>chip('model',k,m.e+' '+m.n,optModel===k)).join('')+chip('model','rnd','🎲',optModel==='rnd');
-  if(tool==='dummy')h=chip('kind','person','🧑 Человек',optKind==='person')+chip('kind','dummy','🧍 Манекен',optKind==='dummy')+(optKind==='person'?'<span class="lb">Поведение:</span>'+Object.entries(BEH).filter(([k])=>k!=='player').map(([k,[e,n]])=>chip('beh',k,e+' '+n,optBeh===k)).join(''):'')+'<span class="lb">Высота:</span>'+[0,5,15,30,60].map(v=>chip('h',v,v?v+' м':'Земля',optH===v)).join('');
+  const mch=()=>'<span class="lb">Модель:</span>'+Object.entries(CARS).map(([k,m])=>chip('model',k,m.n,optModel===k)).join('')+chip('model','rnd',ic('dice',1)+'Случайная',optModel==='rnd');
+  if(tool==='dummy')h=chip('kind','person',ic('person',1)+'Человек',optKind==='person')+chip('kind','dummy',ic('dummy',1)+'Манекен',optKind==='dummy')+(optKind==='person'?'<span class="lb">Поведение:</span>'+Object.entries(BEH).filter(([k])=>k!=='player').map(([k,[e,n]])=>chip('beh',k,ic({none:'person',flee:'run',obey:'b_obey',defend:'b_defend',aggr:'b_aggr'}[k]||'person',1)+n,optBeh===k)).join(''):'')+'<span class="lb">Высота:</span>'+[0,5,15,30,60].map(v=>chip('h',v,v?v+' м':'Земля',optH===v)).join('');
   if(tool==='play')h='<span class="lb">'+(TOUCH?'Джойстик — ходить (до упора — бег), 👊 — удар':'WASD — ходить, Shift — бег, Пробел или клик — удар, Esc — выйти')+'</span>';
   if(tool==='order')h='<span class="lb">Нажми на землю — «🫡 подчиняющиеся» идут туда. Нажми на человека — нападают на него</span>';
-  if(tool==='crash')h='<span class="lb">Скорость:</span>'+[30,60,100,150].map(v=>chip('v',v,v+' км/ч',optV===v)).join('')+chip('belt',1,optBelt?'🔒 Ремень':'🔓 Без ремня',optBelt)+mch()+'<button class="ch go" data-o="go">▶ ПУСК</button>'+chip('wall',1,'🔄 Карту заново',false);
-  if(tool==='car')h=mch()+chip('drv',1,optDriver?(optKind==='person'?'🧑 С водителем':'🧍 С манекеном'):'Без водителя',optDriver)+chip('belt',1,optBelt?'🔒 Ремень':'🔓 Без ремня',optBelt)+'<span class="lb">Нажми, где поставить. Сесть — в игре (E)</span>';
+  if(tool==='crash')h='<span class="lb">Скорость:</span>'+[30,60,100,150].map(v=>chip('v',v,v+' км/ч',optV===v)).join('')+chip('belt',1,optBelt?ic('lock',1)+'Ремень':ic('unlock',1)+'Без ремня',optBelt)+mch()+'<button class="ch go" data-o="go">'+ic('tri',1)+'ПУСК</button>'+chip('wall',1,'🔄 Карту заново',false);
+  if(tool==='car')h=mch()+chip('drv',1,optDriver?(optKind==='person'?ic('person',1)+'С водителем':ic('dummy',1)+'С манекеном'):'Без водителя',optDriver)+chip('belt',1,optBelt?ic('lock',1)+'Ремень':ic('unlock',1)+'Без ремня',optBelt)+'<span class="lb">Нажми, где поставить. Сесть — в игре (E)</span>';
   if(tool==='weapon')h=Object.entries(WCAT).map(([c,t])=>'<span class="lb">'+t+':</span>'+WKEYS.filter(k=>WPN[k].c===c).map(k=>chip('w',k,ic(k)+WPN[k].n,optW===k)).join('')).join('')+'<span class="lb">'+(WPN[optW].c==='m'?'Нажми на человека — удар':WPN[optW].c==='g'?'Нажми, куда стрелять':'Нажми, куда бросить')+'</span>';
   if(tool==='hand')h='<span class="lb">Хватай и бросай: манекенов, блоки, тачки</span>';
   $('opts').innerHTML=h}
@@ -1748,7 +1766,7 @@ function carTickP(){if(control&&control.byP&&(!playing||!player||player.dead||pl
   const e=$('pE');if(!e)return;const c=playing&&!control&&camMode!=='drone'?(player&&player.inCar&&!player.dead&&player.life==='ok'?player.inCar:nearCar()):null;if(!!c!==!e.hidden){e.hidden=!c}}
 function useCar(){if(!playing||control)return;if(player&&player.inCar&&player.life==='ok'){grabCtl(player.inCar);return}const c=nearCar();if(c)enterCar(c)}
 function oldExitDrive(){if(control){control.in={t:0,b:0,s:0};control.drive_on=false}control=null;$('drive').classList.remove('on');document.documentElement.classList.remove('driving')}
-$('dX').addEventListener('click',exitDrive);$('pE').addEventListener('click',useCar);$('pE').querySelector('span').innerHTML=ic('car');
+$('dX').addEventListener('click',exitDrive);$('pE').addEventListener('click',useCar);$('pE').querySelector('span').innerHTML=ic('car',1);for(const [id,n] of [['dL','arL'],['dR','arR'],['dB','brake'],['dG','gas']])$(id).querySelector('span').innerHTML=ic(n,1);
 // ---------- указатель: вращение камеры, щипок, нажатие = действие ----------
 const ptrs=new Map();let dragging=false,downAt=null,pinch0=0,panMode=false;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1801,7 +1819,7 @@ function setBlood(v){BLOOD=v;LS.set('cl_blood',v);$('bBlood').classList.toggle('
 document.querySelectorAll('[data-bl]').forEach(e=>e.onclick=()=>{setBlood(e.dataset.bl==='1');$('helpOk').click()});
 $('bBlood').onclick=()=>{setBlood(!BLOOD);toast(BLOOD?'🩸 Кровь включена':'Кровь выключена')};setBlood(BLOOD);
 function resetAll(){exitDrive();if(playing)selTool('dummy');buildWorld();statsDirty=true;toast(MAPS[curMap].e+' '+MAPS[curMap].n+' — как новенький')}
-function renderMaps(){$('mapList').innerHTML=Object.entries(MAPS).map(([id,m])=>`<button class="mc${id===curMap?' on':''}" data-m="${id}"><span>${m.e}</span><b>${m.n}</b><small>${m.d}</small></button>`).join('')}
+function renderMaps(){$('mapList').innerHTML=Object.entries(MAPS).map(([id,m])=>`<button class="mc${id===curMap?' on':''}" data-m="${id}"><span>${ic({poly:'crash',city:'m_city',cliff:'m_cliff',stunt:'m_stunt'}[id]||'map',1)}</span><b>${m.n}</b><small>${m.d}</small></button>`).join('')}
 $('mapList').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;curMap=b.dataset.m;LS.set('cl_map',curMap);$('maps').hidden=true;resetAll();renderMaps()});
 $('bMap').onclick=()=>{renderMaps();$('maps').hidden=false};$('mapX').onclick=()=>$('maps').hidden=true;
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){renderMaps();$('maps').hidden=!$('maps').hidden}});
