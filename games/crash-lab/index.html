@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#0b0d12;color:var(--fg);font:14px/1.4 
 #stats .r{display:flex;justify-content:space-between;gap:10px;font-size:13px}#stats .r b{font-variant-numeric:tabular-nums}
 #stats .bn{margin-top:6px;font-size:12px;color:#ffb0a0;line-height:1.35;min-height:0}
 #dummyMini{display:block;margin:6px auto 0}
+#stats #sD{pointer-events:auto;cursor:pointer}
 #rec{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));padding:8px 12px;font-size:12.5px;line-height:1.5;text-align:right;pointer-events:none}
 #rec b{color:var(--ac)}
 #side{position:fixed;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -147,7 +148,7 @@ document.getElementById('gateF').onsubmit=async function(e){e.preventDefault();v
 <div id="drive"><div class="k" id="dL"><span>◀</span></div><div class="k" id="dR"><span>▶</span></div><div class="k" id="dB"><span>🛑</span>ТОРМОЗ</div><div class="k" id="dG"><span>⛽</span>ГАЗ</div><div class="k" id="dX">🚪 Выйти из-за руля</div></div>
 <div id="play"><div id="joy"><div id="joyK"></div></div><div class="k" id="pR"><span>🏃</span>БЕГ</div><div class="k" id="pP"><span>👊</span>УДАР</div><div class="k" id="pE" hidden><span></span>СЕСТЬ</div><div class="k" id="pX">🚪 Выйти из игры</div><div class="k" id="pC"></div><div class="k" id="pW"></div><div class="k" id="pJ"><span></span>ПРЫЖОК</div><div class="k" id="pK"><span></span>ПРИСЕСТЬ</div><div class="k" id="pA"><span></span>ПРИЦЕЛ</div><div id="scope"></div><div id="cross"></div><div id="wpop" hidden></div></div>
 <div id="maps" hidden><div class="bx"><h2>🗺 Карты</h2><div id="mapList"></div><button type="button" class="x" id="mapX">Закрыть</button></div></div>
-<div id="toast"></div><div id="det" hidden><div class="bx"><h2 id="dT"></h2><div id="dB"></div><button type="button" class="x" id="detX">Закрыть</button></div></div>
+<div id="toast"></div><div id="det" hidden><div class="bx"><h2 id="dT"></h2><div id="detB"></div><button type="button" class="x" id="detX">Закрыть</button></div></div>
 <div id="help" hidden><div class="bx">
   <h2>💥 Краш-Полигон</h2>
   <p>Физическая песочница: манекены для краш-тестов, кирпичные стены, дом из блоков и тачки, которые мнутся. Ломай всё и смотри, что будет!</p>
@@ -373,7 +374,7 @@ function collideBld(b){bldDmg=b.kind!=='box';for(let i=b.p0;i<b.p0+b.n;i++){if(!
   for(const B of a){if(y-r>B.h||x<B.x0-r||x>B.x1+r||z<B.z0-r||z>B.z1+r)continue;
     if(B.intact){bldPush(i,j,B.x0,B.x1,-1,B.h,B.z0,B.z1,B,-1);continue}
     const i0=Math.max(0,Math.floor((x-r-B.x0)/B.sx)),i1=Math.min(B.nx-1,Math.floor((x+r-B.x0)/B.sx)),j0=Math.max(0,Math.floor((y-r)/B.sy)),j1=Math.min(B.ny-1,Math.floor((y+r)/B.sy)),k0=Math.max(0,Math.floor((z-r-B.z0)/B.sz)),k1=Math.min(B.nz-1,Math.floor((z+r-B.z0)/B.sz));
-    for(let jj=j0;jj<=j1;jj++)for(let kk=k0;kk<=k1;kk++)for(let ii=i0;ii<=i1;ii++){const si=segI(B,ii,jj,kk);if(!B.seg[si]||si===B.hol)continue;const sx0=B.x0+ii*B.sx,sz0=B.z0+kk*B.sz;bldPush(i,j,sx0,sx0+B.sx,jj?jj*B.sy:-1,(jj+1)*B.sy,sz0,sz0+B.sz,B,si)}}}}
+    for(let jj=j0;jj<=j1;jj++)for(let kk=k0;kk<=k1;kk++)for(let ii=i0;ii<=i1;ii++){const si=segI(B,ii,jj,kk);if(!B.seg[si]||(B.holM&&B.holM[si]))continue;const sx0=B.x0+ii*B.sx,sz0=B.z0+kk*B.sz;bldPush(i,j,sx0,sx0+B.sx,jj?jj*B.sy:-1,(jj+1)*B.sy,sz0,sz0+B.sz,B,si)}}}}
 // взрыв рядом со зданием
 function bldBlast(px,py,pz,R,P){for(const B of BLD){if(px<B.x0-R*1.4||px>B.x1+R*1.4||pz<B.z0-R*1.4||pz>B.z1+R*1.4||py>B.h+R)continue;blastWins(B,px,py,pz,R);if(B.int)for(const o of [...B.int.g.children])if(o.userData&&o.userData.glass&&Math.hypot(o.position.x-px,o.position.z-pz)<R*1.3)breakPane(o);if(px<B.x0-R||px>B.x1+R||pz<B.z0-R||pz>B.z1+R)continue;
   for(let jj=0;jj<B.ny;jj++)for(let kk=0;kk<B.nz;kk++)for(let ii=0;ii<B.nx;ii++){const si=segI(B,ii,jj,kk);if(!B.seg[si])continue;
@@ -383,23 +384,34 @@ function bldBlast(px,py,pz,R,P){for(const B of BLD){if(px<B.x0-R*1.4||px>B.x1+R*
 const DEB=[];
 function flushBrk(){if(!BRKQ.length)return;const touched=new Set();let n=0;
   while(BRKQ.length){const [B,si,v]=BRKQ.shift();if(!B.seg[si])continue;breakSeg(B,si,v,true);touched.add(B);n++;
-    // без опоры падает всё, что выше в этой колонне
-    const ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,jj=Math.floor(si/(B.nx*B.nz));for(let up=jj+1;up<B.ny;up++){const s2=segI(B,ii,up,kk);if(B.seg[s2])breakSeg(B,s2,[v[0]*.15+(Math.random()-.5),0,v[2]*.15+(Math.random()-.5)],false)}
+    B.lv=v
     // выбит больше чем половина первого этажа — рушится всё здание
-    let g=0,G=B.nx*B.nz;for(let q=0;q<G;q++)if(B.seg[q])g++;if(g<=G/2&&!B.down){B.down=true;for(let q=0;q<B.seg.length;q++)if(B.seg[q])breakSeg(B,q,[(Math.random()-.5)*2,0,(Math.random()-.5)*2],false);toast('🏚️ Здание рухнуло!')}}
+    let g=0,G=B.nx*B.nz;for(let q=0;q<G;q++)if(B.seg[q])g++;if(g<=G*.35&&!B.down){B.down=true;for(let q=0;q<B.seg.length;q++)if(B.seg[q])breakSeg(B,q,[(Math.random()-.5)*2,0,(Math.random()-.5)*2],false);toast('🏚️ Здание рухнуло!')}}
+  for(const B of touched)if(!B.down)bldSupport(B);
   for(const B of touched)bldMesh(B);
   // лимит обломков: самые старые убираем
   const MX=TOUCH?50:110;while(DEB.length>MX)killBody(DEB.shift());
   makeBlkMesh();sfx('crash',1);sfx('boom',.6)}
-function breakSeg(B,si,v,blast){B.seg[si]=0;B.intact=false;if(B.top){B.top.removeFromParent();B.top=null}if(si===B.hol)dropInt(B);dropWins(B,si);
-  const ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,jj=Math.floor(si/(B.nx*B.nz)),x0=B.x0+ii*B.sx,z0=B.z0+kk*B.sz,y0=jj*B.sy;dust(x0+B.sx/2,y0+B.sy/2,z0+B.sz/2,Math.max(B.sx,B.sy));chips([x0+B.sx/2,y0+B.sy*.6,z0+B.sz/2],TOUCH?8:16,brickC(B),3.5,.16);
+// какие клетки остались без опоры: идём от земли вверх; вбок можно выступать не дальше 2 клеток
+function bldSupport(B){const N=B.seg.length,D=new Uint8Array(N).fill(9),Q=[];const ok=q=>B.seg[q]||(B.holM&&B.holM[q]&&B.int);
+  for(let k=0;k<B.nz;k++)for(let i=0;i<B.nx;i++){const q=segI(B,i,0,k);if(ok(q)){D[q]=0;Q.push(q)}}
+  while(Q.length){const q=Q.shift(),i=q%B.nx,k=Math.floor(q/B.nx)%B.nz,j=Math.floor(q/(B.nx*B.nz)),d=D[q];
+    const up=j+1<B.ny?segI(B,i,j+1,k):-1;if(up>=0&&ok(up)&&D[up]>0&&d===0){D[up]=0;Q.unshift(up)}
+    if(d<2)for(const [a,c] of [[i+1,k],[i-1,k],[i,k+1],[i,k-1]]){if(a<0||c<0||a>=B.nx||c>=B.nz)continue;const n=segI(B,a,j,c);if(ok(n)&&D[n]>d+1){D[n]=d+1;Q.push(n)}
+      if(j+1<B.ny){}}
+    // клетка на выступе тоже может держать клетку над собой (выступ — вся колонна над ним)
+    if(d>0&&up>=0&&ok(up)&&D[up]>d){D[up]=d;Q.push(up)}}
+  const v=B.lv||[0,0,0];let n=0;for(let q=0;q<N;q++)if(B.seg[q]&&D[q]>2){breakSeg(B,q,[v[0]*.12+(Math.random()-.5),0,v[2]*.12+(Math.random()-.5)],false);n++}
+  if(n)toast('🧱 Обвалилось перекрытие')}
+function breakSeg(B,si,v,blast){B.seg[si]=0;B.intact=false;if(B.top){B.top.removeFromParent();B.top=null}if((B.holM&&B.holM[si])&&B.int){dropInt(B);for(let q=0;q<B.holM.length;q++)if(B.holM[q]&&q!==si&&B.seg[q]){B.seg[q]=0}}dropWins(B,si);
+  const ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,jj=Math.floor(si/(B.nx*B.nz)),x0=B.x0+ii*B.sx,z0=B.z0+kk*B.sz,y0=jj*B.sy;if(blast||Math.random()<.35)dust(x0+B.sx/2,y0+B.sy/2,z0+B.sz/2,Math.max(B.sx,B.sy));if(blast||Math.random()<.3)chips([x0+B.sx/2,y0+B.sy*.6,z0+B.sz/2],TOUCH?6:12,brickC(B),3.5,.16);
   // опора: верх ближайшего целого сегмента ниже в этой колонне
   let sup=0;for(let d=jj-1;d>=0;d--)if(B.seg[segI(B,ii,d,kk)]){sup=(d+1)*B.sy;break}
   if(blast){// выбитые взрывом куски летят по-настоящему
-    for(let n=0;n<(TOUCH?4:8);n++){const bk=addBlock(x0+.9+Math.random()*(B.sx-1.8),y0+.9+Math.random()*(B.sy-1.8),z0+.9+Math.random()*(B.sz-1.8),.45+Math.random()*.55,.3+Math.random()*.35,.45+Math.random()*.55,Math.random()*3,Math.random()<.4?B.col:Math.random()<.5?'#9a4a36':'#8d9096',110);if(!bk)continue;DEB.push(bk);wakeBody(bk,true);
+    for(let n=0;n<(TOUCH?2:4);n++){const bk=addBlock(x0+.6+Math.random()*(B.sx-1.2),y0+.6+Math.random()*(B.sy-1.2),z0+.6+Math.random()*(B.sz-1.2),.45+Math.random()*.55,.3+Math.random()*.35,.45+Math.random()*.55,Math.random()*3,Math.random()<.4?B.col:Math.random()<.5?'#9a4a36':'#8d9096',110);if(!bk)continue;DEB.push(bk);wakeBody(bk,true);
       const r=()=>(Math.random()-.5)*4;for(let p=bk.p0;p<bk.p0+8;p++){const q=p*3;O[q]=X[q]-(v[0]+r())*H;O[q+1]=X[q+1]-(v[1]+r()+2)*H;O[q+2]=X[q+2]-(v[2]+r())*H}}}
   // остальное — тяжёлая плита: падает вниз и ложится в завал
-  const NP=TOUCH?6:11;for(let n=0;n<NP;n++){const sz=.55+Math.random()*(blast?.8:1.3),r=Math.random(),m=new THREE.Mesh(RUBG[n%RUBG.length],r<.55?chunkM(B.col):r<.75?brokeM:chunkM(r<.88?'#8d9096':'#9a4a36'));m.scale.set(sz*(.8+Math.random()*.6),sz*(.5+Math.random()*.5),sz*(.8+Math.random()*.6));m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+  const NP=B.down?(TOUCH?1:2):blast?(TOUCH?3:5):(TOUCH?2:4);for(let n=0;n<NP;n++){const sz=.5+Math.random()*(blast?.7:1.0),r=Math.random(),m=new THREE.Mesh(RUBG[n%RUBG.length],r<.55?chunkM(B.col):r<.75?brokeM:chunkM(r<.88?'#8d9096':'#9a4a36'));m.scale.set(sz*(.8+Math.random()*.6),sz*(.5+Math.random()*.5),sz*(.8+Math.random()*.6));m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
     m.position.set(x0+.4+Math.random()*(B.sx-.8),y0+.4+Math.random()*(B.sy-.8),z0+.4+Math.random()*(B.sz-.8));m.castShadow=!TOUCH;m.receiveShadow=true;mapG.add(m);
     SLAB.push({m,v:[v[0]*.15+(Math.random()-.5)*2.4,Math.random()*1.5,v[2]*.15+(Math.random()-.5)*2.4],w:[(Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3],sup,t:0})}}
 const CHM={};const chunkM=c=>CHM[c]||(CHM[c]=new THREE.MeshStandardMaterial({color:c,roughness:.95}));
@@ -1346,7 +1358,7 @@ const INTM=new THREE.MeshStandardMaterial({map:intT,emissiveMap:intT,emissive:0x
 const paneM=new THREE.MeshStandardMaterial({color:0xa9cde4,transparent:true,opacity:.3,roughness:.05,metalness:.3,depthWrite:false}),lightPM=new THREE.MeshBasicMaterial({color:0xfff4d6});
 const SIGNM={};function signM(t,bg){const k=t+bg;return SIGNM[k]||(SIGNM[k]=(()=>{const m=canvasTex(512,128,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(0,0,w,6);g.fillStyle='#fff';g.font='900 64px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+4)});return new THREE.MeshStandardMaterial({map:m,emissiveMap:m,emissive:0xffffff,emissiveIntensity:.55})})())}
 // вход в дом: пустой сегмент 1-го этажа со стороны улицы — магазин или подъезд
-function makeInt(B){const si=B.hol,ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,x0=B.x0+ii*B.sx,x1=x0+B.sx,z0=B.z0+kk*B.sz,z1=z0+B.sz,dir=B.x0>0?1:-1,xf=dir>0?x0:x1,zc=(z0+z1)/2,HH=6.4,g=new THREE.Group(),BX=[],P=[],shop=B.kind==='shop',R=Math.random;
+function makeInt(B){const hb=B.hb,x0=hb.x0,x1=hb.x1,z0=hb.z0,z1=hb.z1,dir=B.x0>0?1:-1,xf=dir>0?x0:x1,zc=(z0+z1)/2,HH=6.4,g=new THREE.Group(),BX=[],P=[],shop=B.kind==='shop',R=Math.random;
   const wc='#'+new THREE.Color(B.col).multiplyScalar(.78).getHexString(),fr='#2b2d31',sb=(cx,cy,cz,sx,sy,sz)=>BX.push(staticBox(cx,cy,cz,sx/2,sy/2,sz/2)),wb=(sx,sy,sz,cx,cy,cz,c)=>{P.push(box(sx,sy,sz,cx,cy,cz,c));sb(cx,cy,cz,sx,sy,sz)};
   const tx=xf+dir*.15,dw=1.1,xin=a=>xf+dir*a;
   for(const [a,b] of [[z0,zc-dw],[zc+dw,z1]]){const L=b-a;if(L<.4)continue;const m=(a+b)/2;wb(.3,.7,L,tx,.35,m,wc);wb(.3,HH-3.1,L,tx,3.1+(HH-3.1)/2,m,wc);
@@ -1356,16 +1368,16 @@ function makeInt(B){const si=B.hol,ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,x0=B.x
   P.push(box(1.0,2.6,.06,xin(.68),1.3,zc-dw+.1,'#3f6f8a'),box(.12,.05,.04,xin(1.05),1.15,zc-dw+.16,'#c9c6c0'));// открытая дверь
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.75),signM(shop?pick(['ПРОДУКТЫ','МАГАЗИН','24 ЧАСА']):'ПОДЪЕЗД '+(1+(B.ti%4)),shop?pick(['#c0262a','#2f9e63','#2f6fd6']):'#33475c'));sg.position.set(xf-dir*.04,3.45,zc);sg.rotation.y=dir>0?-Math.PI/2:Math.PI/2;g.add(sg);
   P.push(box(.5,.12,2*dw+.6,xf-dir*.25,3.0,zc,fr));// козырёк
-  if(kk===0)wb(B.sx,HH,.3,(x0+x1)/2,HH/2,z0+.15,wc);if(kk===B.nz-1)wb(B.sx,HH,.3,(x0+x1)/2,HH/2,z1-.15,wc);if(B.nx===1)wb(.3,HH,B.sz,(dir>0?x1:x0)-dir*.15,HH/2,zc,wc);
+  if(hb.e0)wb(x1-x0,HH,.3,(x0+x1)/2,HH/2,z0+.15,wc);if(hb.e1)wb(x1-x0,HH,.3,(x0+x1)/2,HH/2,z1-.15,wc);if(hb.one)wb(.3,HH,z1-z0,(dir>0?x1:x0)-dir*.15,HH/2,zc,wc);
   for(let a=x0+.5;a<x1;a+=1)for(let c=z0+.5;c<z1;c+=1){const odd=(Math.floor(a)+Math.floor(c))&1;P.push(box(.98,.03,.98,a,.015,c,shop?(odd?'#e2ddd2':'#c9c2b4'):(odd?'#8c6c50':'#7a5c43')))}
   for(const c of [zc-B.sz*.25,zc+B.sz*.25]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.5),lightPM);l.position.set((x0+x1)/2,HH-.03,c);g.add(l)}
   const D=B.sx;if(shop){const L=B.sz-3.2;for(const xd of [D*.45,D*.72]){if(xd>D-1)continue;const cx=xin(xd);wb(.55,1.7,L,cx,.85,zc,'#8a8f96');
       for(let lv=0;lv<4;lv++){P.push(box(.6,.04,L,cx,.3+lv*.42,zc,'#b9bec4'));for(let zz=zc-L/2+.2;zz<zc+L/2-.1;zz+=.28)P.push(box(.18+R()*.1,.18+R()*.14,.2,cx+(R()-.5)*.25,.42+lv*.42,zz,pick(['#d33','#f0b22c','#2f9e63','#2f6fd6','#fff','#7a4ad0','#e67e22'])))}}
     const cz=zc+dw+1.4>z1-.4?zc-dw-1.3:zc+dw+1.4;wb(.8,1.0,2.0,xin(1.6),.5,cz,'#6b4a33');P.push(box(.35,.3,.4,xin(1.6),1.15,cz,'#222'));
     const fz=B.sz-1.2;wb(.8,2.2,fz,xin(D-.55),1.1,zc,'#e8ecef');const fg=new THREE.Mesh(new THREE.BoxGeometry(.04,1.8,fz-.3),new THREE.MeshBasicMaterial({color:0xbfe6ff}));fg.position.set(xin(D-.97),1.2,zc);g.add(fg)}
-  else{const mz=z0+.3+(kk===0?.3:0);P.push(box(.25,1.3,1.6,xin(D*.35),1.4,mz,'#8d949c'));for(let r=0;r<4;r++)for(let c=0;c<5;c++)P.push(box(.27,.22,.26,xin(D*.35),.9+r*.28,mz-.64+c*.32,'#6f767e'));
+  else{const mz=z0+.3+(hb.e0?.3:0);P.push(box(.25,1.3,1.6,xin(D*.35),1.4,mz,'#8d949c'));for(let r=0;r<4;r++)for(let c=0;c<5;c++)P.push(box(.27,.22,.26,xin(D*.35),.9+r*.28,mz-.64+c*.32,'#6f767e'));
     const ez=zc;P.push(box(.1,2.6,1.8,xin(D-.32),1.3,ez,'#3b3e44'),box(.12,2.3,.7,xin(D-.38),1.15,ez-.36,'#b8bec6'),box(.12,2.3,.7,xin(D-.38),1.15,ez+.36,'#b8bec6'),box(.1,.25,.5,xin(D-.38),2.45,ez,'#1a1a1a'));
-    const sz1=z1-.3-(kk===B.nz-1?.3:0);for(let st=0;st<10;st++)wb(1.4,.18,(st+1)*.3,xin(D*.62),.09+st*.18,sz1-(st+1)*.15,'#9a9a96');
+    const sz1=z1-.3-(hb.e1?.3:0);for(let st=0;st<10;st++)wb(1.4,.18,(st+1)*.3,xin(D*.62),.09+st*.18,sz1-(st+1)*.15,'#9a9a96');
     wb(1.4,.45,.5,xin(D*.55),.22,zc-B.sz*.3,'#6b4a33');P.push(box(.5,.5,.5,xin(1.2),.25,sz1-.3,'#7a5634'),box(.6,.8,.6,xin(1.2),.9,sz1-.3,'#3f7a3a'))}
   const dm=new THREE.Mesh(mergeG(P),roofDM);dm.castShadow=!TOUCH;dm.receiveShadow=true;g.add(dm);staticMeshes.push(dm);mapG.add(g);B.int={g,BX}}
 function dropInt(B){const I=B.int;if(!I)return;B.int=null;I.g.traverse(o=>{const k=staticMeshes.indexOf(o);if(k>=0)staticMeshes.splice(k,1)});I.g.removeFromParent();for(const bx of I.BX){const k=statics.indexOf(bx);if(k>=0)statics.splice(k,1)}buildStatic()}
@@ -1379,7 +1391,7 @@ const SKM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,.34).rotateX(-Math
 function skidAt(x,y,z,hd,L){_sq.setFromAxisAngle(_sy,hd);_sp.set(x,Math.max(.015,y)+.008,z);_ss.set(1,1,(L||.34)/.34+.1);_sm.compose(_sp,_sq,_ss);SKM.setMatrixAt(skN%1600,_sm);skN++;SKM.count=Math.min(1600,skN);SKM.instanceMatrix.needsUpdate=true;if(Math.random()<.3)sfx('skid',.7)}
 const WINL=[],WINS=new Set(),_wq=new THREE.Quaternion(),_wz=new THREE.Vector3(0,0,1),_wn=new THREE.Vector3();
 function addWin(B,n,pos,w,h,quiet){const key=Math.round(pos[0]*5)+','+Math.round(pos[1]*5)+','+Math.round(pos[2]*5);if(WINS.has(key)||WINL.length>=900)return false;
-  const ii=Math.floor((pos[0]-n.x*.3-B.x0)/B.sx),jj=Math.floor(pos[1]/B.sy),kk=Math.floor((pos[2]-n.z*.3-B.z0)/B.sz);if(ii<0||jj<0||kk<0||ii>=B.nx||jj>=B.ny||kk>=B.nz)return false;const si=segI(B,ii,jj,kk);if(!B.seg[si]||si===B.hol)return false;
+  const ii=Math.floor((pos[0]-n.x*.3-B.x0)/B.sx),jj=Math.floor(pos[1]/B.sy),kk=Math.floor((pos[2]-n.z*.3-B.z0)/B.sz);if(ii<0||jj<0||kk<0||ii>=B.nx||jj>=B.ny||kk>=B.nz)return false;const si=segI(B,ii,jj,kk);if(!B.seg[si]||(B.holM&&B.holM[si]))return false;
   WINS.add(key);_wn.set(n.x,0,n.z);_wq.setFromUnitVectors(_wz,_wn);const m=new THREE.Matrix4().compose(new THREE.Vector3(pos[0]+n.x*.025,pos[1],pos[2]+n.z*.025),_wq,new THREE.Vector3(w,h,1));
   WINL.push({B,si,m,key});WINM.setMatrixAt(WINL.length-1,m);WINM.count=WINL.length;WINM.instanceMatrix.needsUpdate=true;
   chips([pos[0]+n.x*.3,pos[1]-h*.3,pos[2]+n.z*.3],quiet?5:12,0xbfe0ff,quiet?1.6:2.3,.06);if(!quiet)sfx('glass',.8);return true}
@@ -1394,7 +1406,7 @@ function bldShot(h){const o=h.object;if(o.userData&&o.userData.glass){breakPane(
 function bldHit(B,n,q,k){if(q.y>.3)winBreak(B,n,q,k<.4);chips([q.x+n.x*.2,q.y,q.z+n.z*.2],3+k*10|0,brickC(B),1.5+k*2,.09);if(k>.3)dust(q.x+n.x*.5,q.y,q.z+n.z*.5,1+k)}
 function blastWins(B,px,py,pz,R){let nb=0;for(const [ax,val,n] of [['x',B.x0,{x:-1,y:0,z:0}],['x',B.x1,{x:1,y:0,z:0}],['z',B.z0,{x:0,y:0,z:-1}],['z',B.z1,{x:0,y:0,z:1}]]){
     const side=ax==='x'?(px-val)*n.x:(pz-val)*n.z;if(side<-.5||side>R*1.4)continue;const a0=ax==='x'?B.z0:B.x0,a1=ax==='x'?B.z1:B.x1;
-    for(let tu=Math.floor(a0/6);tu<=Math.floor(a1/6);tu++)for(let tv=0;tv<B.ny;tv++)for(const [cx,cy] of tv?[[64,66],[192,66],[64,194],[192,194]]:[[89,171]]){const ac=(tu+cx/256)*6,yc=(tv+1-cy/256)*6.4;if(ac<a0+.3||ac>a1-.3)continue;
+    for(let tu=Math.floor(a0/6);tu<=Math.floor(a1/6);tu++)for(let tv=0;tv<Math.ceil(B.h/6.4);tv++)for(const [cx,cy] of tv?[[64,66],[192,66],[64,194],[192,194]]:[[89,171]]){const ac=(tu+cx/256)*6,yc=(tv+1-cy/256)*6.4;if(ac<a0+.3||ac>a1-.3)continue;
       const pos=ax==='x'?[val,yc,ac]:[ac,yc,val];if(Math.hypot(pos[0]-px,pos[1]-py,pos[2]-pz)>R*1.4)continue;if(winBreak(B,n,{x:pos[0],y:pos[1],z:pos[2]},nb>3))nb++;if(nb>40)return}}}
 function roofDecor(x,z,w,d,h){const P=[],R=Math.random,y=h,c1='#8c9096',c2='#5d6167';
   for(const [px,pz,sx,sz] of [[x,z-d/2+.15,w,.3],[x,z+d/2-.15,w,.3],[x-w/2+.15,z,.3,d],[x+w/2-.15,z,.3,d]])P.push(box(sx,.9,sz,px,y+.45,pz,'#77746e'));
@@ -1402,11 +1414,12 @@ function roofDecor(x,z,w,d,h){const P=[],R=Math.random,y=h,c1='#8c9096',c2='#5d6
   if(h>16){P.push(box(w*.3,2.4,d*.3,x,y+1.2,z,'#55585e'));const t=new THREE.CylinderGeometry(1.1,1.1,2.2,16);t.translate(x+w*.25,y+2.4,z-d*.2);P.push(colz(t,'#7a5a3a'));for(const a of [0,1,2,3]){P.push(box(.12,1.3,.12,x+w*.25+Math.cos(a*1.57)*.8,y+.65,z-d*.2+Math.sin(a*1.57)*.8,'#3b3e44'))}
     const an=new THREE.CylinderGeometry(.04,.06,6,6);an.translate(x-w*.2,y+5.4,z+d*.15);P.push(colz(an,'#9aa0a8'))}
   const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;m.receiveShadow=true;mapG.add(m);return m}const TOWC=['#cdbb9c','#8fa3b8','#a8553c','#e4e1da','#6f7c86'];
-function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/7)),nz=Math.max(1,Math.round(d/7)),ny=Math.max(1,Math.round(h/6.4));h=ny*6.4;
-  const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:6.4,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
-  const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM,SHOPM[ti],INTM,CEILM]);if(ny>=2&&Math.random()<.55){B.hol=segI(B,x>0?0:nx-1,0,Math.floor(nz/2));B.kind=Math.random()<.55?'shop':'lobby';B.intact=false}B.mesh.castShadow=!TOUCH;B.mesh.receiveShadow=true;mapG.add(B.mesh);staticMeshes.push(B.mesh);bldMesh(B);bldAdd(B);if(B.hol!=null)makeInt(B);
+function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/3.5)),nz=Math.max(1,Math.round(d/3.5)),ny=2*Math.max(1,Math.round(h/6.4));h=ny*3.2;
+  const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:3.2,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
+  const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM,SHOPM[ti],INTM,CEILM]);if(ny>=4&&Math.random()<.55){const ia=x>0?0:Math.max(0,nx-2),ib=Math.min(nx-1,ia+1),kc=Math.floor(nz/2),ka=Math.max(0,kc-1),kb=Math.min(nz-1,ka+1);B.holM=new Uint8Array(nx*ny*nz);for(let jj=0;jj<2;jj++)for(let kk=ka;kk<=kb;kk++)for(let ii=ia;ii<=ib;ii++)B.holM[segI(B,ii,jj,kk)]=1;
+    B.hb={x0:B.x0+ia*B.sx,x1:B.x0+(ib+1)*B.sx,z0:B.z0+ka*B.sz,z1:B.z0+(kb+1)*B.sz,e0:ka===0,e1:kb===nz-1,one:ib-ia+1>=nx};B.hol=segI(B,ia,0,ka);B.kind=Math.random()<.55?'shop':'lobby';B.intact=false}B.mesh.castShadow=!TOUCH;B.mesh.receiveShadow=true;mapG.add(B.mesh);staticMeshes.push(B.mesh);bldMesh(B);bldAdd(B);if(B.hol!=null)makeInt(B);
   B.top=roofDecor(x,z,w,d,h)}
-function bldMesh(B){const G=[[],[],[],[],[],[]].map(()=>({p:[],n:[],u:[]}));const al=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&B.seg[segI(B,i,j,k)]&&segI(B,i,j,k)!==B.hol;const hh=(i,j,k)=>B.hol!=null&&i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&segI(B,i,j,k)===B.hol&&B.seg[B.hol];
+function bldMesh(B){const G=[[],[],[],[],[],[]].map(()=>({p:[],n:[],u:[]}));const al=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&B.seg[segI(B,i,j,k)]&&!(B.holM&&B.holM[segI(B,i,j,k)]);const hh=(i,j,k)=>B.holM&&B.int&&i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&B.holM[segI(B,i,j,k)];
   const quad=(g,a,u,v,n)=>{const P=[a,[a[0]+u[0],a[1]+u[1],a[2]+u[2]],[a[0]+u[0]+v[0],a[1]+u[1]+v[1],a[2]+u[2]+v[2]],[a[0]+v[0],a[1]+v[1],a[2]+v[2]]];
     for(const q of [0,1,2,0,2,3]){const p=P[q];G[g].p.push(p[0],p[1],p[2]);G[g].n.push(n[0],n[1],n[2]);G[g].u.push(n[1]?p[0]/6:n[0]?p[2]/6:p[0]/6,n[1]?p[2]/6:p[1]/6.4)}};
   for(let j=0;j<B.ny;j++)for(let k=0;k<B.nz;k++)for(let i=0;i<B.nx;i++){if(!al(i,j,k))continue;const x0=B.x0+i*B.sx,x1=x0+B.sx,y0=j*B.sy,y1=y0+B.sy,z0=B.z0+k*B.sz,z1=z0+B.sz,w=B.sx,h=B.sy,d=B.sz;
@@ -1826,27 +1839,67 @@ function popAt(x,y,z){const t=arguments[3];va.set(x,y,z).project(cam);if(va.z>1)
 const mini=$('dummyMini').getContext('2d');
 // мини-схема: скелет и органы (повреждённое — красным)
 function drawMini(d,g0,sc){const g=g0||mini,W=84,Hh=124;g.save();if(sc)g.scale(sc,sc);g.clearRect(0,0,W,Hh);
-  const S=[[42,16],[42,29],[29,32],[55,32],[25,52],[59,52],[23,71],[61,71],[35,66],[49,66],[34,92],[50,92],[33,114],[51,114],[42,50]];
-  const org=d&&d.org||{},oc=(n,base)=>{const l=org[n]||0;return l>=3?'#3a0508':l===2?'#8e1020':l===1?'#d9673a':base},bl=t=>performance.now()/250%2<1||t<3;
-  const E=(x,y,rx,ry,c,n)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();if(n&&(org[n]||0)>=2&&bl(org[n])){g.strokeStyle='#ff3030';g.lineWidth=1.2;g.stroke()}};
-  // силуэт тела
-  g.fillStyle='rgba(120,160,220,.13)';g.beginPath();g.ellipse(42,15,10,11,0,0,7);g.fill();g.fillRect(28,27,28,40);
-  // органы
-  E(42,13,6.5,5.6,oc('brain','#e7a3b6'),'brain');E(36,38,5,8,oc('lungs','#e58f8f'),'lungs');E(48,38,5,8,oc('lungs','#e58f8f'),'lungs');E(43.5,41,3.2,3.6,oc('heart','#c4202c'),'heart');
-  E(37,49,6,3.4,oc('liver','#8c3d2b'),'liver');E(47.5,49,4,3,oc('stomach','#dd8f6d'),'stomach');E(42,57,7.5,4.2,oc('guts','#d9a57b'),'guts');E(35.5,53.5,1.8,2.8,oc('kidneys','#7a2222'),'kidneys');E(48.5,53.5,1.8,2.8,oc('kidneys','#7a2222'),'kidneys');
-  // кости
-  const cut=d&&d.cut||new Set(),inj=d?d.boneInj:[];g.lineCap='round';
-  const bone=(a,b,k)=>{const L=inj[k]||0,c=cut.has(k);g.setLineDash(c?[2,2]:[]);g.strokeStyle=c?'#ff3030':L===3?'#ff2a1a':L===2?'#b98be0':'#f4f1e6';g.lineWidth=2.6;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.setLineDash([]);
-    if(L===3&&!c){const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(x-3,y-2);g.lineTo(x-1,y+1);g.lineTo(x+1,y-2);g.lineTo(x+3,y+2);g.stroke()}};
-  for(const k of [3,4,5,6,9,10,11,12]){const bn=BONES[k];if(cut.has(k)){bone(S[bn.a],S[bn.b],k);continue}bone(S[bn.a],S[bn.b],k)}
-  for(const k of [1,2])bone(S[BONES[k].a],S[BONES[k].b],k);
-  g.strokeStyle=(inj[0]||0)===3?'#ff2a1a':'#f4f1e6';g.lineWidth=1.6;g.beginPath();g.ellipse(42,14,8,9,0,0,7);g.stroke();g.fillStyle='#f4f1e6';g.fillRect(38,22,8,3);
-  g.fillStyle=(inj[0]||0)===3?'#ff2a1a':'#f4f1e6';for(let y=26;y<=64;y+=3.4){g.fillRect(40.6,y,2.8,2.2)}
-  g.strokeStyle=(inj[7]||0)===3?'#ff2a1a':(inj[7]||0)===2?'#b98be0':'#e8e4d6';g.lineWidth=1.1;for(let i=0;i<5;i++){const y=31+i*4;g.beginPath();g.ellipse(42,y+2,13-i*.6,3.5,0,Math.PI*.05,Math.PI*.95);g.stroke()}
-  g.strokeStyle=(inj[8]||0)===3?'#ff2a1a':'#f4f1e6';g.lineWidth=2.4;g.beginPath();g.moveTo(32,62);g.quadraticCurveTo(42,72,52,62);g.lineTo(49,66);g.moveTo(32,62);g.lineTo(35,66);g.stroke();
-  g.fillStyle='#f4f1e6';for(const q of [2,3,4,5,8,9,10,11]){if((q===4&&cut.has(3))||(q===5&&cut.has(4))||(q===10&&cut.has(9))||(q===11&&cut.has(10)))continue;g.beginPath();g.arc(S[q][0],S[q][1],1.8,0,7);g.fill()}
-  // кровь: полоска слева
-  if(d&&d.person){const v=Math.max(0,(d.blood==null?5:d.blood)/5);g.fillStyle='#ffffff20';g.fillRect(2,20,4,84);g.fillStyle=v<.62?'#ff3030':'#c3202a';g.fillRect(2,20+84*(1-v),4,84*v)}
+  const org=d&&d.org||{},cut=d&&d.cut||new Set(),inj=d?d.boneInj:[],tt=performance.now()/1000;
+  const oc=(n,base)=>{const l=org[n]||0;return l>=3?'#4a0a10':l===2?'#a3162a':l===1?'#e07a44':base};
+  const hurt=n=>(org[n]||0)>=2,pulse=.55+.45*Math.sin(tt*6);
+  const P=(f)=>{g.beginPath();f();},fillS=(c,st,lw)=>{g.fillStyle=c;g.fill();if(st){g.strokeStyle=st;g.lineWidth=lw||1;g.stroke()}};
+  const glow=n=>{if(hurt(n)){g.save();g.shadowColor='rgba(255,40,40,'+pulse.toFixed(2)+')';g.shadowBlur=6;g.strokeStyle='rgba(255,70,70,'+pulse.toFixed(2)+')';g.lineWidth=1.1;g.stroke();g.restore()}};
+  // ---- силуэт тела
+  const sil='rgba(140,180,240,.16)',silS='rgba(170,205,255,.35)';
+  g.lineJoin='round';g.lineCap='round';
+  P(()=>{g.ellipse(42,14,8.6,10,0,0,7)});fillS(sil,silS,.8);
+  P(()=>{g.moveTo(38,23);g.lineTo(46,23);g.lineTo(47,27);g.bezierCurveTo(54,27,58,29,58.5,33);g.lineTo(56,46);g.bezierCurveTo(55,54,54,58,55,64);g.bezierCurveTo(52,68,32,68,29,64);g.bezierCurveTo(30,58,29,54,28,46);g.lineTo(25.5,33);g.bezierCurveTo(26,29,30,27,37,27);g.closePath()});fillS(sil,silS,.8);
+  const limb=(pts,w0,w1)=>{for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];g.strokeStyle=sil;g.lineWidth=w0-(w0-w1)*k/(pts.length-1);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}};
+  if(!cut.has(3))limb([[27,31],[23,51],[21,70]],7,5);if(!cut.has(4))limb([[57,31],[61,51],[63,70]],7,5);
+  if(!cut.has(9))limb([[36,64],[35,91],[34,113]],10,6.5);if(!cut.has(10))limb([[48,64],[49,91],[50,113]],10,6.5);
+  // ---- органы
+  // мозг
+  P(()=>{g.ellipse(42,11.5,6.6,5.4,0,Math.PI,0);g.lineTo(48.6,13.5);g.quadraticCurveTo(42,16.5,35.4,13.5);g.closePath()});fillS(oc('brain','#eea9bc'),'rgba(150,60,80,.45)',.6);glow('brain');
+  g.strokeStyle='rgba(150,60,80,.35)';g.lineWidth=.5;g.beginPath();g.moveTo(42,6.3);g.lineTo(42,14.5);g.moveTo(37.5,9);g.quadraticCurveTo(40,11,38,13);g.moveTo(46.5,9);g.quadraticCurveTo(44,11,46,13);g.stroke();
+  // лёгкие
+  for(const sx of [-1,1]){P(()=>{const x=42+sx*2.5;g.moveTo(x,30);g.bezierCurveTo(x+sx*2,28,x+sx*9,30,x+sx*10,38);g.bezierCurveTo(x+sx*10.5,44,x+sx*9,47,x+sx*6,47.5);g.bezierCurveTo(x+sx*3,47,x+sx*1,45,x,42);g.closePath()});fillS(oc('lungs','#f0a3a0'),'rgba(150,60,60,.4)',.6);glow('lungs')}
+  // сердце
+  {const hs=1+(d&&d.life!=='dead'?.08*Math.max(0,Math.sin(tt*7.5)):0);g.save();g.translate(44,40);g.scale(hs,hs);P(()=>{g.moveTo(0,4.2);g.bezierCurveTo(-5,1,-4.4,-3.6,-1.6,-3.2);g.quadraticCurveTo(-.2,-3,0,-1.6);g.quadraticCurveTo(.4,-3.2,2,-3.2);g.bezierCurveTo(4.8,-3,4.6,1.4,0,4.2)});fillS(oc('heart','#d02436'),'rgba(90,0,10,.5)',.6);glow('heart');g.restore()}
+  // печень и желудок
+  P(()=>{g.moveTo(30.5,47.5);g.bezierCurveTo(33,45.5,41,45.5,44,47);g.bezierCurveTo(42,51,36,53,31,51.5);g.closePath()});fillS(oc('liver','#9b4632'),'rgba(60,20,10,.5)',.6);glow('liver');
+  P(()=>{g.moveTo(45,46);g.bezierCurveTo(51,45,54,48,52,51.5);g.bezierCurveTo(50,54,46,53,45.5,51);g.closePath()});fillS(oc('stomach','#e59a78'),'rgba(120,50,30,.45)',.6);glow('stomach');
+  // почки
+  for(const sx of [-1,1]){P(()=>{g.ellipse(42+sx*6.5,53.5,1.9,3,sx*.25,0,7)});fillS(oc('kidneys','#8a2a2a'),'rgba(40,0,0,.5)',.5);glow('kidneys')}
+  // кишечник — петли
+  P(()=>{g.roundRect?g.roundRect(34.5,54.5,15,9,4):g.rect(34.5,54.5,15,9)});fillS(oc('guts','#e3b088'),'rgba(130,70,40,.45)',.6);glow('guts');
+  g.strokeStyle='rgba(140,75,45,.55)';g.lineWidth=.7;g.beginPath();g.moveTo(36.5,57);for(let x=36.5;x<=47.5;x+=2.2)g.quadraticCurveTo(x+1.1,55.4,x+2.2,57);g.moveTo(36.5,60.5);for(let x=36.5;x<=47.5;x+=2.2)g.quadraticCurveTo(x+1.1,62.1,x+2.2,60.5);g.stroke();
+  // ---- скелет
+  const BC='#f4efe0',BD='#a59d86',RED='#ff3a2a',VIO='#c49bec';
+  const bc=k=>{const L=inj[k]||0;return L===3?RED:L===2?VIO:BC};
+  const bone=(a,b,k,w)=>{const c=cut.has(k);if(c){g.setLineDash([1.6,1.8]);g.strokeStyle=RED;g.lineWidth=1.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.setLineDash([]);return}
+    const col=bc(k);g.strokeStyle=BD;g.lineWidth=w+1;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
+    for(const p of [a,b]){g.fillStyle=col;g.beginPath();g.arc(p[0],p[1],w*.75,0,7);g.fill()}
+    if((inj[k]||0)===3){const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(x-3,y-1.5);g.lineTo(x-1,y+1.5);g.lineTo(x+1,y-1.5);g.lineTo(x+3,y+1.5);g.stroke();g.fillStyle='rgba(255,60,40,'+pulse.toFixed(2)+')';g.beginPath();g.arc(x,y,3.2,0,7);g.fill()}};
+  // череп поверх мозга (контур) + челюсть и глазницы
+  {const c=bc(0);g.strokeStyle=c;g.lineWidth=1.4;P(()=>{g.ellipse(42,12,7.6,8,0,Math.PI*.92,Math.PI*.08)});g.stroke();
+   g.fillStyle=c;P(()=>{g.moveTo(36,17);g.quadraticCurveTo(42,24,48,17);g.lineTo(46.5,19.5);g.quadraticCurveTo(42,23.5,37.5,19.5);g.closePath()});g.fill();
+   g.fillStyle='#2a2f3d';for(const sx of [-1,1]){P(()=>{g.ellipse(42+sx*3,15.2,1.6,1.3,0,0,7)});g.fill()}}
+  // позвоночник
+  g.fillStyle=bc(7);for(let y=24;y<=63;y+=3){g.beginPath();g.roundRect?g.roundRect(40.4,y,3.2,2.2,.8):g.rect(40.4,y,3.2,2.2);g.fill()}
+  // ключицы
+  bone([30,29.5],[41,27.5],1,1.5);bone([54,29.5],[43,27.5],2,1.5);
+  // рёбра
+  g.strokeStyle=bc(7);g.lineWidth=1;for(let i=0;i<6;i++){const y=31+i*3.3,w=12.5-Math.abs(i-1.5)*.9;for(const sx of [-1,1]){g.beginPath();g.moveTo(42,y);g.quadraticCurveTo(42+sx*w,y-1.5,42+sx*(w-1),y+4.2);g.stroke()}}
+  g.lineWidth=1.6;g.beginPath();g.moveTo(42,29.5);g.lineTo(42,45);g.stroke();
+  // таз
+  {g.fillStyle=bc(8);g.strokeStyle=BD;g.lineWidth=.6;P(()=>{g.moveTo(31,59);g.bezierCurveTo(33,56,38,58,42,61);g.bezierCurveTo(46,58,51,56,53,59);g.bezierCurveTo(54,63,51,67,47,67.5);g.lineTo(42,66);g.lineTo(37,67.5);g.bezierCurveTo(33,67,30,63,31,59);g.closePath()});g.fill();g.stroke();
+   g.fillStyle='#2a2f3d';for(const sx of [-1,1]){P(()=>{g.ellipse(42+sx*4,63.5,1.6,1.9,0,0,7)});g.fill()}}
+  // руки и ноги
+  const S=[[42,16],[42,29],[29,31],[55,31],[24,51],[60,51],[22,70],[62,70],[36,65],[48,65],[35,91],[49,91],[34,113],[50,113],[42,50]];
+  for(const k of [3,4,5,6]){const bn=BONES[k];bone(S[bn.a],S[bn.b],k,1.9)}
+  for(const k of [9,10,11,12]){const bn=BONES[k];bone(S[bn.a],S[bn.b],k,k<11?2.6:2.2)}
+  // кисти и стопы
+  g.fillStyle=BC;for(const [q,cb] of [[6,5],[7,6]]){if(cut.has(cb===5?3:4))continue;const p=S[q];P(()=>{g.ellipse(p[0],p[1]+2.5,1.8,3,0,0,7)});g.fill()}
+  for(const [q,cb] of [[12,9],[13,10]]){if(cut.has(cb))continue;const p=S[q];P(()=>{g.ellipse(p[0]+(q===12?-1.5:1.5),p[1]+1.5,3.2,1.5,0,0,7)});g.fill()}
+  // кровь: полоска слева с каплей
+  if(d&&d.person){const v=Math.max(0,(d.blood==null?5:d.blood)/5);g.fillStyle='#ffffff18';g.beginPath();g.roundRect?g.roundRect(2,24,4.5,82,2.2):g.rect(2,24,4.5,82);g.fill();
+    const gr=g.createLinearGradient(0,24,0,106);gr.addColorStop(0,'#ff5a5a');gr.addColorStop(1,'#9a0f1c');g.fillStyle=v<.62?(performance.now()/300%2<1?'#ff3030':'#9a0f1c'):gr;g.fillRect(2,24+82*(1-v),4.5,82*v);
+    g.fillStyle='#d3212f';P(()=>{g.moveTo(4.25,13);g.quadraticCurveTo(7.5,18,4.25,20.5);g.quadraticCurveTo(1,18,4.25,13)});g.fill()}
   g.restore()}
 // одно слово о состоянии
 let SCOL='';
@@ -1858,7 +1911,7 @@ function statusOf(d){const set=(t,c)=>{SCOL=c;return t};const bl=d.blood==null?5
   if(brk||bl<4.6||(d.bw&&d.bw.length))return set('🩹 Ранен','#ffb340');
   if(d.nBz||d.concT>simT)return set('🤕 Незначительные травмы','#ffe066');if(d.nSc)return set('🩹 Мелкие травмы','#c8f07a');return set('✅ Здоров','#7ee08a')}
 // подробно
-function renderDet(d){if(!d){$('dB').innerHTML='Выбери человека';return}$('dT').textContent=(d.person?'🧑 ':'🧍 ')+d.name+' — '+statusOf(d);
+function renderDet(d){if(!d){$('detB').innerHTML='Выбери человека';return}$('dT').textContent=(d.person?'🧑 ':'🧍 ')+d.name+' — '+statusOf(d);
   const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',bl=d.blood==null?5:d.blood,org=d.org||{},cut=d.cut||new Set();
   let h='<canvas id="detC" width="168" height="248"></canvas>';
   if(d.person){h+='<h4>Кровь</h4><div class="bar"><i style="width:'+Math.round(bl/5*100)+'%"></i></div>'+row('Объём крови',bl.toFixed(1)+' л из 5')+row('Кровотечение',(d.bleedR||0)>.004?Math.round((d.bleedR||0)*1000)+' мл/мин':'нет');
@@ -1867,7 +1920,7 @@ function renderDet(d){if(!d){$('dB').innerHTML='Выбери человека';r
   h+='<h4>Кости</h4>'+BONES.map((bn,k)=>row(bn.n,cut.has(k)?'оторвана':['цела','ссадина','ушиб','перелом'][d.boneInj[k]||0])).join('');
   h+='<h4>Травмы</h4>'+row('Ушибы / ссадины',d.nBz+' / '+d.nSc)+row('Перегрузка',d.maxG>3?Math.round(d.maxG)+' g':'—')+row('Скорость удара',d.maxV>1?Math.round(d.maxV*3.6)+' км/ч':'—')+row('Высота падения',Math.max(0,Math.round(d.spawnY-Math.max(0,d.minY)))+' м');
   if(d.brkList.length)h+='<h4>Что случилось</h4><div>'+d.brkList.slice(0,30).join(', ')+'</div>';
-  $('dB').innerHTML=h;drawMini(d,$('detC').getContext('2d'),2)}
+  $('detB').innerHTML=h;drawMini(d,$('detC').getContext('2d'),2)}
 $('sD').onclick=()=>{$('det').hidden=false;renderDet(focusDummy&&!focusDummy.dead?focusDummy:null)};$('detX').onclick=()=>$('det').hidden=true;$('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').hidden=true});
 function updStats(){if(statsDirty){statsDirty=false;const d=focusDummy&&!focusDummy.dead?focusDummy:null;
     $('sT').textContent=d?(d.person?(d===player&&playing?'🕹 Ты · ':'🧑 ')+d.name+' · '+BEH[d.beh][0]+' '+BEH[d.beh][1]:'🧍 '+d.name):'🧑 Человек';$('sS').textContent=d?statusOf(d):'';$('sS').style.color=d?SCOL:'';if(!$('det').hidden)renderDet(d);$('sI').textContent=d?d.nBz+' / '+d.nSc:'—';
@@ -1889,7 +1942,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 requestAnimationFrame(frame);
 </script>
 <script src="../shared/gamebar.js?v=4" data-game="crash-lab" data-picker="off"></script>
