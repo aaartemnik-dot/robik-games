@@ -321,7 +321,7 @@ function wheelsVsPeople(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=='
         X[j]-=dx*f*wa;X[j+1]-=dy*f*wa;X[j+2]-=dz*f*wa;X[k3]+=dx*f*wb;X[k3+1]+=dy*f*wb;X[k3+2]+=dz*f*wb;
         if(low&&pen>.05&&vf>.7)crush(OB,o-OB.p0,pen,vf)}}}}}
 function carImpact(b,q,s){b.lastCI=Math.max(b.lastCI||0,s);if(simT-(b.ciT||-9)<.7)return;b.ciT=simT;b.maxV=Math.max(b.maxV||0,s);hurtAt(b,J2B[q][0]);if(s<2.5)return;wakeBody(b,true);
-  const pers=b.person;if(b.state==='up'&&s>2.5)fall(b,6);injure(b,q,s>4?2:1);if(pers)scream(b);
+  const pers=b.person;if(b.state==='up'){if(!pers||s>4.5)fall(b,6);else{const j=(b.p0+14)*3;stagger(b,X[j]-O[j],X[j+2]-O[j+2],s*1.4)}}injure(b,q,s>4?2:1);if(pers)scream(b);
   if(s>5.5){const k=pick(q>=12?[11,12]:[11,12,9,10]);if(Math.random()<Math.min(1,(s-5)/5))breakBone(b,k,s*2);if(BLOOD)woundAt(b,k,s*2,s>9)}
   if(s>8){if(Math.random()<.5)breakBone(b,pick([8,7,3,4]),s*2);if(pers){if(!(b.concT>simT)){b.concT=simT+90;b.brkList.unshift('сотрясение')}orgHit(b,'brain',1);if(Math.random()<(s-8)/5)knockout(b,s*1.2)}}
   if(s>11.5&&pers&&b.life!=='dead'){b.internal=true;b.brkList.unshift('внутренние травмы');orgHit(b,pick(['liver','lungs','kidneys','guts']),2);addBleed(b,7,.35,false);knockout(b,s)}
@@ -517,12 +517,12 @@ function ragFrame(b,dt){if(b.age<.3||dt<=0){for(let i=b.p0;i<b.p0+b.n;i++){const
     if(dv>3.6&&dv<=6.2){if(Math.random()<.35)injure(b,q,1)}else if(dv>6.2&&dv<=8.5){if(Math.random()<.65)injure(b,q,2)}
     if(dv>6.5&&BLOOD&&simT-(b.lastCut||0)>.25&&Math.random()<Math.min(.9,(dv-5)*.09)){b.lastCut=simT;woundAt(b,J2B[q][Math.random()*J2B[q].length|0],dv,false)}
     if(dv>8.5&&!(pun&&dv<12)){const bs=J2B[q];let pk=bs[0];for(const k of bs)if(!b.broken.has(k)){pk=k;break}b.hp[pk]+=dv;if(b.hp[pk]>(b.person?(pk===11||pk===12?12:15):9))breakBone(b,pk,dv);if(dv>(b.person?34:22))for(const k of bs)breakBone(b,k,dv);if(dv>9.5&&Math.random()<.5)injure(b,q,2)}
-    if(pers&&q===0){if(dv>19)setDead(b);else if(dv>8.2){knockout(b,dv);if(!(b.concT>simT))b.brkList.unshift('сотрясение');b.concT=simT+90}else if(dv>6.8&&!(b.concT>simT)&&!pun){b.concT=simT+60;b.brkList.unshift('сотрясение');popAt(X[j],X[j+1]+.3,X[j+2],'🤕 Сотрясение');statsDirty=true}}
+    if(pers&&q===0){if(dv>24)setDead(b);else if(dv>(pun?13:10.5)){knockout(b,dv);if(!(b.concT>simT))b.brkList.unshift('сотрясение');b.concT=simT+90}else if(dv>8.5&&!(b.concT>simT)&&!pun){b.concT=simT+60;b.brkList.unshift('сотрясение');popAt(X[j],X[j+1]+.3,X[j+2],'🤕 Сотрясение');statsDirty=true}}
     if(dv>42&&BLOOD&&{4:1,5:1,6:1,7:1,10:1,11:1,12:1,13:1}[q])amputate(b,{4:3,6:3,5:4,7:4,10:9,12:9,11:10,13:10}[q]);
-    if(pers&&q===0&&dv>5.6)orgHit(b,'brain',dv>19?3:dv>8.2?2:1);
+    if(pers&&q===0&&dv>(pun?9:7))orgHit(b,'brain',dv>24?3:dv>10.5?2:1);
     if(pers&&q===14&&!pun&&b.life!=='dead'){if(dv>17){orgHit(b,pick(['liver','kidneys','guts','stomach']),dv>27?3:2);orgHit(b,'lungs',dv>27?3:1)}if(dv>27){b.brkList.unshift('разрыв органов');setDead(b)}else if(dv>17&&!b.internal){b.internal=true;b.brkList.unshift('внутренние травмы');knockout(b,dv*.75);if(dv>21)b.intT=simT+25+Math.random()*35;popAt(X[j],X[j+1]+.3,X[j+2],'🩸 Внутренние травмы');statsDirty=true}}}
   if(b.intT&&simT>b.intT&&b.life!=='dead'){b.intT=0;b.brkList.unshift('внутреннее кровотечение');collapse(b,'dead',{a:1.5,b:2.7})}
-  if((worst>(pun?7.5:5.2)&&b.state==='up')||(worst>8&&b.state==='getup'))fall(b,5);
+  if(pers&&b.state==='up'&&wi>=0){if(worst>(pun?12.5:9.5)||(wi>=8&&wi<=13&&worst>8))fall(b,5);else if(worst>4){const j=(b.p0+wi)*3;stagger(b,PV[j],PV[j+2],worst)}}else if((worst>(pun?7.5:5.2)&&b.state==='up')||(worst>8&&b.state==='getup'))fall(b,5);
   if(pers&&!b.inCar){
     if(worst>3.5){if(!pun){const j=(b.p0+14)*3;const v=Math.hypot(PV[j],PV[j+2])||1;b.threat=[X[j]-PV[j]/v*4,X[j+2]-PV[j+2]/v*4]}b.hurtT=simT;if(b.beh==='flee')b.scared=simT+7}}
   const g=worst/dt/9.81;if(worst>3&&g>b.maxG){b.maxG=g;statsDirty=true}
@@ -581,6 +581,7 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
   if(kn>0){const dY=(out[25]+out[28])/2-.5;for(const q of [0,1,2,3,4,5,6,7,14])out[q*3+1]-=dY*kn;
     for(const [h,k,f] of [[8,10,12],[9,11,13]]){const hx=out[h*3];out[h*3+1]=lerp(out[h*3+1],.5,kn);out[h*3+2]=lerp(out[h*3+2],0,kn);out[k*3]=lerp(out[k*3],hx*1.15,kn);out[k*3+1]=lerp(out[k*3+1],.1,kn);out[k*3+2]=lerp(out[k*3+2],.12,kn);out[f*3]=lerp(out[f*3],hx*1.1,kn);out[f*3+1]=lerp(out[f*3+1],.09,kn);out[f*3+2]=lerp(out[f*3+2],-.3,kn)}}}
 function fillW(b,L,out){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);for(let q=0;q<15;q++){const x=L[q*3],y=L[q*3+1],z=L[q*3+2];out[q*3]=b.rx+x*cs+z*sn;out[q*3+1]=b.gy+y-.012;out[q*3+2]=b.rz-x*sn+z*cs}}
+function stagger(b,dx,dz,st){if(!b.person||b.state!=='up'||b.life!=='ok')return;const d=Math.hypot(dx,dz)||1,v=Math.min(2.4,.5+st*.3);b.sg=[dx/d*v,dz/d*v,simT];b.hitT=simT;b.hurtT=simT}
 function fall(b,w){if(b.state!=='down')b.fw=w;if(b.state==='down'||b.state==='seat')return;b.state='down';b.downT=simT;b.calm=0;b.gA=0;b.face=null;b.pv=0;b.guard=0;b.mv[0]=b.mv[1]=0;statsDirty=true}
 const legsOut=b=>[8,9,10,11,12].some(k=>b.broken.has(k))||!!b.internal||(b.blood!=null&&b.blood<3.4);
 const alive=t=>t&&!t.dead&&t.life!=='dead';
@@ -598,7 +599,7 @@ function ragDrive(b){const st=b.state;if(st==='down'&&!b.inCar){fallDrive(b);ret
     if(t<.5){poseLocal(b,PL,1);fillW(b,PL,PT);const e=ss(t*2);for(let i=0;i<45;i++)PT[i]=lerp(b.S0[i],PT[i],e)}
     else{poseLocal(b,PL,1-ss((t-.5)*2));fillW(b,PL,PT)}
     if(t>=1){b.state='up';statsDirty=true}}
-  else{const cz=(b.concT>simT?.65:1)*(b.limp?.5:1)*(b.blood<3.8?.7:1),vx=b.mv[0]*cz,vz=b.mv[1]*cz,sp=Math.hypot(vx,vz);if(cz<1)b.yaw+=Math.sin(simT*2.3)*.006;b.rx+=vx*H;b.rz+=vz*H;
+  else{const cz=(b.concT>simT?.65:1)*(b.limp?.5:1)*(b.blood<3.8?.7:1),vx=b.mv[0]*cz,vz=b.mv[1]*cz,sp=Math.hypot(vx,vz);if(cz<1)b.yaw+=Math.sin(simT*2.3)*.006;b.rx+=vx*H;b.rz+=vz*H;if(b.sg){const k=1-(simT-b.sg[2])/.5;if(k<=0)b.sg=null;else{b.rx+=b.sg[0]*k*H;b.rz+=b.sg[1]*k*H;b.yaw+=Math.sin(simT*9)*.004*k}}
     const want=b.face!=null?b.face:sp>.1?Math.atan2(vx,vz):b.yaw;let d=want-b.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));b.yaw+=Math.max(-7*H,Math.min(7*H,d));
     b.ph+=2*Math.PI*sp/(1.25+sp*.25)*H;b.rf=(b.rf||0)+(Math.max(0,Math.min(1,(sp-2.2)/2.2))-(b.rf||0))*.05;b.gA+=(Math.min(.62,sp*.2)-b.gA)*.04;b.lean+=((sp>2.6?.2:sp*.03)+b.guard*.08-b.lean)*.05;
     const P=pel(b);b.rx+=(P[0]-b.rx)*.015;b.rz+=(P[2]-b.rz)*.015;
@@ -613,7 +614,12 @@ function ragDrive(b){const st=b.state;if(st==='down'&&!b.inCar){fallDrive(b);ret
   const wv=[st==='up'?b.mv[0]*H:0,st==='up'&&b.jmp?b.jv*H:0,st==='up'?b.mv[1]*H:0];
   for(let q=0;q<15;q++){if(b.det&&b.det.has(q))continue;const j=(b.p0+q)*3;for(let a=0;a<3;a++){const d=(PT[q*3+a]-X[j+a])*k;X[j+a]+=d;O[j+a]+=d*.8;O[j+a]+=((X[j+a]-O[j+a])-wv[a])*.2}}}
 // ---------- мозги ----------
-function brainAll(dt){
+let npcT=0;
+// новые прохожие сами приходят в город
+function npcSpawn(){if(curMap!=='city'||simT<npcT)return;npcT=simT+7+Math.random()*8;let n=0,r=0;for(const b of bodies){if(b.dead||b.kind!=='rag')continue;r++;if(b.person&&b.wander&&b.life!=='dead'&&b.state!=='down')n++}
+  if(n>=(TOUCH?5:9)||r>=LIM.rag-2)return;const cz=cam.position.z,cx=cam.position.x;for(let tr=0;tr<20;tr++){const sd=Math.random()<.5?1:-1,z=-84+Math.random()*150;if(Math.abs(z-22)<8||Math.abs(z+40)<3||Math.hypot(sd*8.5-cx,z-cz)<22)continue;
+    const b=addDummy(sd*8.5,.02,z,Math.random()*6.28,'stand',null,{kind:'person',beh:pick(['none','none','flee','flee','defend','obey']),up:true});if(b)b.wander={x:sd*8.5,z0:-88,z1:70,sp:1.1+Math.random()*.6,wait:Math.random()*2};statsDirty=true;return}}
+function brainAll(dt){npcSpawn();
   // спящих людей рядом с едущей тачкой будим (иначе машина проедет сквозь)
   for(const c of bodies){if(c.dead||c.kind!=='car'||c.asleep||!(Math.abs(c.vf||0)>.4))continue;const C=c.low.c;for(const r of bodies)if(!r.dead&&r.kind==='rag'&&r.asleep&&!r.inCar){const j=(r.p0+14)*3;if(Math.hypot(X[j]-C[0],X[j+2]-C[2])<5.5)wakeBody(r)}}
   for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.person)continue;brain(b,dt)}}
@@ -670,7 +676,7 @@ function resolvePunch(b){const W=b.beh==='player'&&b.wpnHit?WPN[b.wpnHit]:WPN.fi
 function hitPerson(a,v,fx,fz,W){W=W||WPN.fist;wakeBody(v,true);const r=Math.random(),q=W.cut?pick([0,1,14,4,5,10,11,1,14]):r<.45?0:r<.8?1:14,crit=q===0&&Math.random()<W.ko,mag=crit?Math.max(9.5,W.mag[1]):W.mag[0]+Math.random()*(W.mag[1]-W.mag[0]);
   const j=(v.p0+q)*3;O[j]-=fx*mag*H;O[j+1]-=.1*mag*H;O[j+2]-=fz*mag*H;const j2=(v.p0+(q===0?1:14))*3;O[j2]-=fx*mag*.5*H;O[j2+2]-=fz*mag*.5*H;
   provoke(v,a);hurtAt(v,J2B[q][0]);if(W.cut){woundAt(v,J2B[q][0],12,true);addBleed(v,J2B[q][0],W.cut,Math.random()<W.cut*.4);if(W.amp&&Math.random()<W.amp){const am={4:3,5:4,10:9,11:10}[q];if(am)amputate(v,am)}}
-  if(mag>6||W.cut)scream(v);injure(v,q,mag>6?2:1);if(crit)knockout(v,10);else if(mag>=8&&v.state==='up')fall(v,6);sfx('punch',1);popAt(X[j],X[j+1]+.2,X[j+2],crit?'💥 НОКАУТ!':W.e);statsDirty=true}
+  if(mag>6||W.cut)scream(v);injure(v,q,mag>6?2:1);if(crit)knockout(v,10);else if(mag>=8&&v.state==='up'&&Math.random()<.3)fall(v,6);else stagger(v,fx,fz,mag*.6);sfx('punch',1);popAt(X[j],X[j+1]+.2,X[j+2],crit?'💥 НОКАУТ!':W.e);statsDirty=true}
 // удар оружием по блоку/тачке
 function hitThing(b,P,fx,fz,W){const hx=P[0]+fx*W.r*.7,hz=P[2]+fz*W.r*.7,hy=P[1]+.2;let bi=-1,bd=.8*.8;
   for(const o of bodies){if(o.dead||o.kind==='rag'||o.kind==='ball')continue;const c=o.boxes[0]&&o.boxes[0].c;if(c&&Math.hypot(c[0]-hx,c[2]-hz)>4)continue;for(let i=o.p0;i<o.p0+o.n;i++){const j=i*3,d=(X[j]-hx)**2+(X[j+1]-hy)**2+(X[j+2]-hz)**2;if(d<bd){bd=d;bi=i}}}
@@ -1504,7 +1510,7 @@ const MAPS={
       for(const [x,z,y] of [[4.6,-30,0],[4.6,-20,0],[-4.6,-4,Math.PI],[4.6,10,0],[-4.6,30,Math.PI]])addCar(x,z,y,{driver:false});
       crate(-6,-40);crate(-6,-39.2);crate(-6,-39.6,.7);
       // прохожие гуляют по тротуарам
-      const nP=TOUCH?4:8,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
+      npcT=simT+12;const nP=TOUCH?4:8,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
       const used=[];for(let i=0;i<nP;i++){const sd=i%2?1:-1;let z,tr=0;do{z=-84+R2()*150}while((Math.abs(z-22)<8||Math.abs(z+40)<3||used.some(u=>u[0]===sd&&Math.abs(u[1]-z)<5))&&++tr<50);used.push([sd,z]);const b=addDummy(sd*8.5,.02,z,R2()*6.28,'stand',null,{kind:'person',beh:BH[i],up:true});if(b)b.wander={x:sd*8.5,z0:-88,z1:70,sp:1.1+R2()*.6,wait:R2()*3}}}},
   cliff:{n:'Обрыв',e:'⛰️',d:'Скала высотой 30 м. Разгонись по краю и улети вниз — на стены, дом и ящики',crash:{x:0,z:-62,yaw:0,y:30},cam:[0,13,-4,-1.2,.33,80],
     build(){const rockM=new THREE.MeshStandardMaterial({color:0x8a7f72,roughness:1});
@@ -1883,7 +1889,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 requestAnimationFrame(frame);
 </script>
 <script src="../shared/gamebar.js?v=4" data-game="crash-lab" data-picker="off"></script>
