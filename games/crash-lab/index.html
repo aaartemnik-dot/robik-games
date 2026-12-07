@@ -312,7 +312,7 @@ function solveGlue(){const A=GL.a,B=GL.b,R=GL.r,on=GL.on;for(let k=0;k<A.length;
 const ITER=TOUCH?3:4;
 function step(){simT+=H;integrate();for(const b of bodies)if(!b.dead&&!b.asleep&&b.drive)b.drive(b);
   for(let it=0;it<ITER;it++){for(const b of bodies)if(!b.dead&&!b.asleep)solveCons(b);solveGlue();if(it<2)collide()}
-  kneeHinge();processWakeQ()}
+  kneeHinge();processWakeQ();if(BRKQ.length)flushBrk()}
 // колено — шарнир: не даём ему выгнуться назад (переразгибание)
 function kneeHinge(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=='rag')continue;const j=i=>(b.p0+i)*3,a8=j(8),a9=j(9),a1=j(1);
   const rx=X[a9]-X[a8],ry=X[a9+1]-X[a8+1],rz=X[a9+2]-X[a8+2],ux=X[a1]-(X[a8]+X[a9])/2,uy=X[a1+1]-(X[a8+1]+X[a9+1])/2,uz=X[a1+2]-(X[a8+2]+X[a9+2])/2;
@@ -320,15 +320,71 @@ function kneeHinge(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=='rag')
   for(const [h,k,f] of [[8,10,12],[9,11,13]]){const ah=j(h),ak=j(k),af=j(f);const d=(X[ak]-(X[ah]+X[af])/2)*fx+(X[ak+1]-(X[ah+1]+X[af+1])/2)*fy+(X[ak+2]-(X[ah+2]+X[af+2])/2)*fz;
     if(d<-.02){const c=(-d-.02)*.5;X[ak]+=fx*c;X[ak+1]+=fy*c;X[ak+2]+=fz*c;X[ah]-=fx*c*.5;X[ah+1]-=fy*c*.5;X[ah+2]-=fz*c*.5;X[af]-=fx*c*.5;X[af+1]-=fy*c*.5;X[af+2]-=fz*c*.5}}}}
 // здания большого города: отдельная грубая 2D-сетка (высотки слишком велики для мелкой сетки)
-const BLD=[],bGrid=new Map(),BG=8;
-function bldAdd(x0,x1,z0,z1,h){const B=[x0,x1,z0,z1,h];BLD.push(B);for(let gx=Math.floor((x0-1)/BG);gx<=Math.floor((x1+1)/BG);gx++)for(let gz=Math.floor((z0-1)/BG);gz<=Math.floor((z1+1)/BG);gz++){const k=gx*10000+gz;let a=bGrid.get(k);if(!a)bGrid.set(k,a=[]);a.push(B)}}
-function collideBld(b){for(let i=b.p0;i<b.p0+b.n;i++){if(!IM[i])continue;const j=i*3,x=X[j],y=X[j+1],z=X[j+2];const a=bGrid.get(Math.floor(x/BG)*10000+Math.floor(z/BG));if(!a)continue;const r=RAD[i];
-  for(const B of a){if(y-r>B[4]||x<B[0]-r||x>B[1]+r||z<B[2]-r||z>B[3]+r)continue;
-    const p0=x-(B[0]-r),p1=B[1]+r-x,q0=z-(B[2]-r),q1=B[3]+r-z,py=B[4]+r-y,m=Math.min(p0,p1,q0,q1,py),mu=MU[i];
-    const vx=X[j]-O[j],vy=X[j+1]-O[j+1],vz=X[j+2]-O[j+2];
-    if(m===py){X[j+1]=B[4]+r;O[j+1]=X[j+1];O[j]+=vx*mu;O[j+2]+=vz*mu;TCH[i]=simT}
-    else if(m===p0||m===p1){X[j]=m===p0?B[0]-r:B[1]+r;O[j]=X[j];O[j+1]+=vy*mu*.5;O[j+2]+=vz*mu}
-    else{X[j+2]=m===q0?B[2]-r:B[3]+r;O[j+2]=X[j+2];O[j+1]+=vy*mu*.5;O[j]+=vx*mu}}}}
+// Высотка = сетка сегментов (колонны ~7 м × 2 этажа). Пока цела — сталкиваемся с общей коробкой.
+// Взрыв, ядро или тачка на огромной скорости выбивают сегменты; без опоры верх обрушивается.
+const BLD=[],bGrid=new Map(),BG=8,BRKQ=[],SEG_HP=200;
+function bldAdd(B){BLD.push(B);for(let gx=Math.floor((B.x0-1)/BG);gx<=Math.floor((B.x1+1)/BG);gx++)for(let gz=Math.floor((B.z0-1)/BG);gz<=Math.floor((B.z1+1)/BG);gz++){const k=gx*10000+gz;let a=bGrid.get(k);if(!a)bGrid.set(k,a=[]);a.push(B)}}
+const segI=(B,i,j,k)=>(j*B.nz+k)*B.nx+i;
+function bldPush(i,j,x0,x1,y0,y1,z0,z1,B,si){const x=X[j],y=X[j+1],z=X[j+2],r=RAD[i];if(y-r>y1||y+r<y0||x<x0-r||x>x1+r||z<z0-r||z>z1+r)return;
+  const p0=x-(x0-r),p1=x1+r-x,q0=z-(z0-r),q1=z1+r-z,py=y1+r-y,pb=y0>0?y-(y0-r):1e9,m=Math.min(p0,p1,q0,q1,py,pb),mu=MU[i];
+  const vx=X[j]-O[j],vy=X[j+1]-O[j+1],vz=X[j+2]-O[j+2];let vn=0;
+  if(m===py){vn=-vy;X[j+1]=y1+r;O[j+1]=X[j+1];O[j]+=vx*mu;O[j+2]+=vz*mu;TCH[i]=simT}
+  else if(m===pb){vn=vy;X[j+1]=y0-r;O[j+1]=X[j+1]}
+  else if(m===p0||m===p1){vn=m===p0?vx:-vx;X[j]=m===p0?x0-r:x1+r;O[j]=X[j];O[j+1]+=vy*mu*.5;O[j+2]+=vz*mu}
+  else{vn=m===q0?vz:-vz;X[j+2]=m===q0?z0-r:z1+r;O[j+2]=X[j+2];O[j+1]+=vy*mu*.5;O[j]+=vx*mu}
+  // удар: энергия (кДж) тяжёлой частицы выбивает сегмент
+  if(bldDmg&&vn>.15&&IM[i]<.05){const v=vn/H,e=.5/IM[i]*v*v/1000;if(e>8){if(si<0){const ix=Math.max(0,Math.min(B.nx-1,Math.floor((x-B.x0)/B.sx))),iy=Math.max(0,Math.min(B.ny-1,Math.floor(y/B.sy))),iz=Math.max(0,Math.min(B.nz-1,Math.floor((z-B.z0)/B.sz)));si=segI(B,ix,iy,iz)}
+    if(B.seg[si]){B.hp[si]-=e;if(B.hp[si]<=0)BRKQ.push([B,si,[vx/H*.3,0,vz/H*.3]])}}}}
+let bldDmg=true;
+function collideBld(b){bldDmg=b.kind!=='box';for(let i=b.p0;i<b.p0+b.n;i++){if(!IM[i])continue;const j=i*3,x=X[j],y=X[j+1],z=X[j+2];const a=bGrid.get(Math.floor(x/BG)*10000+Math.floor(z/BG));if(!a)continue;const r=RAD[i];
+  for(const B of a){if(y-r>B.h||x<B.x0-r||x>B.x1+r||z<B.z0-r||z>B.z1+r)continue;
+    if(B.intact){bldPush(i,j,B.x0,B.x1,-1,B.h,B.z0,B.z1,B,-1);continue}
+    const i0=Math.max(0,Math.floor((x-r-B.x0)/B.sx)),i1=Math.min(B.nx-1,Math.floor((x+r-B.x0)/B.sx)),j0=Math.max(0,Math.floor((y-r)/B.sy)),j1=Math.min(B.ny-1,Math.floor((y+r)/B.sy)),k0=Math.max(0,Math.floor((z-r-B.z0)/B.sz)),k1=Math.min(B.nz-1,Math.floor((z+r-B.z0)/B.sz));
+    for(let jj=j0;jj<=j1;jj++)for(let kk=k0;kk<=k1;kk++)for(let ii=i0;ii<=i1;ii++){const si=segI(B,ii,jj,kk);if(!B.seg[si])continue;const sx0=B.x0+ii*B.sx,sz0=B.z0+kk*B.sz;bldPush(i,j,sx0,sx0+B.sx,jj?jj*B.sy:-1,(jj+1)*B.sy,sz0,sz0+B.sz,B,si)}}}}
+// взрыв рядом со зданием
+function bldBlast(px,py,pz,R,P){for(const B of BLD){if(px<B.x0-R||px>B.x1+R||pz<B.z0-R||pz>B.z1+R||py>B.h+R)continue;
+  for(let jj=0;jj<B.ny;jj++)for(let kk=0;kk<B.nz;kk++)for(let ii=0;ii<B.nx;ii++){const si=segI(B,ii,jj,kk);if(!B.seg[si])continue;
+    const x0=B.x0+ii*B.sx,z0=B.z0+kk*B.sz,y0=jj*B.sy,cx=Math.max(x0,Math.min(x0+B.sx,px)),cy=Math.max(y0,Math.min(y0+B.sy,py)),cz=Math.max(z0,Math.min(z0+B.sz,pz)),d=Math.hypot(cx-px,cy-py,cz-pz);if(d>R*.7)continue;
+    B.hp[si]-=P*P*.2*(1-d/R);if(B.hp[si]<=0){const mx=x0+B.sx/2-px,my=y0+B.sy/2-py,mz=z0+B.sz/2-pz,l=Math.hypot(mx,my,mz)||1,k=P*.35*(1-d/R);BRKQ.push([B,si,[mx/l*k,Math.max(0,my/l)*k+2,mz/l*k]])}}}
+  flushBrk()}
+const DEB=[];
+function flushBrk(){if(!BRKQ.length)return;const touched=new Set();let n=0;
+  while(BRKQ.length){const [B,si,v]=BRKQ.shift();if(!B.seg[si])continue;breakSeg(B,si,v,true);touched.add(B);n++;
+    // без опоры падает всё, что выше в этой колонне
+    const ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,jj=Math.floor(si/(B.nx*B.nz));for(let up=jj+1;up<B.ny;up++){const s2=segI(B,ii,up,kk);if(B.seg[s2])breakSeg(B,s2,[v[0]*.15+(Math.random()-.5),0,v[2]*.15+(Math.random()-.5)],false)}
+    // выбит больше чем половина первого этажа — рушится всё здание
+    let g=0,G=B.nx*B.nz;for(let q=0;q<G;q++)if(B.seg[q])g++;if(g<=G/2&&!B.down){B.down=true;for(let q=0;q<B.seg.length;q++)if(B.seg[q])breakSeg(B,q,[(Math.random()-.5)*2,0,(Math.random()-.5)*2],false);toast('🏚️ Здание рухнуло!')}}
+  for(const B of touched)bldMesh(B);
+  // лимит обломков: самые старые убираем
+  const MX=TOUCH?50:110;while(DEB.length>MX)killBody(DEB.shift());
+  makeBlkMesh();sfx('crash',1);sfx('boom',.6)}
+function breakSeg(B,si,v,blast){B.seg[si]=0;B.intact=false;if(B.top){B.top.removeFromParent();B.top=null}
+  const ii=si%B.nx,kk=Math.floor(si/B.nx)%B.nz,jj=Math.floor(si/(B.nx*B.nz)),x0=B.x0+ii*B.sx,z0=B.z0+kk*B.sz,y0=jj*B.sy;dust(x0+B.sx/2,y0+B.sy/2,z0+B.sz/2,Math.max(B.sx,B.sy));
+  // опора: верх ближайшего целого сегмента ниже в этой колонне
+  let sup=0;for(let d=jj-1;d>=0;d--)if(B.seg[segI(B,ii,d,kk)]){sup=(d+1)*B.sy;break}
+  if(blast){// выбитые взрывом куски летят по-настоящему
+    for(let n=0;n<(TOUCH?3:5);n++){const bk=addBlock(x0+.9+Math.random()*(B.sx-1.8),y0+.9+Math.random()*(B.sy-1.8),z0+.9+Math.random()*(B.sz-1.8),1.4+Math.random()*.9,1.1+Math.random()*.7,1.4+Math.random()*.9,Math.random()*3,Math.random()<.5?B.col:'#8d9096',900);if(!bk)continue;DEB.push(bk);wakeBody(bk,true);
+      const r=()=>(Math.random()-.5)*4;for(let p=bk.p0;p<bk.p0+8;p++){const q=p*3;O[q]=X[q]-(v[0]+r())*H;O[q+1]=X[q+1]-(v[1]+r()+2)*H;O[q+2]=X[q+2]-(v[2]+r())*H}}}
+  // остальное — тяжёлая плита: падает вниз и ложится в завал
+  const sc=blast?.55:1,m=new THREE.Mesh(blkGeo,Math.random()<.5?chunkM(B.col):brokeM);m.scale.set((B.sx-.3)*sc,(B.sy-.3)*(blast?.45:.55),(B.sz-.3)*sc);m.position.set(x0+B.sx/2,y0+B.sy/2,z0+B.sz/2);m.castShadow=m.receiveShadow=true;mapG.add(m);
+  SLAB.push({m,v:[v[0]*.1+(Math.random()-.5)*.6,0,v[2]*.1+(Math.random()-.5)*.6],w:[(Math.random()-.5)*.5,(Math.random()-.5)*.3,(Math.random()-.5)*.5],sup,t:0})}
+const CHM={};const chunkM=c=>CHM[c]||(CHM[c]=new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+// падающие плиты и груда завалов (сетка высот 2 м)
+const SLAB=[],PILE=new Map();const pk=(x,z)=>Math.floor(x/2)*100000+Math.floor(z/2);
+function pileH(x0,x1,z0,z1){let h=0;for(let x=x0;x<=x1;x+=2)for(let z=z0;z<=z1;z+=2)h=Math.max(h,PILE.get(pk(x,z))||0);return h}
+function slabUpdate(dt){for(let n=SLAB.length-1;n>=0;n--){const S=SLAB[n],m=S.m,sx=m.scale.x/2,sy=m.scale.y/2,sz=m.scale.z/2;S.t+=dt;S.v[1]+=G*dt;
+  m.position.x+=S.v[0]*dt;m.position.y+=S.v[1]*dt;m.position.z+=S.v[2]*dt;m.rotation.x+=S.w[0]*dt;m.rotation.z+=S.w[2]*dt;
+  const x0=m.position.x-sx,x1=m.position.x+sx,z0=m.position.z-sz,z1=m.position.z+sz,land=Math.max(S.sup,pileH(x0,x1,z0,z1)),bot=m.position.y-sy,vf=-S.v[1];
+  // всё, что под плитой во время падения, — давит
+  if(vf>3)for(const b of bodies){if(b.dead||b.kind==='box')continue;for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;if(X[j]<x0||X[j]>x1||X[j+2]<z0||X[j+2]>z1||X[j+1]>bot+.3||X[j+1]<land-.2)continue;
+    if(b.kind==='rag'){wakeBody(b,true);crush(b,i-b.p0,.4,vf);if(b.state==='up')fall(b,9)}else wakeBody(b,true);O[j+1]=X[j+1]+Math.min(vf,12)*H*.6}}
+  if(bot<=land||S.t>12){m.position.y=land+sy*.85;m.rotation.x*=.3;m.rotation.z*=.3;
+    for(let x=x0;x<=x1;x+=2)for(let z=z0;z<=z1;z+=2){const k=pk(x,z);PILE.set(k,Math.max(PILE.get(k)||0,land+sy*1.6))}
+    const bx=staticBox(m.position.x,m.position.y,m.position.z,sx*.95,sy*.85,sz*.95,0,0);hInsert(sHash,bx);staticMeshes.push(m);
+    shake=Math.max(shake,Math.min(1.2,vf/20)*Math.max(0,1-cam.position.distanceTo(m.position)/90));if(vf>6){sfx('crash',.8);dust(m.position.x,land+.5,m.position.z,Math.max(sx,sz))}
+    SLAB.splice(n,1)}}}
+// облако пыли
+function dust(x,y,z,sz){const m=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:0xb8b2a6,transparent:true,opacity:.55,depthWrite:false}));m.position.set(x,y,z);m.scale.setScalar(sz*.6);fxAdd(m,1.6);m.userData.grow=sz*.5}
 
 // ---------- после кадра: сон, переломы, вылет за карту ----------
 function postFrame(dt){for(const b of bodies){if(b.dead||b.asleep)continue;b.age+=dt;let mx=0,lo=1e9;
@@ -416,8 +472,10 @@ function ragFrame(b,dt){if(b.age<.3||dt<=0){for(let i=b.p0;i<b.p0+b.n;i++){const
     if(!b.inCar&&simT-TCH[i]<.05){const hs=Math.hypot(vx,vz);if(hs>2.2){b.slide[q]+=hs*dt;if(b.slide[q]>1.1){b.slide[q]=0;injure(b,q,1)}}}
     if(dv>3.6&&dv<=6.2){if(Math.random()<.35)injure(b,q,1)}else if(dv>6.2&&dv<=8.5){if(Math.random()<.65)injure(b,q,2)}
     if(dv>6.5&&BLOOD&&simT-(b.lastCut||0)>.25&&Math.random()<Math.min(.9,(dv-5)*.09)){b.lastCut=simT;woundAt(b,J2B[q][Math.random()*J2B[q].length|0],dv,false)}
-    if(dv>8.5&&!(pun&&dv<12)){const bs=J2B[q];let pk=bs[0];for(const k of bs)if(!b.broken.has(k)){pk=k;break}b.hp[pk]+=dv;if(b.hp[pk]>(b.person?15:9))breakBone(b,pk,dv);if(dv>(b.person?34:22))for(const k of bs)breakBone(b,k,dv);if(dv>9.5&&Math.random()<.5)injure(b,q,2)}
-    if(pers&&q===0){if(dv>19)setDead(b);else if(dv>8.2)knockout(b,dv)}}
+    if(dv>8.5&&!(pun&&dv<12)){const bs=J2B[q];let pk=bs[0];for(const k of bs)if(!b.broken.has(k)){pk=k;break}b.hp[pk]+=dv;if(b.hp[pk]>(b.person?(pk===11||pk===12?12:15):9))breakBone(b,pk,dv);if(dv>(b.person?34:22))for(const k of bs)breakBone(b,k,dv);if(dv>9.5&&Math.random()<.5)injure(b,q,2)}
+    if(pers&&q===0){if(dv>19)setDead(b);else if(dv>8.2){knockout(b,dv);if(!(b.concT>simT))b.brkList.unshift('сотрясение');b.concT=simT+90}else if(dv>5.6&&!(b.concT>simT)&&!pun){b.concT=simT+60;b.brkList.unshift('сотрясение');popAt(X[j],X[j+1]+.3,X[j+2],'🤕 Сотрясение');statsDirty=true}}
+    if(pers&&q===14&&!pun&&b.life!=='dead'){if(dv>27){b.brkList.unshift('разрыв органов');setDead(b)}else if(dv>17&&!b.internal){b.internal=true;b.brkList.unshift('внутренние травмы');knockout(b,dv*.75);if(dv>21)b.intT=simT+25+Math.random()*35;popAt(X[j],X[j+1]+.3,X[j+2],'🩸 Внутренние травмы');statsDirty=true}}}
+  if(b.intT&&simT>b.intT&&b.life!=='dead'){b.intT=0;b.brkList.unshift('внутреннее кровотечение');setDead(b)}
   if((worst>(pun?7.5:5.2)&&b.state==='up')||(worst>8&&b.state==='getup'))fall(b,5);
   if(pers&&!b.inCar){
     if(worst>3.5){if(!pun){const j=(b.p0+14)*3;const v=Math.hypot(PV[j],PV[j+2])||1;b.threat=[X[j]-PV[j]/v*4,X[j+2]-PV[j+2]/v*4]}b.hurtT=simT;if(b.beh==='flee')b.scared=simT+7}}
@@ -435,13 +493,13 @@ function pel(b){const a=(b.p0+8)*3,c=(b.p0+9)*3;return[(X[a]+X[c])/2,(X[a+1]+X[c
 function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
   for(let q=0;q<15;q++){out[q*3]=S[q][0];out[q*3+1]=S[q][1];out[q*3+2]=S[q][2]}
   const legs=[[8,10,12,0],[9,11,13,Math.PI]],LA=[0,0],LK=[0,0];
-  for(let n=0;n<2;n++){const p=ph+legs[n][3];LA[n]=A*.75*Math.sin(p)+.9*c;LK[n]=A*1.4*Math.max(0,Math.cos(p))+.06+1.45*c}
+  for(let n=0;n<2;n++){const p=ph+legs[n][3];const rf=b.rf||0;LA[n]=A*.75*Math.sin(p)*(1+.3*rf)+.9*c;LK[n]=A*1.4*Math.max(0,Math.cos(p))*(1-.25*rf)+rf*A*1.7*Math.max(0,Math.cos(p-.8))+.06+1.45*c}
   const hipY=Math.max(.43*(Math.cos(LA[0])+Math.cos(LA[0]-LK[0])),.43*(Math.cos(LA[1])+Math.cos(LA[1]-LK[1])))+.085;
   for(let n=0;n<2;n++){const [h,k,f]=legs[n],a=LA[n],kb=LK[n],hx=S[h][0];out[h*3+1]=hipY;out[h*3+2]=0;
     const ky=hipY-.43*Math.cos(a),kz=.43*Math.sin(a);out[k*3]=hx*1.08;out[k*3+1]=ky;out[k*3+2]=kz;
     out[f*3]=hx;out[f*3+1]=Math.max(.085,ky-.43*Math.cos(a-kb));out[f*3+2]=kz+.43*Math.sin(a-kb)+.02}
   const g=b.guard,pv=b.pv,ps=b.pside;
-  for(const [sh,el,ha,sd] of [[2,4,6,-1],[3,5,7,1]]){const s=sd*A*.9*Math.sin(ph)+.5*c,bend=.25+A*.9,sx=S[sh][0],sy=S[sh][1];
+  for(const [sh,el,ha,sd] of [[2,4,6,-1],[3,5,7,1]]){const s=sd*A*.9*Math.sin(ph)*(1+.35*(b.rf||0))+.5*c,bend=.25+A*.9+(b.rf||0)*.85,sx=S[sh][0],sy=S[sh][1];
     let ex=sx+sd*.03,ey=sy-.29*Math.cos(s),ez=.29*Math.sin(s),hx=sx+sd*.02,hy=ey-.27*Math.cos(s+bend),hz=ez+.27*Math.sin(s+bend);
     if(g>0){ex=lerp(ex,sd*.21,g);ey=lerp(ey,1.2,g);ez=lerp(ez,.17,g);hx=lerp(hx,sd*.12,g);hy=lerp(hy,1.45,g);hz=lerp(hz,.33,g)}
     const wt=b.wsw&&sd===ps?(simT-b.punchT)/.5:-1,tt=b.thT!=null&&sd===1?(simT-b.thT)/.55:-1,ak=b.aimT>simT?b.aimK:null;
@@ -460,22 +518,34 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
       ex=E[0];ey=E[1];ez=E[2];hx=Hh[0];hy=Hh[1];hz=Hh[2]}
     else if(pv>0&&sd===ps){ex=lerp(ex,sd*.15,pv);ey=lerp(ey,1.42,pv);ez=lerp(ez,.34,pv);hx=lerp(hx,sd*.06,pv);hy=lerp(hy,1.46,pv);hz=lerp(hz,.62,pv)}
     out[el*3]=ex;out[el*3+1]=ey;out[el*3+2]=ez;out[ha*3]=hx;out[ha*3+1]=hy;out[ha*3+2]=hz}
+  {let tw=0,act=0;const wt=b.wsw?(simT-b.punchT)/.5:-1,tt=b.thT!=null?(simT-b.thT)/.55:-1;
+    if(tt>=0&&tt<1){act=1;tw=tt<.4?.45*ss(tt/.4):tt<.55?lerp(.45,-.4,ss((tt-.4)/.15)):lerp(-.4,0,ss((tt-.55)/.45))}
+    else if(wt>=0&&wt<1){act=ps;tw=ps*(wt<.45?.5*ss(wt/.45):wt<.6?lerp(.5,-.45,ss((wt-.45)/.15)):lerp(-.45,0,ss((wt-.6)/.4)))}
+    else if(pv>0){act=ps;tw=-ps*.32*pv}
+    if(tw){const cs=Math.cos(tw),sn=Math.sin(tw);for(const q of [0,1,2,3,4,5,6,7]){if(act&&(q===(act>0?5:4)||q===(act>0?7:6)))continue;const x=out[q*3],z=out[q*3+2];out[q*3]=x*cs+z*sn;out[q*3+2]=-x*sn+z*cs}}}
   const l=Math.max(b.lean,.75*c),cl=Math.cos(l),sl=Math.sin(l);
   for(const q of [0,1,2,3,4,5,6,7,14]){const dy=out[q*3+1]-.95,dz=out[q*3+2];out[q*3+1]=hipY+dy*cl-dz*sl;out[q*3+2]=dy*sl+dz*cl}}
 function fillW(b,L,out){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);for(let q=0;q<15;q++){const x=L[q*3],y=L[q*3+1],z=L[q*3+2];out[q*3]=b.rx+x*cs+z*sn;out[q*3+1]=b.gy+y-.012;out[q*3+2]=b.rz-x*sn+z*cs}}
 function fall(b,w){if(b.state!=='down')b.fw=w;if(b.state==='down'||b.state==='seat')return;b.state='down';b.downT=simT;b.calm=0;b.gA=0;b.face=null;b.pv=0;b.guard=0;b.mv[0]=b.mv[1]=0;statsDirty=true}
-const legsOut=b=>[8,9,10,11,12].some(k=>b.broken.has(k));
+const legsOut=b=>[8,9,10,11,12].some(k=>b.broken.has(k))||!!b.internal;
 const alive=t=>t&&!t.dead&&t.life!=='dead';
 function startGetup(b){const S=b.S0||(b.S0=new Float32Array(45));let lo=1e9;for(let q=0;q<15;q++){const j=(b.p0+q)*3;S[q*3]=X[j];S[q*3+1]=X[j+1];S[q*3+2]=X[j+2];lo=Math.min(lo,X[j+1]-RR[q])}
   const P=pel(b),hj=b.p0*3;b.rx=P[0];b.rz=P[2];b.gy=lo;b.yaw=Math.atan2(X[hj]-P[0],X[hj+2]-P[2]);b.gt=0;b.ph=0;b.gA=0;b.lean=0;b.state='getup';b.air=0;wakeBody(b);statsDirty=true}
-function ragDrive(b){const st=b.state;if((st!=='up'&&st!=='getup')||b.inCar)return;let k=.2;
+// в сознании человек при падении напрягается: руки выставляет вперёд, голову держит; без сознания — тряпка
+function fallDrive(b){if(!b.person||b.life!=='ok'||(grab&&grab.body===b))return;const t=simT-b.downT;if(t>3)return;
+  const tone=t<1.2?.08:.04;for(const bn of BONES){const a=(b.p0+bn.a)*3,c=(b.p0+bn.b)*3;for(let q=0;q<3;q++){const va_=X[a+q]-O[a+q],vb_=X[c+q]-O[c+q],d=(va_-vb_)*tone*.5;O[a+q]+=d;O[c+q]-=d}}
+  const h=b.p0*3,n=(b.p0+1)*3,P=pel(b);let ux=X[n]-P[0],uy=X[n+1]-P[1],uz=X[n+2]-P[2];const ul=Math.hypot(ux,uy,uz)||1;const hl=Math.hypot(X[h]-X[n],X[h+1]-X[n+1],X[h+2]-X[n+2]);
+  for(let q=0;q<3;q++){const T=X[n+q]+[ux,uy,uz][q]/ul*hl;X[h+q]+=(T-X[h+q])*.12}
+  if(t<.9){const c=(b.p0+14)*3,vx=(X[c]-O[c])/H,vz=(X[c+2]-O[c+2])/H,sp=Math.hypot(vx,vz);if(sp>.6){const fx=vx/sp,fz=vz/sp;
+    for(const hq of [6,7]){const j=(b.p0+hq)*3,T=[X[n]+fx*.5,Math.max(.05,X[n+1]-.45),X[n+2]+fz*.5];for(let q=0;q<3;q++)X[j+q]+=(T[q]-X[j+q])*.05}}}}
+function ragDrive(b){const st=b.state;if(st==='down'&&!b.inCar){fallDrive(b);return}if((st!=='up'&&st!=='getup')||b.inCar)return;let k=.2;
   if(st==='getup'){b.gt+=H/1.6;const t=Math.min(1,b.gt);k=.05+.15*t;
     if(t<.5){poseLocal(b,PL,1);fillW(b,PL,PT);const e=ss(t*2);for(let i=0;i<45;i++)PT[i]=lerp(b.S0[i],PT[i],e)}
     else{poseLocal(b,PL,1-ss((t-.5)*2));fillW(b,PL,PT)}
     if(t>=1){b.state='up';statsDirty=true}}
-  else{const vx=b.mv[0],vz=b.mv[1],sp=Math.hypot(vx,vz);b.rx+=vx*H;b.rz+=vz*H;
+  else{const cz=b.concT>simT?.65:1,vx=b.mv[0]*cz,vz=b.mv[1]*cz,sp=Math.hypot(vx,vz);if(cz<1)b.yaw+=Math.sin(simT*2.3)*.006;b.rx+=vx*H;b.rz+=vz*H;
     const want=b.face!=null?b.face:sp>.1?Math.atan2(vx,vz):b.yaw;let d=want-b.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));b.yaw+=Math.max(-7*H,Math.min(7*H,d));
-    b.ph+=2*Math.PI*sp/(1.25+sp*.25)*H;b.gA+=(Math.min(.62,sp*.2)-b.gA)*.04;b.lean+=((sp>2.6?.2:sp*.03)+b.guard*.08-b.lean)*.05;
+    b.ph+=2*Math.PI*sp/(1.25+sp*.25)*H;b.rf=(b.rf||0)+(Math.max(0,Math.min(1,(sp-2.2)/2.2))-(b.rf||0))*.05;b.gA+=(Math.min(.62,sp*.2)-b.gA)*.04;b.lean+=((sp>2.6?.2:sp*.03)+b.guard*.08-b.lean)*.05;
     const P=pel(b);b.rx+=(P[0]-b.rx)*.015;b.rz+=(P[2]-b.rz)*.015;
     // ноги на земле? (и на какой высоте земля)
     const f1=b.p0+12,f2=b.p0+13,t1=simT-TCH[f1]<.15,t2=simT-TCH[f2]<.15;
@@ -626,7 +696,7 @@ function carDent(b){const c=b.cons;let s=0,s0=0;for(let i=0;i<c.n;i++){s+=Math.a
 
 // ---------- ядро ----------
 function addBall(px,py,pz,vx,vy,vz){const b=newBody('ball',1,{damp:.9998,heavy:true,drag:.0003});if(!b)return null;setP(b.p0,px,py,pz,250,.32,.3);const j=b.p0*3;O[j]=px-vx*H;O[j+1]=py-vy*H;O[j+2]=pz-vz*H;makeBallMesh(b);return b}
-function explode(px,py,pz,R,P){sfx('boom',1);flash(px,py,pz,Math.max(1,R/7));scorch(px,py,pz,R);panic(px,pz,R*4);shake=Math.max(shake,Math.min(1.8,P/22)*Math.max(0,1-cam.position.distanceTo(va.set(px,py,pz))/(R*9)));for(const b of bodies){if(b.dead)continue;let hit=false;
+function explode(px,py,pz,R,P){if(BLD.length)bldBlast(px,py,pz,R,P);sfx('boom',1);flash(px,py,pz,Math.max(1,R/7));scorch(px,py,pz,R);panic(px,pz,R*4);shake=Math.max(shake,Math.min(1.8,P/22)*Math.max(0,1-cam.position.distanceTo(va.set(px,py,pz))/(R*9)));for(const b of bodies){if(b.dead)continue;let hit=false;
   for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;const dx=X[j]-px,dy=X[j+1]-py+.5,dz=X[j+2]-pz,d=Math.hypot(dx,dy,dz);if(d>R)continue;if(!hit){wakeBody(b,true);hit=true}
     const f=P*(1-d/R)*(b.kind==='car'?.45:1)*H/(d+.3);O[j]-=dx*f;O[j+1]-=(dy+d*.6)*f;O[j+2]-=dz*f}}}
 
@@ -662,7 +732,7 @@ const towerM=new THREE.MeshStandardMaterial({map:towerT,roughness:.95});
 // ---------- блоки: один InstancedMesh ----------
 const blkGeo=new THREE.BoxGeometry(1,1,1);const blkMat=new THREE.MeshStandardMaterial({roughness:.85,color:0xffffff});
 let blkMesh=null;const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),CL=new THREE.Color();
-function makeBlkMesh(){if(blkMesh){scene.remove(blkMesh);blkMesh.dispose()}blkMesh=new THREE.InstancedMesh(blkGeo,blkMat,Math.max(1,BLK.length));blkMesh.castShadow=blkMesh.receiveShadow=true;
+function makeBlkMesh(){if(blkMesh){scene.remove(blkMesh);blkMesh.dispose()}{let w=0;for(let r=0;r<BLK.length;r++)if(!BLK[r].dead)BLK[w++]=BLK[r];BLK.length=w}blkMesh=new THREE.InstancedMesh(blkGeo,blkMat,Math.max(1,BLK.length));blkMesh.castShadow=blkMesh.receiveShadow=true;
   BLK.forEach((b,i)=>{CL.set(b.color);blkMesh.setColorAt(i,CL)});scene.add(blkMesh);blkMesh.frustumCulled=false}
 function drawBlocks(){if(!blkMesh)return;for(let i=0;i<BLK.length;i++){const b=BLK[i];if(b.dead){M4.makeScale(0,0,0);blkMesh.setMatrixAt(i,M4);continue}const bx=b.boxes[0];if(!b.asleep)frameBox(bx);const A=bx.ax;
     M4.set(A[0]*b.size[0],A[3]*b.size[1],A[6]*b.size[2],bx.c[0],A[1]*b.size[0],A[4]*b.size[1],A[7]*b.size[2],bx.c[1],A[2]*b.size[0],A[5]*b.size[1],A[8]*b.size[2],bx.c[2],0,0,0,1);blkMesh.setMatrixAt(i,M4)}
@@ -1029,7 +1099,7 @@ const FX=[];function fxAdd(m,life){scene.add(m);FX.push({m,t:0,life})}
 function tracer(a,e){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0],a[1],a[2]),new THREE.Vector3(e[0],e[1],e[2])]);fxAdd(new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffe08a,transparent:true,opacity:.9})),.12)}
 function muzzle(o){const m=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.95}));m.position.set(o[0],o[1],o[2]);m.scale.setScalar(.09);fxAdd(m,.07)}
 function spark(p){const m=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:1}));m.position.set(p[0],p[1],p[2]);m.scale.setScalar(.05);fxAdd(m,.12)}
-function fxUpdate(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;f.m.material.opacity=Math.max(0,1-f.t/f.life);if(f.t>f.life){scene.remove(f.m);if(f.m.geometry!==sphG)f.m.geometry.dispose();f.m.material.dispose();FX.splice(i,1)}}}
+function fxUpdate(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;if(f.m.userData.grow){f.m.scale.multiplyScalar(1+dt*.7);f.m.position.y+=dt*.8;f.m.material.opacity=.55*Math.max(0,1-f.t/f.life)}else f.m.material.opacity=Math.max(0,1-f.t/f.life);if(f.t>f.life){scene.remove(f.m);if(f.m.geometry!==sphG)f.m.geometry.dispose();f.m.material.dispose();FX.splice(i,1)}}}
 // оружие без человечка (инструмент 🔫 и дрон): из камеры
 function freeAttack(cx,cy,air){const W=WPN[optW],c=cam.position;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,cam);const rd=ray.ray.direction.clone();
   if(W.c==='m'){if(air)return toast('С дрона — только стрельба и бомбы');const i=pickParticle(cx,cy);if(i<0)return toast('Нажми на человека или предмет');const ob=bodies[BID[i]],l=Math.hypot(rd.x,rd.z)||1;
@@ -1065,10 +1135,25 @@ const BLUE=['#8fa9c9','#7d98bb','#9db5d2'],PINK=['#e6b8a8','#dcab9a','#efc4b4'];
 const cityGM=new THREE.MeshStandardMaterial({color:0x9a9ea5,roughness:.95}),roofM=new THREE.MeshStandardMaterial({color:0x55585e,roughness:.9}),poleM=new THREE.MeshStandardMaterial({color:0x3b3e44,roughness:.5,metalness:.5}),lampM=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffe9a0,emissiveIntensity:.8});
 const TOWT=[['#cdbb9c','#2b3a4a','#ffe9a6'],['#8fa3b8','#1d2c3d','#bfe0ff'],['#a8553c','#2a2a33','#ffd27a'],['#e4e1da','#33475c','#fff2c0'],['#6f7c86','#16212c','#9fd0ff']].map(([b,gl,li])=>new THREE.MeshStandardMaterial({roughness:.75,map:canvasTex(128,128,(g,w,h)=>{g.fillStyle=b;g.fillRect(0,0,w,h);
   for(let r=0;r<2;r++)for(let c=0;c<2;c++){g.fillStyle=Math.random()<.22?li:gl;g.fillRect(12+c*64,16+r*64,40,34);g.fillStyle='rgba(255,255,255,.16)';g.fillRect(12+c*64,16+r*64,40,6);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(8+c*64,52+r*64,48,4)}},1)}));
-function building(x,z,w,d,h,ti){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
-  for(let f=0;f<6;f++)for(let v=f*4;v<f*4+4;v++)uv.setXY(v,uv.getX(v)*dims[f][0]/6,uv.getY(v)*dims[f][1]/6.4);
-  const T=TOWT[ti],m=new THREE.Mesh(g,[T,T,roofM,roofM,T,T]);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);bldAdd(x-w/2,x+w/2,z-d/2,z+d/2,h);
-  if(h>16){const t=new THREE.Mesh(new THREE.BoxGeometry(w*.3,2.4,d*.3),roofM);t.position.set(x,h+1.2,z);t.castShadow=true;mapG.add(t)}}
+const brokeM=new THREE.MeshStandardMaterial({color:0x7a7772,roughness:1});const TOWC=['#cdbb9c','#8fa3b8','#a8553c','#e4e1da','#6f7c86'];
+function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/7)),nz=Math.max(1,Math.round(d/7)),ny=Math.max(1,Math.round(h/6.4));h=ny*6.4;
+  const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:6.4,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
+  const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM]);B.mesh.castShadow=B.mesh.receiveShadow=true;mapG.add(B.mesh);staticMeshes.push(B.mesh);bldMesh(B);bldAdd(B);
+  if(h>16){const t=new THREE.Mesh(new THREE.BoxGeometry(w*.3,2.4,d*.3),roofM);t.position.set(x,h+1.2,z);t.castShadow=true;mapG.add(t);B.top=t}}
+function bldMesh(B){const G=[[],[],[]].map(()=>({p:[],n:[],u:[]}));const al=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&B.seg[segI(B,i,j,k)];
+  const quad=(g,a,u,v,n)=>{const P=[a,[a[0]+u[0],a[1]+u[1],a[2]+u[2]],[a[0]+u[0]+v[0],a[1]+u[1]+v[1],a[2]+u[2]+v[2]],[a[0]+v[0],a[1]+v[1],a[2]+v[2]]];
+    for(const q of [0,1,2,0,2,3]){const p=P[q];G[g].p.push(p[0],p[1],p[2]);G[g].n.push(n[0],n[1],n[2]);G[g].u.push(n[1]?p[0]/6:n[0]?p[2]/6:p[0]/6,n[1]?p[2]/6:p[1]/6.4)}};
+  for(let j=0;j<B.ny;j++)for(let k=0;k<B.nz;k++)for(let i=0;i<B.nx;i++){if(!al(i,j,k))continue;const x0=B.x0+i*B.sx,x1=x0+B.sx,y0=j*B.sy,y1=y0+B.sy,z0=B.z0+k*B.sz,z1=z0+B.sz,w=B.sx,h=B.sy,d=B.sz;
+    const out=(ni,nj,nk)=>ni<0||nj<0||nk<0||ni>=B.nx||nj>=B.ny||nk>=B.nz;
+    if(!al(i+1,j,k))quad(out(i+1,j,k)?0:2,[x1,y0,z1],[0,0,-d],[0,h,0],[1,0,0]);
+    if(!al(i-1,j,k))quad(out(i-1,j,k)?0:2,[x0,y0,z0],[0,0,d],[0,h,0],[-1,0,0]);
+    if(!al(i,j,k+1))quad(out(i,j,k+1)?0:2,[x0,y0,z1],[w,0,0],[0,h,0],[0,0,1]);
+    if(!al(i,j,k-1))quad(out(i,j,k-1)?0:2,[x1,y0,z0],[-w,0,0],[0,h,0],[0,0,-1]);
+    if(!al(i,j+1,k))quad(j+1>=B.ny?1:2,[x0,y1,z0],[0,0,d],[w,0,0],[0,1,0]);
+    if(j>0&&!al(i,j-1,k))quad(2,[x0,y0,z0],[w,0,0],[0,0,d],[0,-1,0])}
+  const g=new THREE.BufferGeometry(),P=[],N=[],U=[];let st=0;G.forEach((q,m)=>{P.push(...q.p);N.push(...q.n);U.push(...q.u);const c=q.p.length/3;if(c)g.addGroup(st,c,m);st+=c});
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeBoundingSphere();
+  if(B.mesh.geometry)B.mesh.geometry.dispose();B.mesh.geometry=g}
 function cityBlocks(){let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
   for(const sg of [-1,1])for(const [z0,z1] of [[-104,-56],[-44,16],[28,90]])for(const [x0,x1,hb,hr] of [[22,41,7,16],[53,78,14,32]]){let z=z0;
     while(z<z1-8){const d=Math.min(z1-z,11+R()*9);if(d<8)break;const w=(x1-x0)-1-R()*3,h=hb+R()*hr;building(sg*(x0+x1)/2,z+d/2,w,d-2.5,h,(R()*TOWT.length)|0);z+=d}}
@@ -1116,7 +1201,7 @@ let curMap=LS.get('cl_map','poly');if(!MAPS[curMap])curMap='poly';
 function buildWorld(){bloodClear();
   for(const b of bodies)if(!b.dead){if(b.mesh)scene.remove(b.mesh)}
   bodies=[];NP=0;freeR.length=0;BID.fill(-1);BLK.length=0;wakeQ.length=0;GL={a:[],b:[],r:[],ba:[],bb:[],on:[]};focusDummy=null;crashCar=null;control=null;grab=null;
-  while(mapG.children.length)mapG.remove(mapG.children[0]);statics.length=0;staticMeshes.length=0;BLD.length=0;bGrid.clear();clearProj();
+  while(mapG.children.length)mapG.remove(mapG.children[0]);statics.length=0;staticMeshes.length=0;BLD.length=0;bGrid.clear();clearProj();DEB.length=0;BRKQ.length=0;SLAB.length=0;PILE.clear();
   const M=MAPS[curMap];M.build();buildStatic();makeBlkMesh();
   const c=M.crash;crashCar=addCar(c.x,c.z,c.yaw,{belt:optBelt,y:c.y||0,model:optModel,kind:optKind});
   const [tx,ty,tz,yaw,pitch,dist]=M.cam;Object.assign(camS,{tx,ty,tz,yaw,pitch,dist});follow=false;updFollow&&updFollow();
@@ -1324,7 +1409,8 @@ function drawMini(d){const g=mini,W=84,Hh=124;g.clearRect(0,0,W,Hh);const lk=d?d
       else{g.strokeStyle='#d0281c';g.lineWidth=1.4;for(let i=-1;i<=1;i++){g.beginPath();g.moveTo(x-3,y+i*2.5-1);g.lineTo(x+3,y+i*2.5+1);g.stroke()}}}
     if(d.life==='dead'||d.life==='ko'){g.font='16px system-ui';g.fillText(d.life==='dead'?'💀':'💤',58,14)}}}
 function statusOf(d){if(!d.person)return d.broken.size?'🔧 Сломан':d.nSc+d.nBz?'🔧 Потёртости':'✅ Цел';if(d.life==='dead')return '💀 Не выжил';if(d.life==='ko')return '😵 Без сознания';
-  if(d.broken.size)return legsOut(d)?'🚑 Тяжёлые — не встать':'🚑 Тяжёлые травмы';if(d.nSc||d.nBz)return '🩹 Лёгкие травмы';return d.state==='down'?'🤕 Упал':'✅ Цел'}
+  if(d.internal)return d.intT?'🚑 Внутреннее кровотечение — срочно в больницу':'🚑 Внутренние травмы — не встать';
+  if(d.broken.size)return legsOut(d)?'🚑 Тяжёлые — не встать':'🚑 Тяжёлые травмы';if(d.concT>simT)return '🤕 Сотрясение — шатает';if(d.nSc||d.nBz)return '🩹 Лёгкие травмы';return d.state==='down'?'🤕 Упал':'✅ Цел'}
 function updStats(){if(statsDirty){statsDirty=false;const d=focusDummy&&!focusDummy.dead?focusDummy:null;
     $('sT').textContent=d?(d.person?(d===player&&playing?'🕹 Ты · ':'🧑 ')+d.name+' · '+BEH[d.beh][0]+' '+BEH[d.beh][1]:'🧍 '+d.name):'🧑 Человек';$('sS').textContent=d?statusOf(d):'';$('sI').textContent=d?d.nBz+' / '+d.nSc:'—';
     $('sB').textContent=d?d.broken.size+' из '+BONES.length:'—';$('sG').textContent=d&&d.maxG>3?Math.round(d.maxG)+' g':'—';$('sV').textContent=d&&d.maxV>1?Math.round(d.maxV*3.6)+' км/ч':'—';
@@ -1337,7 +1423,7 @@ function updStats(){if(statsDirty){statsDirty=false;const d=focusDummy&&!focusDu
 let last=performance.now(),acc=0,fpsN=0,fpsT=0;window.CL_FPS=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;fpsN++;fpsT+=dt;if(fpsT>1){window.CL_FPS=fpsN/fpsT;fpsN=0;fpsT=0}
   readDrive();const ts=slow?.25:1;acc+=dt*ts;let n=0,sim=0;while(acc>=H&&n<6){step();acc-=H;n++;sim+=H}if(n>=6)acc=0;
-  if(sim>0){postFrame(sim);bloodUpdate(sim);brainAll(sim);projUpdate(sim)}droneCtl(dt);fxUpdate(dt);
+  if(sim>0){postFrame(sim);bloodUpdate(sim);brainAll(sim);projUpdate(sim);slabUpdate(sim)}droneCtl(dt);fxUpdate(dt);
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((1+k*6)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m,flashes[i].l);flashes.splice(i,1)}
   drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}
   if(focusDummy&&focusDummy.inCar===null&&focus===crashCar&&focusDummy.ejected&&simT-focusDummy.ejected<.05)focus=focusDummy;
@@ -1345,7 +1431,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();ren.render(scene,cam);return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC};
+window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();ren.render(scene,cam);return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC};
 requestAnimationFrame(frame);
 </script>
 <script src="../shared/gamebar.js?v=3" data-game="crash-lab" data-picker="off"></script>
