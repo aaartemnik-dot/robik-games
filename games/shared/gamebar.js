@@ -235,9 +235,22 @@
       toggle(false);
       const d = document, el = d.documentElement;
       if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
-      else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      else goFull();
     });
     if (mode) apply(mode);
+  }
+  // На телефоне игры — горизонтально и на весь экран: с первого касания (отключить: data-landscape="off")
+  function goFull() {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return lockLand();
+    const r = (el.requestFullscreen || el.webkitRequestFullscreen);
+    if (!r) return;
+    try { const p = r.call(el, { navigationUI: "hide" }); if (p && p.then) p.then(lockLand, () => {}); else lockLand(); } catch (e) {}
+  }
+  function lockLand() { try { const o = screen.orientation; if (o && o.lock) o.lock("landscape").catch(() => {}); } catch (e) {} }
+  if (matchMedia("(pointer:coarse)").matches && !(me && me.dataset.landscape === "off")) {
+    const first = e => { if (e.target && e.target.closest && e.target.closest("#rgbBar,.rgb-bar")) return; removeEventListener("pointerup", first, true); goFull(); };
+    addEventListener("pointerup", first, true);
   }
 
   /* ---------- Выбор интерфейса ---------- */

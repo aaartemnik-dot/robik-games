@@ -703,8 +703,8 @@ function explode(px,py,pz,R,P){if(BLD.length)bldBlast(px,py,pz,R,P);sfx('boom',1
 /* =====================================================================
    ГРАФИКА
    ===================================================================== */
-const cv=$('c');const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-const DPR=Math.min(devicePixelRatio||1,TOUCH?1.5:2);ren.setPixelRatio(DPR);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+const cv=$('c');const ren=new THREE.WebGLRenderer({canvas:cv,antialias:!TOUCH,powerPreference:'high-performance'});
+const DPR=Math.min(devicePixelRatio||1,TOUCH?1:2);ren.setPixelRatio(DPR);ren.shadowMap.enabled=true;ren.shadowMap.type=TOUCH?THREE.BasicShadowMap:THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc6e8);scene.fog=new THREE.Fog(0x9fc6e8,90,260);
 const cam=new THREE.PerspectiveCamera(55,1,.1,600);
 scene.add(new THREE.HemisphereLight(0xdfeeff,0x4a5a3a,1.25));
@@ -1138,7 +1138,7 @@ const TOWT=[['#cdbb9c','#2b3a4a','#ffe9a6'],['#8fa3b8','#1d2c3d','#bfe0ff'],['#a
 const brokeM=new THREE.MeshStandardMaterial({color:0x7a7772,roughness:1});const TOWC=['#cdbb9c','#8fa3b8','#a8553c','#e4e1da','#6f7c86'];
 function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/7)),nz=Math.max(1,Math.round(d/7)),ny=Math.max(1,Math.round(h/6.4));h=ny*6.4;
   const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:6.4,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
-  const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM]);B.mesh.castShadow=B.mesh.receiveShadow=true;mapG.add(B.mesh);staticMeshes.push(B.mesh);bldMesh(B);bldAdd(B);
+  const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM]);B.mesh.castShadow=!TOUCH;B.mesh.receiveShadow=true;mapG.add(B.mesh);staticMeshes.push(B.mesh);bldMesh(B);bldAdd(B);
   if(h>16){const t=new THREE.Mesh(new THREE.BoxGeometry(w*.3,2.4,d*.3),roofM);t.position.set(x,h+1.2,z);t.castShadow=true;mapG.add(t);B.top=t}}
 function bldMesh(B){const G=[[],[],[]].map(()=>({p:[],n:[],u:[]}));const al=(i,j,k)=>i>=0&&j>=0&&k>=0&&i<B.nx&&j<B.ny&&k<B.nz&&B.seg[segI(B,i,j,k)];
   const quad=(g,a,u,v,n)=>{const P=[a,[a[0]+u[0],a[1]+u[1],a[2]+u[2]],[a[0]+u[0]+v[0],a[1]+u[1]+v[1],a[2]+u[2]+v[2]],[a[0]+v[0],a[1]+v[1],a[2]+v[2]]];
@@ -1181,7 +1181,7 @@ const MAPS={
       for(const [x,z,y] of [[4.6,-30,0],[4.6,-20,0],[-4.6,-4,Math.PI],[4.6,10,0],[-4.6,30,Math.PI]])addCar(x,z,y,{driver:false});
       crate(-6,-40);crate(-6,-39.2);crate(-6,-39.6,.7);
       // прохожие гуляют по тротуарам
-      const nP=TOUCH?6:8,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
+      const nP=TOUCH?4:8,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
       const used=[];for(let i=0;i<nP;i++){const sd=i%2?1:-1;let z,tr=0;do{z=-84+R2()*150}while((Math.abs(z-22)<8||Math.abs(z+40)<3||used.some(u=>u[0]===sd&&Math.abs(u[1]-z)<5))&&++tr<50);used.push([sd,z]);const b=addDummy(sd*8.5,.02,z,R2()*6.28,'stand',null,{kind:'person',beh:BH[i],up:true});if(b)b.wander={x:sd*8.5,z0:-88,z1:70,sp:1.1+R2()*.6,wait:R2()*3}}}},
   cliff:{n:'Обрыв',e:'⛰️',d:'Скала высотой 30 м. Разгонись по краю и улети вниз — на стены, дом и ящики',crash:{x:0,z:-62,yaw:0,y:30},cam:[0,13,-4,-1.2,.33,80],
     build(){const rockM=new THREE.MeshStandardMaterial({color:0x8a7f72,roughness:1});
@@ -1224,6 +1224,7 @@ function camApply(dt){let fb=focus&&!focus.dead?focus:null;const pl=playing&&pla
     const k=Math.min(1,dt*30);fp.x+=(X[j]+dx*.13-fp.x)*k;fp.y+=(X[j+1]+.05-fp.y)*k;fp.z+=(X[j+2]+dz*.13-fp.z)*k;if((fp.x-X[j])**2+(fp.z-X[j+2])**2>4)fp.set(X[j],X[j+1]+.05,X[j+2]);
     cam.position.copy(fp);shakeCam(dt);cam.lookAt(fp.x+dx,fp.y+dy,fp.z+dz);camS.tx=X[j];camS.ty=X[j+1];camS.tz=X[j+2];sun.position.set(camS.tx+30,camS.ty+60,camS.tz+18);sun.target.position.set(camS.tx,camS.ty,camS.tz);return}
   if(pl&&camMode==='drone')fb=null;
+  if(pl&&camMode==='3rd'){fb=pl;follow=true;const j=(pl.p0+14)*3,sp=Math.hypot(X[j]-O[j],X[j+2]-O[j+2])/H;if(!dragging&&sp>.6){let d=pl.yaw+Math.PI-camS.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));camS.yaw+=d*Math.min(1,dt*2.5)}}
   if(follow&&fb){const c=bodyCenter(fb);const k=1-Math.pow(.02,dt);camS.tx+=(c[0]-camS.tx)*k;camS.ty+=(Math.max(.8,c[1])-camS.ty)*k;camS.tz+=(c[2]-camS.tz)*k;
     if(control===fb&&!dragging){const A=fb.low.ax;const want=Math.atan2(-A[6],-A[8]);let d=want-camS.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));camS.yaw+=d*Math.min(1,dt*2.2)}}
   camS.pitch=Math.max(-.15,Math.min(1.45,camS.pitch));camS.dist=Math.max(3,Math.min(140,camS.dist));
@@ -1287,7 +1288,7 @@ function camCrash(){follow=true;camS.yaw=-1.25;camS.pitch=.22;camS.dist=24;if(cr
 function crashGo(){if(crashCar&&!crashCar.dead){killBody(crashCar.driver);killBody(crashCar)}{const c=MAPS[curMap].crash;crashCar=addCar(c.x,c.z,c.yaw,{belt:optBelt,awake:true,y:c.y||0,model:optModel,kind:optKind})}if(!crashCar)return toast('Слишком много всего — нажми 🧹');
   crashCar.auto=optV/3.6;crashCar.crashV=optV/3.6;focus=crashCar;focusDummy=crashCar.driver;camCrash();statsDirty=true;toast('Разгон до '+optV+' км/ч…');sfx('rev',1)}
 function rebuildWall(){resetAll()}
-const LIM={rag:TOUCH?16:22,car:6,ball:16};
+const LIM={rag:TOUCH?12:22,car:6,ball:16};
 function limit(kind){const list=bodies.filter(b=>!b.dead&&b.kind===kind&&b!==crashCar&&b!==player&&!(kind==='rag'&&b.inCar));while(list.length>=LIM[kind]){const o=list.shift();if(o.driver)killBody(o.driver);killBody(o)}}
 function useTool(cx,cy){audioInit();const p=pickPoint(cx,cy);
   if(tool==='dummy'){if(!p)return;limit('rag');const d=addDummy(p.x,p.y+optH+.02,p.z,camS.yaw,'stand',null,{kind:optKind,beh:optBeh,up:optH===0});if(d){focus=d;statsDirty=true;if(optH>=15){camS.dist=Math.max(camS.dist,optH*.9)}}}
@@ -1422,7 +1423,7 @@ function updStats(){if(statsDirty){statsDirty=false;const d=focusDummy&&!focusDu
    ===================================================================== */
 let last=performance.now(),acc=0,fpsN=0,fpsT=0;window.CL_FPS=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;fpsN++;fpsT+=dt;if(fpsT>1){window.CL_FPS=fpsN/fpsT;fpsN=0;fpsT=0}
-  readDrive();const ts=slow?.25:1;acc+=dt*ts;let n=0,sim=0;while(acc>=H&&n<6){step();acc-=H;n++;sim+=H}if(n>=6)acc=0;
+  readDrive();const ts=slow?.25:1;acc+=dt*ts;let n=0,sim=0;const NM=TOUCH?4:6;while(acc>=H&&n<NM){step();acc-=H;n++;sim+=H}if(n>=NM)acc=0;
   if(sim>0){postFrame(sim);bloodUpdate(sim);brainAll(sim);projUpdate(sim);slabUpdate(sim)}droneCtl(dt);fxUpdate(dt);
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((1+k*6)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m,flashes[i].l);flashes.splice(i,1)}
   drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}
@@ -1434,6 +1435,6 @@ $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
 window.CL={glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();ren.render(scene,cam);return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC};
 requestAnimationFrame(frame);
 </script>
-<script src="../shared/gamebar.js?v=3" data-game="crash-lab" data-picker="off"></script>
+<script src="../shared/gamebar.js?v=4" data-game="crash-lab" data-picker="off"></script>
 <script src="../shared/metrika.js?v=22"></script>
 </body></html>
