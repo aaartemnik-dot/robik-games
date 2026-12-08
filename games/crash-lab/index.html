@@ -587,7 +587,7 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
       if(sd===1){ex=.19;ey=1.4;ez=.28;hx=.07;hy=1.42;hz=.56}else{ex=-.2;ey=1.34;ez=.24;hx=.03;hy=1.39;hz=.5}}
     else if(ak==='heavy'){// труба на плече
       if(sd===1){ex=.3;ey=1.3;ez=.02;hx=.19;hy=1.54;hz=.14}else{ex=-.22;ey=1.34;ez=.24;hx=.06;hy=1.5;hz=.5}}
-    else if(b.wm&&LOWR[b.wk]&&!(b.hu>simT)){if(sd===1){ex=.21;ey=1.2;ez=.04;hx=.12;hy=1.02;hz=.2}else{ex=-.2;ey=1.2;ez=.2;hx=-.01;hy=1.02;hz=.46}}
+    else if(b.wm&&LOWR[b.wk]&&!(b.hu>simT)){if(sd===1){ex=.22;ey=1.2;ez=-.04;hx=.12;hy=1.14;hz=.12}else{ex=-.12;ey=1.14;ez=.18;hx=.09;hy=1.12;hz=.33}}
     else if(wt>=0&&wt<1){let E,Hh;if(wt<.45){const e=ss(wt/.45);E=[lerp(ex,sd*.2,e),lerp(ey,1.62,e),lerp(ez,-.05,e)];Hh=[lerp(hx,sd*.12,e),lerp(hy,1.9,e),lerp(hz,-.12,e)]}
       else if(wt<.6){const e=ss((wt-.45)/.15);E=[sd*.17,lerp(1.62,1.32,e),lerp(-.05,.32,e)];Hh=[lerp(sd*.12,sd*.06,e),lerp(1.9,1.12,e),lerp(-.12,.6,e)]}
       else{const e=ss((wt-.6)/.4);E=[lerp(sd*.17,ex,e),lerp(1.32,ey,e),lerp(.32,ez,e)];Hh=[lerp(sd*.06,hx,e),lerp(1.12,hy,e),lerp(.6,hz,e)]}
@@ -1328,7 +1328,7 @@ function wpnGeo(w){const g=new THREE.Group();const add=(geo,m,y,x=0,z=0)=>{const
 function equip(b){if(!b||!b.mesh)return;if(b.wm){b.mesh.remove(b.wm);b.wm=null}if(!(b===player&&playing))return;const g=optW==='mega'?null:wpnGeo(optW);if(g){b.mesh.add(g);b.wm=g;b.wk=optW}}
 const LOWR={ak:1,shotgun:1,sniper:1,minigun:1,rpg:1};
 function drawWpn(b){const p=b.p0,m=b.wm;PX(p+7,m.position);PX(p+5,va);vc.subVectors(m.position,va).normalize();
-  if(LOWR[b.wk]&&!(b.aimT>simT)){PX(p+6,vb);vc.subVectors(vb,m.position);if(vc.lengthSq()>1e-4)vc.normalize();else vc.set(Math.sin(b.yaw),0,Math.cos(b.yaw))}
+  if(LOWR[b.wk]&&!(b.aimT>simT)){vc.set(Math.sin(b.yaw),-.22,Math.cos(b.yaw)).normalize()}
   if(b.aimT>simT&&WPN[b.wk].c==='g'){vc.set(Math.sin(b.yaw),0,Math.cos(b.yaw))}
   else if(WPN[b.wk].c==='m'){PX(p+1,vb);PX(p+8,t3);t3.add(PX(p+9,t2)).multiplyScalar(.5);vb.sub(t3).normalize();vc.addScaledVector(vb,.8).normalize()}
   m.quaternion.setFromUnitVectors(YUP,vc);m.visible=!(WPN[b.wk].c==='b'&&b.thT!=null&&!b.thPend)}
