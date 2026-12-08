@@ -541,7 +541,7 @@ function addDummy(px,py,pz,yaw,pose='stand',car=null,o={}){const b=newBody('rag'
   b.state=car?'seat':(o.up?'up':'down');b.downT=simT;b.rx=px;b.rz=pz;b.gy=py;b.yaw=yaw;b.ph=0;b.gA=0;b.lean=0;b.mv=[0,0];b.face=null;b.guard=0;b.pv=0;b.pside=1;b.punchT=-9;b.S0=null;b.gt=0;b.calm=0;b.air=0;
   b.drive=ragDrive;
   makeDummyMesh(b);if(!(playing&&player&&!player.dead&&b.beh!=='player'))focusDummy=b;return b}
-function breakBone(b,k,dv){if(b.broken.has(k))return;if(k===7)orgHit(b,'lungs',2);if(dv>14)addBleed(b,k,.18,false);hurtAt(b,k);if(b.life==='ok'&&b.person)setTimeout(()=>scream(b),0);b.broken.add(k);b.boneInj[k]=3;b.brkList.unshift(BONES[k].n);if(dv>14||k===5||k===6||k===11||k===12)woundAt(b,k,dv,true);
+function breakBone(b,k,dv){if(b===player)robEvent('hurt');if(b.broken.has(k))return;if(k===7)orgHit(b,'lungs',2);if(dv>14)addBleed(b,k,.18,false);hurtAt(b,k);if(b.life==='ok'&&b.person)setTimeout(()=>scream(b),0);b.broken.add(k);b.boneInj[k]=3;b.brkList.unshift(BONES[k].n);if(dv>14||k===5||k===6||k===11||k===12)woundAt(b,k,dv,true);
   const c=b.cons;for(let i=0;i<c.n;i++){const t=c.tag[i];if(t==='b'+k)c.k[i]=.55;if((k===5&&t==='j5')||(k===6&&t==='j6')||(k===3&&t==='j5')||(k===4&&t==='j6')||((k===9||k===11)&&t==='j11')||((k===10||k===12)&&t==='j12'))c.f[i]|=C_OFF}
   const a=b.p0+BONES[k].a,e=b.p0+BONES[k].b;popAt((X[a*3]+X[e*3])/2,(X[a*3+1]+X[e*3+1])/2,(X[a*3+2]+X[e*3+2])/2,'ХРУСТЬ! '+BONES[k].n);sfx('bone',Math.min(1,dv/20));
   if(b.person&&(k===0||(b.broken.has(7)&&b.broken.size>=7)))setDead(b);
@@ -560,8 +560,8 @@ function colTick(b,dt){const c=b.col;if(!c)return false;if(b.state!=='up'){b.col
   else if(c.kind==='knee'){if(legsOut(b)||b.blood<3.3){b.col=null;b.kn=0;fall(b,3);return true}b.kn=Math.max(0,1-(t-c.b-c.hold)/1.3);if(b.kn<=0)b.col=null}
   else{b.col=null;b.kn=0;const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);for(const q of [0,1,2,3,14]){const i=(b.p0+q)*3;O[i]-=fx*1.4*H;O[i+2]-=fz*1.4*H}if(c.kind==='dead'){b.life='dead';fall(b,4);statsDirty=true;deathCnt(b);if(b===player)toast('💀 Ты не выжил')}else knockout(b,c.dv)}
   return true}
-function deathCnt(b){if(!b.person||b===player||b.beh==='player')return;const n=(+LS.get('cl_kills',0)||0)+1;LS.set('cl_kills',n);(window.RA=window.RA||[]).push(['cl_kills',n])}
-function houseCnt(){const n=(+LS.get('cl_houses',0)||0)+1;LS.set('cl_houses',n);(window.RA=window.RA||[]).push(['cl_houses',n])}
+function deathCnt(b){if(b.person&&b!==player){const Q=pel(b);robEvent('kill',Q[0],Q[2])}if(!b.person||b===player||b.beh==='player')return;const n=(+LS.get('cl_kills',0)||0)+1;LS.set('cl_kills',n);(window.RA=window.RA||[]).push(['cl_kills',n])}
+function houseCnt(){robEvent('house');const n=(+LS.get('cl_houses',0)||0)+1;LS.set('cl_houses',n);(window.RA=window.RA||[]).push(['cl_houses',n])}
 function setDead(b){b.col=null;b.kn=0;if(!b.person||b.life==='dead')return;b.life='dead';fall(b,4);statsDirty=true;deathCnt(b);if(b===player)toast('💀 Ты не выжил');}
 function ragFrame(b,dt){if(b.age<.3||dt<=0){for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;PV[j]=(X[j]-O[j])/H;PV[j+1]=(X[j+1]-O[j+1])/H;PV[j+2]=(X[j+2]-O[j+2])/H}return}
   let worst=0,wi=-1;const pers=b.person,pun=simT-(b.punchedT||-9)<.2;
@@ -842,7 +842,7 @@ function playerAttack(b,P){const W=WPN[optW],aim=PIN.aim;PIN.aim=null;
   if(W.c==='m'){if(simT-b.punchT<W.cd)return;// подворачиваемся к ближайшему
     let best=null,bd=W.r+.65;for(const o of bodies){if(o.dead||o.kind!=='rag'||o===b||o.inCar)continue;const Q=pel(o),d=Math.hypot(Q[0]-P[0],Q[2]-P[2]);if(d<bd){bd=d;best=o}}
     if(best){const Q=pel(best);b.yaw=Math.atan2(Q[0]-P[0],Q[2]-P[2])}else if(camMode==='1st')b.yaw=Math.atan2(-Math.sin(camS.yaw),-Math.cos(camS.yaw));
-    startPunch(b);swingSnd(optW);b.wpnHit=optW;b.wsw=!!WPN[optW].sw;if(b.wsw){b.pside=1;sfx('swing',1)}return}
+    startPunch(b);swingSnd(optW);robMelee(P,b.yaw);b.wpnHit=optW;b.wsw=!!WPN[optW].sw;if(b.wsw){b.pside=1;sfx('swing',1)}return}
   if(simT-(b.shotT||-9)<W.cd||b.thPend)return;b.shotT=simT;b.wsw=false;b.pside=1;
   const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);
   if(optW==='mega'){newProj('mega',[P[0]+fx*.9,.36,P[2]+fz*.9],[0,0,0],b);toast('☢️ Мега-бомба! Беги!');return}
@@ -916,7 +916,7 @@ function carDent(b){const c=b.cons;let s=0,s0=0;for(let i=0;i<c.n;i++){s+=Math.a
 
 // ---------- ядро ----------
 function addBall(px,py,pz,vx,vy,vz){const b=newBody('ball',1,{damp:.9998,heavy:true,drag:.0003});if(!b)return null;setP(b.p0,px,py,pz,250,.32,.3);const j=b.p0*3;O[j]=px-vx*H;O[j+1]=py-vy*H;O[j+2]=pz-vz*H;makeBallMesh(b);return b}
-function explode(px,py,pz,R,P){if(BLD.length)bldBlast(px,py,pz,R,P);sfx('boom',1);flash(px,py,pz,Math.max(1,R/7));scorch(px,py,pz,R);panic(px,pz,R*4);shake=Math.max(shake,Math.min(1.8,P/22)*Math.max(0,1-cam.position.distanceTo(va.set(px,py,pz))/(R*9)));for(const b of bodies){if(b.dead)continue;let hit=false;
+function explode(px,py,pz,R,P){robBoom(px,py,pz,R);if(BLD.length)bldBlast(px,py,pz,R,P);sfx('boom',1);flash(px,py,pz,Math.max(1,R/7));scorch(px,py,pz,R);panic(px,pz,R*4);shake=Math.max(shake,Math.min(1.8,P/22)*Math.max(0,1-cam.position.distanceTo(va.set(px,py,pz))/(R*9)));for(const b of bodies){if(b.dead)continue;let hit=false;
   for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;const dx=X[j]-px,dy=X[j+1]-py+.5,dz=X[j+2]-pz,d=Math.hypot(dx,dy,dz);if(d>R)continue;if(!hit){wakeBody(b,true);hit=true}
     let f=P*(1-d/R)*(b.kind==='car'?.45:1)*H/(d+.3);if(b.kind==='rag'){const k=f/H*Math.hypot(dx,dy+d*.6,dz);if(k>22)f*=22/k}O[j]-=dx*f;O[j+1]-=(dy+d*.6)*f;O[j+2]-=dz*f}
   if(hit&&b.kind==='rag')blastHurt(b,px,py,pz,R);if(hit&&b.kind==='car')carBlast(b,px,py,pz,R)}propBlast(px,py,pz,R,P);
@@ -1540,7 +1540,7 @@ function planeMesh(){const g=new THREE.Group(),M=new THREE.MeshStandardMaterial(
   add(new THREE.CylinderGeometry(1.1,.8,18,14),M,0,0,0).rotation.z=Math.PI/2;add(new THREE.ConeGeometry(1.1,3,14),M,10.5,0,0).rotation.z=-Math.PI/2;add(new THREE.BoxGeometry(4,.3,26),M,1,0,0);add(new THREE.BoxGeometry(2.4,.25,9),M,-8,.3,0);add(new THREE.BoxGeometry(2.6,3.4,.25),M,-8,1.9,0);
   for(const z of [-8,-4,4,8])add(new THREE.CylinderGeometry(.45,.5,2.6,10),D,1.6,-.5,z).rotation.z=Math.PI/2;add(new THREE.BoxGeometry(2,.5,1.4),new THREE.MeshStandardMaterial({color:0x223344,roughness:.1,metalness:.6}),8,.7,0);
   const star=new THREE.Mesh(new THREE.CircleGeometry(.8,5),new THREE.MeshBasicMaterial({color:0xd0202a,side:THREE.DoubleSide}));star.position.set(-3,0,13.01);g.add(star);return g}
-function nukeStart(w,t){if(NUKE){toast('☢️ Бомба уже летит!');return}const big=w==='nuke';NUKE={big,p:[t[0],t[2]],t0:simT,siren:sirenStart(),fx:[]};flare(t);sfx('beep',1);toast(big?'💥 Ядерный удар! 15 секунд — беги как можно дальше!':'☢️ Атомный удар! 15 секунд — беги!')}
+function nukeStart(w,t){if(NUKE){toast('☢️ Бомба уже летит!');return}robEvent('nuke',null,null,true);const big=w==='nuke';NUKE={big,p:[t[0],t[2]],t0:simT,siren:sirenStart(),fx:[]};flare(t);sfx('beep',1);toast(big?'💥 Ядерный удар! 15 секунд — беги как можно дальше!':'☢️ Атомный удар! 15 секунд — беги!')}
 function nukeStop(){const N=NUKE;if(!N)return;sndStop(N.siren);sndStop(N.drone);if(N.plane)scene.remove(N.plane);if(N.bomb)scene.remove(N.bomb);for(const f of N.fx)if(f.m)f.m.removeFromParent();if(N.spr)for(const q of N.spr)scene.remove(q);NUKE=null;const e=document.getElementById('nukeCd');if(e)e.remove()}
 function nukeTick(dt){const N=NUKE;if(!N)return;const t=simT-N.t0,[x,z]=N.p,PY=72,PS=72,over=NUKE_T-3.85;
   if(!N.boomed){const e=nukeUI(),left=Math.max(0,Math.ceil(NUKE_T-t));e.innerHTML=(N.big?'💥 ЯДЕРНЫЙ УДАР':'☢️ АТОМНЫЙ УДАР')+'<div style="font-size:54px;line-height:1.1">'+left+'</div><div style="font-size:14px;opacity:.9">воздушная тревога — уходи из зоны!</div>'}
@@ -1581,7 +1581,7 @@ function nukeBoom(N){N.boomed=true;sndStop(N.siren);N.siren=null;const e=documen
 // стрельба и броски
 function launch(w,o,A,sh,air){const d=A.d;
   const W=WPN[w];
-  if(W.dmg){if(!gunSnd(w,o))sfx(W.snd||'gun',1);muzzle(o,d,w);ejectShell(o,d,w);if(sh&&sh===player)shake=Math.max(shake,(RKICK[w]||.4)*.12);const sp=curSpread(sh,W),L=W.rng||90;for(let k=0;k<(W.pel||1);k++){const dd=jitter(d,sp),hit=hitscan(o,dd,L,sh),e=hit?hit.p:[o[0]+dd[0]*L,o[1]+dd[1]*L,o[2]+dd[2]*L];if(k<3||Math.random()<.3)tracer(o,e);
+  if(W.dmg){robShot(o,d);if(!gunSnd(w,o))sfx(W.snd||'gun',1);muzzle(o,d,w);ejectShell(o,d,w);if(sh&&sh===player)shake=Math.max(shake,(RKICK[w]||.4)*.12);const sp=curSpread(sh,W),L=W.rng||90;for(let k=0;k<(W.pel||1);k++){const dd=jitter(d,sp),hit=hitscan(o,dd,L,sh),e=hit?hit.p:[o[0]+dd[0]*L,o[1]+dd[1]*L,o[2]+dd[2]*L];if(k<3||Math.random()<.3)tracer(o,e);
       if(hit&&hit.i>=0)bulletHit(hit.i,dd,sh,W,Math.hypot(e[0]-o[0],e[1]-o[1],e[2]-o[2]));else if(hit){spark(hit.p);if(hit.h)bldShot(hit.h)}}
     if(sh&&sh===player&&(camMode==='1st'||PIN.ads))camS.pitch-=W.rec||.01;panic(o[0],o[2],w==='sniper'?60:35);return}
   if(w==='c4'&&PROJ.some(q=>q.k==='c4')){for(let n=PROJ.length-1;n>=0;n--)if(PROJ[n].k==='c4')projBoom(n,PROJ[n].p);updPlayUI();return}
@@ -2029,7 +2029,7 @@ function buildWorld(){bloodClear();
   const M=MAPS[curMap];M.build();buildStatic();makeBlkMesh();
   const c=M.crash;crashCar=addCar(c.x,c.z,c.yaw,{belt:optBelt,y:c.y||0,model:optModel,kind:optKind});
   const [tx,ty,tz,yaw,pitch,dist]=M.cam;Object.assign(camS,{tx,ty,tz,yaw,pitch,dist});follow=false;updFollow&&updFollow();
-  REC.w=0;REC.c=0;recDirty=true}
+  REC.w=0;REC.c=0;recDirty=true;robikSpawn()}
 
 /* =====================================================================
    КАМЕРА И УПРАВЛЕНИЕ
@@ -2250,7 +2250,7 @@ function nearCar(){if(!player||player.dead||player.inCar||player.state!=='up')re
 function grabCtl(car){control=car;car.drive_on=true;car.byP=true;wakeBody(car,true);focus=car;$('drive').classList.add('on');document.documentElement.classList.add('driving');statsDirty=true}
 // угон: подходим к двери, открываем, вытаскиваем водителя и швыряем на асфальт, садимся сами
 let JACK=null;
-function startJack(car){const o=player;frameBox(car.low);const A=car.low.ax,w=carW(car,[-1.7,0,.15]);tpBody(o,w[0],Math.max(0,w[1]-.62),w[2]);o.yaw=Math.atan2(A[0],A[2]);o.face=null;o.mv[0]=o.mv[1]=0;carDoor(car,-1);sfx('thud',.4);JACK={car,o,t0:simT,st:0};if(car.in)car.in={t:0,b:1,s:0};car.ai=null}
+function startJack(car){robEvent('jack',car.low?car.low.c[0]:null,car.low?car.low.c[2]:null);const o=player;frameBox(car.low);const A=car.low.ax,w=carW(car,[-1.7,0,.15]);tpBody(o,w[0],Math.max(0,w[1]-.62),w[2]);o.yaw=Math.atan2(A[0],A[2]);o.face=null;o.mv[0]=o.mv[1]=0;carDoor(car,-1);sfx('thud',.4);JACK={car,o,t0:simT,st:0};if(car.in)car.in={t:0,b:1,s:0};car.ai=null}
 function jackTick(){const J=JACK;if(!J)return;const {car,o}=J,t=simT-J.t0;if(car.dead||o.dead||o!==player||o.life!=='ok'){JACK=null;return}
   o.mv[0]=o.mv[1]=0;frameBox(car.low);const A=car.low.ax;o.yaw=Math.atan2(A[0],A[2]);
   if(J.st===0&&t>.3){J.st=1;o.thT=simT;}
@@ -2338,7 +2338,7 @@ function updFollow(){$('bFollow').classList.toggle('on',follow)}
 $('bSlow').onclick=()=>setSpd(spI+1);$('pS').onclick=()=>setSpd(spI+1);$('bFollow').onclick=()=>{follow=!follow;updFollow()};
 let muted=LS.get('cl_mute',false)||/[?&]mute\b/.test(location.search);const updSnd=()=>$('bSnd').innerHTML=ic(muted?'mute':'snd');updSnd();$('bSnd').onclick=()=>{muted=!muted;LS.set('cl_mute',muted);updSnd()};
 // губка: убирает обломки зданий, разбитые машины и трупы
-function sponge(){let n=0;for(const m of RUBL){m.removeFromParent();const k=staticMeshes.indexOf(m);if(k>=0)staticMeshes.splice(k,1);n++}RUBL.length=0;for(const S of SLAB){S.m.removeFromParent();n++}SLAB.length=0;PILE.clear();
+function sponge(){robEvent('sponge');let n=0;for(const m of RUBL){m.removeFromParent();const k=staticMeshes.indexOf(m);if(k>=0)staticMeshes.splice(k,1);n++}RUBL.length=0;for(const S of SLAB){S.m.removeFromParent();n++}SLAB.length=0;PILE.clear();
   while(DEB.length){killBody(DEB.shift());n++}for(const b of bodies){if(b.dead||b===player)continue;if((b.kind==='rag'&&b.life==='dead'&&!b.inCar)||(b.kind==='car'&&b.wreck&&b!==crashCar&&!(player&&player.inCar===b))){if(b.kind==='car'&&b.driver&&!b.driver.dead)killBody(b.driver);killBody(b);n++}}
   buildStatic();makeBlkMesh();statsDirty=true;toast(n?'🧽 Чисто!':'🧽 Убирать нечего')}
 $('bSponge').onclick=sponge;
@@ -2520,14 +2520,80 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((2+k*12)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m);flashes[i].l.intensity=0;flashes.splice(i,1)}
   drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}
   if(focusDummy&&focusDummy.inCar===null&&focus===crashCar&&focusDummy.ejected&&simT-focusDummy.ejected<.05)focus=focusDummy;
-  camApply(dt);updStats();render()}
+  robikTick(dt);camApply(dt);updStats();render()}
+
+/* =====================================================================
+   РЕДКИЙ РОБИК: появляется с шансом 1% (или ?robik), бессмертный, болтает
+   ===================================================================== */
+let RBK=null;
+function rbRound(w,h,d,r,seg=2){r=Math.min(r,w/2-1e-3,h/2-1e-3,d/2-1e-3);const g=new THREE.BoxGeometry(w,h,d,seg*2,seg*2,seg*2),p=g.attributes.position,v=new THREE.Vector3(),q=new THREE.Vector3(),hw=w/2-r,hh=h/2-r,hd=d/2-r;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);q.set(Math.max(-hw,Math.min(hw,v.x)),Math.max(-hh,Math.min(hh,v.y)),Math.max(-hd,Math.min(hd,v.z)));v.sub(q);if(v.lengthSq()>0)v.setLength(r);v.add(q);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
+function robikMesh(){const S=new THREE.MeshStandardMaterial,Mt=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o));
+  const root=new THREE.Group(),R=new THREE.Group();R.scale.setScalar(.42);root.add(R);const rm=(geo,mat,x,y,z,par=R)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m};
+  const body=Mt(0x7aaeef,{roughness:.42}),gill=Mt(0x3f6fd6,{roughness:.45}),tip=Mt(0x9cc2f7,{roughness:.45}),dark=Mt(0x162a66,{roughness:.25}),mouth=Mt(0x2b2f4a),tongue=Mt(0xe5737a),white=Mt(0xffffff,{emissive:0xffffff,emissiveIntensity:.7});
+  rm(rbRound(2.2,1.55,1.6,.08,3),body,0,1.0,0);
+  const arms=[-1,1].map(sx=>rm(rbRound(.42,.32,.5,.05),body,sx*1.3,.62,.1));const legs=[];for(const lx of [-.78,-.28,.28,.78])legs.push(rm(rbRound(.3,.36,.34,.04),body,lx,.06,.1));
+  const gills=[];for(const sd of [-1,1])for(const [y,ang,len] of [[1.62,.55,.62],[1.36,1.15,.66],[1.1,1.75,.56]]){const g=new THREE.Group();g.position.set(sd*1.08,y,-.1);g.rotation.z=-sd*ang;R.add(g);rm(rbRound(.2,len,.2,.035),gill,0,len/2,0,g);rm(rbRound(.24,.2,.24,.04),tip,0,len,0,g);gills.push({g,sd,ang})}
+  const tail=new THREE.Group();tail.position.set(1.0,.45,-.55);tail.rotation.set(0,-.5,.35);R.add(tail);rm(rbRound(1.0,.3,.22,.04),body,.45,0,0,tail);
+  const face=new THREE.Group();face.position.set(0,1.12,.81);R.add(face);const eyesN=new THREE.Group(),eyesC=new THREE.Group(),eyesB=new THREE.Group();face.add(eyesN,eyesC,eyesB);
+  for(const x of [-.46,.46]){rm(rbRound(.13,.32,.06,.025),dark,x,.05,0,eyesN);rm(new THREE.SphereGeometry(.035,8,8),white,x+.03,.14,.045,eyesN);rm(rbRound(.28,.07,.06,.02),dark,x,0,.01,eyesC);rm(rbRound(.22,.46,.06,.03),dark,x,.06,0,eyesB);rm(new THREE.SphereGeometry(.05,8,8),white,x+.05,.2,.05,eyesB)}
+  const smile=rm(new THREE.TorusGeometry(.13,.035,8,18,Math.PI),dark,0,-.27,.01,face);smile.rotation.z=Math.PI;
+  const open=new THREE.Group();open.position.set(0,-.3,0);face.add(open);rm(new THREE.SphereGeometry(.16,16,12),mouth,0,0,0,open).scale.set(1,.8,.25);rm(new THREE.SphereGeometry(.09,12,8),tongue,0,-.06,.02,open).scale.set(1,.6,.3);
+  for(const x of [-.78,.78])rm(new THREE.CircleGeometry(.12,16),Mt(0xff9ab8,{transparent:true,opacity:.55}),x,-.18,.02,face);
+  return {root,R,arms,legs,gills,eyesN,eyesC,eyesB,smile,open}}
+const RB_TALK=['Привет! Ты меня видишь? Меня тут почти никогда не бывает.','Я Робик. Это я сделал этот полигон. Нравится?','Меня нельзя победить. Я бессмертный, так что даже не пробуй.','Совет: губка убирает обломки и трупы. Очень удобно!',
+  'Попробуй ядерную бомбу. Только отойди подальше!','Правой кнопкой мыши можно целиться из снайперки и водить прицелом.','У каждого человечка тут есть косточки и органы. Будь с ними помягче.','Машины лучше не угонять… ладно, угоняй, это же игра.',
+  'Шанс встретить меня — один процент. Тебе повезло!','Заходи на сайт «Игры Робика», там ещё много игр.','Ладно, побегу дальше. Может, ещё встретимся!'];
+const RB_EV={shot:['Ой, громко!','Аккуратнее с этой штукой!','Пиу-пиу!'],shotAt:['Эй! Пули меня не берут, я бессмертный!','Щекотно!','Мимо! Ну, почти.'],kill:['Ой… он же был живой!','Зачем ты так?','Скорая уже едет… наверное.'],
+  boom:['Ба-бах!','Вот это взрыв!','У меня жабры дрожат!'],fly:['Уиии! Я лечу!','Я в порядке! Я же бессмертный!','Опять полетел…'],house:['Там же кто-то жил!','Строители будут недовольны.'],jack:['Это не твоя машина!','Угонщик! Ну ты даёшь.'],
+  nuke:['Это что, ЯДЕРКА?! Бежим!','Сирена! Все в укрытие!'],car:['Ай! Смотри на дорогу!','Меня сбили! Но мне не больно.'],fast:['Не гони!','Вжууух!'],hurt:['Ты как, живой?','Ой, это было больно.'],
+  sponge:['Чистота — залог здоровья!','Вот это порядок!'],punch:['Ай! За что?','Я бессмертный, но всё равно обидно!'],seen:['О, привет! Ты меня заметил?','Тсс… меня тут вообще-то нет.']};
+function robikSpawn(){if(RBK){scene.remove(RBK.m.root);RBK=null;rbUI(null)}const force=/[?&]robik/.test(location.search);if(!force&&Math.random()>=.01)return;
+  let x=camS.tx+(Math.random()-.5)*16,z=camS.tz+(Math.random()-.5)*16,ax=null,c=0;
+  if(curMap==='city'&&typeof ROADS!=='undefined'){const R=ROADS[Math.floor(Math.random()*ROADS.length)];const a=R.a0+10+Math.random()*(R.a1-R.a0-20),side=Math.random()<.5?-1:1;c=R.c+side*7.6;ax=R.ax;if(ax==='x'){x=a;z=c}else{x=c;z=a}}
+  const m=robikMesh();scene.add(m.root);RBK={m,x,z,y:0,vy:0,yaw:Math.random()*6.28,ax,c,tgt:null,st:'walk',t:0,say:'',sayT:-9,evT:-9,seenT:0,seen:false,talkI:0,spin:0,blinkT:simT+2};
+  m.root.position.set(x,0,z)}
+function rbSay(t){if(!RBK)return;RBK.say=t;RBK.sayT=simT+Math.max(2.4,t.length*.075);if(optVoice&&!muted&&window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.pitch=1.65;u.rate=1.08;const vs=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));if(vs.length)u.voice=vs[0];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function robEvent(k,x,z,force){const R=RBK;if(!R||R.st==='fly'&&k!=='fly')return;if(x!=null&&Math.hypot(x-R.x,z-R.z)>40)return;if(!force&&simT-R.evT<4)return;R.evT=simT;rbSay(pick(RB_EV[k]))}
+function rbFling(fx,fz,up,k){const R=RBK;if(!R)return;R.st='fly';R.vy=up;R.vx=fx;R.vz=fz;R.spin=(Math.random()-.5)*14;R.evT=-9;robEvent(k||'fly',null,null,true)}
+function robShot(o,d){const R=RBK;if(!R)return;const px=R.x-o[0],py=R.y+.5-o[1],pz=R.z-o[2],t=px*d[0]+py*d[1]+pz*d[2];if(t>0&&t<120){const qx=px-d[0]*t,qy=py-d[1]*t,qz=pz-d[2]*t;if(Math.hypot(qx,qy,qz)<.7){R.y+=.02;R.vy=Math.max(R.vy,3);if(R.st!=='fly'){R.st='fly';R.vx=d[0]*1.5;R.vz=d[2]*1.5;R.spin=0}robEvent('shotAt',null,null,true);return}}robEvent('shot',o[0],o[2])}
+function robBoom(x,y,z,Rr){const R=RBK;if(!R)return;const d=Math.hypot(R.x-x,R.z-z);if(d<Rr*1.3){const k=(1-d/(Rr*1.3)),l=d||1;rbFling((R.x-x)/l*k*9,(R.z-z)/l*k*9,4+k*10)}else robEvent('boom',x,z)}
+function robMelee(P,yaw){const R=RBK;if(!R)return;const dx=R.x-P[0],dz=R.z-P[2],d=Math.hypot(dx,dz);if(d>1.7||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/(d||1)<.4)return;rbFling(dx/(d||1)*4,dz/(d||1)*4,3.5,'punch')}
+function rbUI(on){let b=$('robTalk');if(!b){b=document.createElement('button');b.id='robTalk';b.type='button';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 150px);z-index:12;padding:10px 18px;border-radius:14px;border:0;background:#2a6fd0;color:#fff;font:800 15px Onest,system-ui;box-shadow:0 6px 18px #0006;cursor:pointer';b.textContent='💬 Поговорить с Робиком';b.hidden=true;b.onclick=robTalk;document.body.appendChild(b)}b.hidden=!on;
+  let q=$('robSay');if(!q){q=document.createElement('div');q.id='robSay';q.style.cssText='position:fixed;z-index:11;max-width:240px;padding:8px 12px;border-radius:14px;background:#fff;color:#16203a;font:700 14px/1.3 Onest,system-ui;box-shadow:0 6px 18px #0005;pointer-events:none;transform:translate(-50%,-100%);display:none';document.body.appendChild(q)}}
+function robTalk(){const R=RBK;if(!R)return;R.st='talk';R.t=0;rbSay(RB_TALK[R.talkI%RB_TALK.length]);R.talkI++;R.evT=simT}
+addEventListener('keydown',e=>{if(e.code==='Enter'&&RBK&&playing&&$('robTalk')&&!$('robTalk').hidden){e.preventDefault();robTalk()}});
+const rbV=new THREE.Vector3();
+function robikTick(dt){const R=RBK;if(!R)return;const m=R.m,pl=playing&&player&&!player.dead?player:null;let P=pl?pel(pl):null;const dP=P?Math.hypot(P[0]-R.x,P[2]-R.z):1e9;
+  if(R.st==='fly'){R.vy-=9.8*dt;R.x+=R.vx*dt;R.z+=R.vz*dt;R.y+=R.vy*dt;m.root.rotation.x+=R.spin*dt;if(R.y<=0&&R.vy<0){R.y=0;if(R.vy<-4){R.vy*=-.3;R.vx*=.5;R.vz*=.5}else{R.st='walk';R.vy=0;m.root.rotation.x=0;R.tgt=null}}}
+  else{if(R.st==='talk'&&(dP>5||simT>R.sayT+1))R.st='walk';
+    // машины: подбрасывают, но не вредят
+    for(const b of bodies){if(b.dead||b.kind!=='car'||b.asleep||!b.low)continue;const C=b.low.c,v=Math.abs(b.vf||0);if(v>3&&Math.hypot(C[0]-R.x,C[2]-R.z)<1.9){const dx=R.x-C[0],dz=R.z-C[2],dd=Math.hypot(dx,dz)||1;rbFling(dx/dd*v*.5,dz/dd*v*.5,3+v*.35,'car');break}
+      if(b===(pl&&pl.inCar)&&v>16&&Math.hypot(C[0]-R.x,C[2]-R.z)<14)robEvent('fast',R.x,R.z)}
+    const near=dP<6&&R.st!=='talk';
+    if(R.st==='talk'||near){if(P){const ty=Math.atan2(P[0]-R.x,P[2]-R.z);R.yaw+=Math.atan2(Math.sin(ty-R.yaw),Math.cos(ty-R.yaw))*Math.min(1,dt*5)}R.walk=0}
+    else{if(!R.tgt||Math.hypot(R.tgt[0]-R.x,R.tgt[1]-R.z)<.4||simT>R.tgtT){let tx,tz;if(R.ax){const a=(R.ax==='x'?R.x:R.z)+(Math.random()<.5?-1:1)*(6+Math.random()*14);if(R.ax==='x'){tx=a;tz=R.c}else{tx=R.c;tz=a}}else{tx=R.x+(Math.random()-.5)*14;tz=R.z+(Math.random()-.5)*14}
+        if(typeof inBld==='function'&&inBld(tx,tz,.8)){tx=R.x;tz=R.z}R.tgt=[tx,tz];R.tgtT=simT+12;R.pause=simT+Math.random()*2}
+      if(simT>R.pause){const dx=R.tgt[0]-R.x,dz=R.tgt[1]-R.z,l=Math.hypot(dx,dz)||1;const ty=Math.atan2(dx,dz);R.yaw+=Math.atan2(Math.sin(ty-R.yaw),Math.cos(ty-R.yaw))*Math.min(1,dt*4);R.x+=dx/l*1.25*dt;R.z+=dz/l*1.25*dt;R.walk=1}else R.walk=0}}
+  // анимация: походка, жабры, моргание, рот
+  R.t+=dt;const w=R.walk?1:0,ph=R.t*9;m.root.position.set(R.x,R.y+(w?Math.abs(Math.sin(ph))*.04:Math.sin(R.t*2)*.008),R.z);m.root.rotation.y=R.yaw;
+  m.legs.forEach((g,i)=>{g.position.y=.06+(w?Math.max(0,Math.sin(ph+(i%2?Math.PI:0)))*.12:0)});m.arms.forEach((a,i)=>{a.rotation.x=w?Math.sin(ph+(i?Math.PI:0))*.4:0});
+  for(const G of m.gills)G.g.rotation.z=-G.sd*(G.ang+Math.sin(R.t*3+G.ang)*.12);
+  const talking=simT<R.sayT,scared=R.st==='fly';if(simT>R.blinkT+.12)R.blinkT=simT+2+Math.random()*3;const blink=simT>R.blinkT;
+  m.eyesB.visible=scared;m.eyesC.visible=!scared&&blink;m.eyesN.visible=!scared&&!blink;m.open.visible=talking||scared;m.smile.visible=!m.open.visible;if(talking)m.open.scale.set(1,.45+Math.abs(Math.sin(R.t*14))*.9,1);
+  // увидел ли игрок Робика (ачивка)
+  rbV.set(R.x,R.y+.5,R.z);const dc=cam.position.distanceTo(rbV);rbV.project(cam);const onS=rbV.z<1&&Math.abs(rbV.x)<.9&&Math.abs(rbV.y)<.9;
+  if(!R.seen&&onS&&dc<26){R.seenT+=dt;if(R.seenT>1){R.seen=true;(window.RA=window.RA||[]).push(['cl_robik']);toast('👀 Мерещится, что ли? Это же Робик!');robEvent('seen',null,null,true)}}
+  // реплика над головой и кнопка разговора
+  rbUI(!!(pl&&dP<3.5&&R.st!=='fly'&&!pl.inCar));const q=$('robSay');if(q){if(talking&&onS){rbV.set(R.x,R.y+.85,R.z).project(cam);q.style.display='block';q.textContent=R.say;q.style.left=(rbV.x*.5+.5)*innerWidth+'px';q.style.top=(-rbV.y*.5+.5)*innerHeight+'px'}else q.style.display='none'}}
+
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={scene,THREE,get cam3(){return cam},get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={scene,THREE,get cam3(){return cam},get RBK(){return RBK},robikSpawn,robTalk,get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 window.CL.cmd=(t,k)=>{openCmd(t);giveCmd(k)};window.CL.enterCar=c=>{useCar()};
 requestAnimationFrame(frame);
 </script>
 <script src="../shared/gamebar.js?v=4" data-game="crash-lab" data-picker="off"></script>
-<script src="../shared/metrika.js?v=24"></script>
+<script src="../shared/metrika.js?v=25"></script>
 </body></html>
