@@ -514,7 +514,7 @@ function addBlock(cx,cy,cz,sx,sy,sz,yaw,color,mass=60){const b=newBody('box',8,{
 // ---------- манекен ----------
 // суставы: 0 голова,1 шея,2 плечо Л,3 плечо П,4 локоть Л,5 локоть П,6 кисть Л,7 кисть П,8 бедро Л,9 бедро П,10 колено Л,11 колено П,12 стопа Л,13 стопа П,14 живот
 const RJ={stand:[[0,1.7,0],[0,1.5,0],[-.2,1.44,0],[.2,1.44,0],[-.25,1.15,0],[.25,1.15,0],[-.27,.88,.04],[.27,.88,.04],[-.11,.95,0],[.11,.95,0],[-.12,.52,.02],[.12,.52,.02],[-.12,.09,.04],[.12,.09,.04],[0,1.2,.09]],
-  sit:[[0,1.43,-.36],[0,1.25,-.38],[-.2,1.2,-.4],[.2,1.2,-.4],[-.24,.96,-.25],[.24,.96,-.25],[-.2,1.0,.08],[.2,1.0,.08],[-.11,.68,-.33],[.11,.68,-.33],[-.13,.74,.1],[.13,.74,.1],[-.13,.36,.36],[.13,.36,.36],[0,.95,-.3]]};
+  sit:[[0,1.43,-.36],[0,1.25,-.38],[-.2,1.2,-.4],[.2,1.2,-.4],[-.24,.96,-.25],[.24,.96,-.25],[-.2,1.0,.08],[.2,1.0,.08],[-.11,.68,-.33],[.11,.68,-.33],[-.13,.86,.1],[.13,.86,.1],[-.13,.64,.36],[.13,.64,.36],[0,.95,-.3]]};
 const RM=[5,4,6,6,3,3,2,2,9,9,6,6,3,3,14],RR=[.14,.08,.1,.1,.075,.075,.07,.07,.1,.1,.085,.085,.085,.085,.15];
 const BONES=[{n:'Шея',a:0,b:1},{n:'Ключица Л',a:1,b:2},{n:'Ключица П',a:1,b:3},{n:'Плечо Л',a:2,b:4},{n:'Плечо П',a:3,b:5},{n:'Предплечье Л',a:4,b:6},{n:'Предплечье П',a:5,b:7},
   {n:'Рёбра',a:1,b:14},{n:'Таз',a:8,b:9},{n:'Бедро Л',a:8,b:10},{n:'Бедро П',a:9,b:11},{n:'Голень Л',a:10,b:12},{n:'Голень П',a:11,b:13}];
@@ -537,7 +537,7 @@ function addDummy(px,py,pz,yaw,pose='stand',car=null,o={}){const b=newBody('rag'
   L.push([p(10),p(11),.4,C_MIN,0,.14]);L.push([p(12),p(13),.4,C_MIN,0,.12]);L.push([p(6),p(14),.3,C_MIN,0,.16]);L.push([p(7),p(14),.3,C_MIN,0,.16]);
   L.push([p(10),p(14),.3,C_MIN,0,.42]);L.push([p(11),p(14),.3,C_MIN,0,.42]);
   if(car){const lat=car.lat;const at=(j,q,k,brk)=>L.push([p(j),lat[q[0]][q[1]][b.pass?Math.min(2,q[2]+1):q[2]],k,C_BRK,brk,null,'seat']);const belt=car.belt,br=belt?.55:.07;
-    at(8,[0,1,0],.8,br);at(9,[0,1,1],.8,br);at(8,[0,2,0],.6,br);at(9,[0,2,1],.6,br);at(14,[1,1,0],.5,br);at(14,[1,2,1],.5,br);
+    at(8,[0,1,0],.8,br);at(9,[0,1,1],.8,br);at(8,[0,2,0],.6,br);at(9,[0,2,1],.6,br);at(14,[1,1,0],.5,br);at(14,[1,2,1],.5,br);at(10,[1,2,0],.5,br);at(11,[1,2,1],.5,br);at(12,[0,2,0],.5,br);at(13,[0,2,1],.5,br);at(12,[0,3,0],.4,br);at(13,[0,3,1],.4,br);
     if(belt){at(2,[1,1,0],.5,br);at(3,[2,1,1],.5,br)}
     b.inCar=car;b.ignore=car.id;car.riders.push(b);b.link=car}
   b.cons=makeCons(L);
@@ -756,12 +756,16 @@ function threatCheck(b,P){if(!(playing&&player&&alive(player)&&player!==b&&(b.be
   if(b.beh==='flee'&&d>9){b.scared=simT+6;b.threat=[Q[0],Q[2]];b.hu=0;return false}
   b.mv[0]=b.mv[1]=0;b.face=Math.atan2(-dx,-dz);b.pain=Math.max(b.pain||0,.6);
   if(simT-(b.beg||-9)>3.2){b.beg=simT;const j=b.p0*3;popAt(X[j],X[j+1]+.38,X[j+2],pick(W.c==='m'?BEG_M:BEG_G))}return true}
+const AV=[];function avFree(x,z,m){for(const o of AV)if(Math.hypot(o[0]-x,o[1]-z)<o[2]+m)return false;return true}
+function avoidDir(P,ux,uz){let ax=ux,az=uz;for(const o of AV){const ox=o[0]-P[0],oz=o[1]-P[2],d=Math.hypot(ox,oz)||1e-3,R=o[2]+.5;if(d>R+1.7)continue;const fw=(ox*ux+oz*uz)/d;if(fw<-.3&&d>R)continue;
+  const w=Math.min(4,(R+1.7-d)/1.7*(d<R?3:1.6));let tx=-oz/d,tz=ox/d;if(tx*ux+tz*uz<0){tx=-tx;tz=-tz}ax+=tx*w*Math.max(0,fw+.3)-ox/d*w*.55;az+=tz*w*Math.max(0,fw+.3)-oz/d*w*.55}const l=Math.hypot(ax,az)||1;return[ax/l,az/l]}
 function wanderStep(b,P,dt){const w=b.wander;if(w.wait>0){w.wait-=dt;return}
   if(!w.t||Math.hypot(w.t[0]-P[0],w.t[1]-P[2])<.8||simT>w.tt){if(w.t){if(w.path&&w.path.length&&simT<=w.tt){w.t=w.path.shift();return}w.path=null;w.t=null;w.wait=1+Math.random()*4;return}
     if(w.cor){const q=pick(w.pts);let cz=w.cor[0],bd=1e9;for(const c of w.cor){const d=Math.abs(c-P[2])+Math.abs(c-q[1]);if(d<bd){bd=d;cz=c}}w.path=[[q[0],cz],[q[0]+(Math.random()-.5)*.5,q[1]]];w.t=[P[0],cz]}
-    else if(w.pts){const q=pick(w.pts);w.t=[q[0]+(Math.random()-.5)*.8,q[1]+(Math.random()-.5)*.8]}else if(w.area){const a=w.area;w.t=[a[0]+Math.random()*(a[1]-a[0]),a[2]+Math.random()*(a[3]-a[2])]}
+    else if(w.pts){const q=pick(w.pts);w.t=[q[0]+(Math.random()-.5)*.8,q[1]+(Math.random()-.5)*.8]}else if(w.area){const a=w.area;for(let k=0;k<8;k++){w.t=[a[0]+Math.random()*(a[1]-a[0]),a[2]+Math.random()*(a[3]-a[2])];if(avFree(w.t[0],w.t[1],.8))break}}
     else{const z=Math.max(w.z0,Math.min(w.z1,P[2]+(Math.random()<.5?-1:1)*(6+Math.random()*16)));w.t=[w.x+(Math.random()-.5)*1.2,z]}w.tt=simT+25}
-  const dx=w.t[0]-P[0],dz=w.t[1]-P[2],d=Math.hypot(dx,dz)||1;b.mv[0]=dx/d*w.sp;b.mv[1]=dz/d*w.sp}
+  const dx=w.t[0]-P[0],dz=w.t[1]-P[2],d=Math.hypot(dx,dz)||1;let ux=dx/d,uz=dz/d;if(AV.length&&curMap==='city'){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}b.mv[0]=ux*w.sp;b.mv[1]=uz*w.sp;
+  if(Math.hypot(PV[(b.p0+8)*3],PV[(b.p0+8)*3+2])<.15){w.stk=(w.stk||0)+dt;if(w.stk>3){w.stk=0;w.path=null;w.t=null;w.wait=.3}}else w.stk=0}
 // выстрел/взрыв рядом — убегающие и прохожие в панике
 function panic(x,z,r){for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.person||!(b.beh==='flee'||(b.beh==='none'&&b.wander)))continue;const P=pel(b);if(Math.hypot(P[0]-x,P[2]-z)>r)continue;b.threat=[x,z];b.scared=simT+8;if(b.asleep)wakeBody(b)}}
 function provoke(v,a){v.punchedT=simT;v.lastAtt=a;v.hurtT=simT;const A=a?pel(a):[cam.position.x,0,cam.position.z];v.threat=[A[0],A[2]];if(v.beh==='flee'||(v.beh==='none'&&v.wander))v.scared=simT+7}
@@ -1628,7 +1632,8 @@ const mktWallM=new THREE.MeshStandardMaterial({color:0xd9d6cf,roughness:.9}),mkt
   mktGlassM=new THREE.MeshPhysicalMaterial({color:0x9fc8e6,roughness:.05,metalness:.1,transparent:true,opacity:.28,depthWrite:false}),roofM2=new THREE.MeshStandardMaterial({color:0x8d9198,roughness:.95});
 function flat(w,l,x,z,y,mat,rep){if(!mat.polygonOffset){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-Math.round(y*400)}const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;mapG.add(m);return m}
 function wall(x,y,z,sx,sy,sz,mat,rw){addStatic(x,y,z,sx,sy,sz,mat);if(rw!==false)RW.push([x-sx/2,x+sx/2,z-sz/2,z+sz/2,y+sy/2])}
-function cityEast(){RW.length=0;REG.length=0;ROBUI=null;let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+function cityEast(){RW.length=0;REG.length=0;ROBUI=null;AV.length=0;const av=(x,z,r)=>AV.push([x,z,r]);
+  const bench=(x,z,y)=>{addBlock(x,.22,z,1.7,.44,.5,y,'#7a5634',40);addBlock(x+Math.sin(y)*.21,.66,z+Math.cos(y)*.21,1.7,.42,.09,y,'#6b4a2c',14);av(x,z,1)},bin=(x,z,c)=>{addBlock(x,.45,z,.5,.9,.5,0,c||'#2f5d3a',30);av(x,z,.35)};let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;
   {const g=new THREE.Mesh(new THREE.PlaneGeometry(44,212),cityGM);g.rotation.x=-Math.PI/2;g.position.set(138,.006,-10);g.receiveShadow=true;mapG.add(g)}
   {const g=new THREE.Mesh(new THREE.PlaneGeometry(46,212),cityGM);g.rotation.x=-Math.PI/2;g.position.set(183,.006,-10);g.receiveShadow=true;mapG.add(g)}addRoad(152,-10,9,212,0,.017);
   for(const [z0,z1] of [[-104,-56],[-44,16],[28,90]]){let z=z0;while(z<z1-8){const d=Math.min(z1-z,12+R()*8);if(d<8)break;if(!TOUCH||R()<.7)building(167,z+d/2,15-R()*2,d-2.5,14+R()*26,(R()*TOWT.length)|0);z+=d}}
@@ -1645,9 +1650,13 @@ function cityEast(){RW.length=0;REG.length=0;ROBUI=null;let s=11;const R=()=>(s=
   for(let i=0;i<3;i++)addBlock(117,1.95+i*.5,-14,.7-i*.15,.5,.7-i*.15,i*.4,['#c9ccd1','#b8bcc4','#d8a23a'][i],40);
   // деревья, скамейки, урны, фонари
   const TP=[[95,-40],[101,-33],[95,-24],[101,-4],[95,6],[103,12],[110,-40],[124,-38],[133,-41],[140,-32],[139,-22],[140,-4],[110,10],[126,12],[109,-27],[125,-26],[108,-2],[126,-1],[142,10]];
-  for(const [x,z] of TP)addProp('tree',x+(R()-.5)*1.5,z+(R()-.5)*1.5,x<117?-1:1);
-  for(const [x,z,y] of [[112,-16.8,0],[122,-11.2,0],[117,-20,Math.PI/2],[117,-8,Math.PI/2],[105,-12.2,0],[129,-15.8,0],[115.2,-30,Math.PI/2],[118.8,2,Math.PI/2]])addBlock(x,.3,z,1.7,.6,.5,y,'#7a5634',45);
-  for(const [x,z] of [[105,-16],[129,-12],[115,-26],[119,0]])addBlock(x,.45,z,.5,.9,.5,0,'#2f5d3a',30);
+  for(const [x,z] of TP){const tx=x+(R()-.5)*1.5,tz=z+(R()-.5)*1.5;addProp('tree',tx,tz,x<117?-1:1);av(tx,tz,.45)}av(117,-14,3.9);av(134,2,2);av(134,-6.5,1.6);av(126,2.5,1.9);av(101,4,3);
+  for(const [x,z,y] of [[92,-30,1],[92,0,1],[142,-30,1],[142,4,1],[104,-43,0],[130,-43,0],[104,15,0],[130,15,0]])for(const k of [-1,0,1])av(x+(y?0:k),z+(y?k:0),.6);
+  for(const [x,z] of [[92,-14],[142,-14],[117,-42],[117,14]])av(x,z,.3);
+  for(const [x,z,y] of [[110,-12.2,0],[124,-15.8,Math.PI],[117,-25,Math.PI/2],[117,-3,-Math.PI/2],[97,-12.2,0],[137,-15.8,Math.PI],[115.2,-36,Math.PI/2],[118.8,8,-Math.PI/2]].slice(0,TOUCH?4:8))bench(x,z,y);
+  for(const [x,z] of [[108,-12],[126,-16],[115,-34],[119,9],[98,-16],[136,-12],[115,-20],[119,-8]].slice(0,TOUCH?4:8))bin(x,z,R()<.5?'#2f5d3a':'#3b4b5c');
+  for(const [x,z,y] of [[112,-16.8,0],[122,-11.2,Math.PI],[117,-20,Math.PI/2],[117,-8,-Math.PI/2]])bench(x,z,y);
+  for(const [x,z] of [[105,-16],[129,-12],[115,-26],[119,0]])bin(x,z);
   for(const [x,z,sx] of [[92,-14,1],[142,-14,-1],[117,-42,1],[117,14,1]])addProp('lamp',x,z,sx);
   // детская площадка: качели, горка, песочница
   {const px=134,pz=2;for(const dx of [-1.4,1.4])addBlock(px+dx,1.2,pz,.15,2.4,.15,0,'#e04a3a',20);addBlock(px,2.45,pz,3.1,.15,.15,0,'#e04a3a',16);for(const dx of [-.6,.6])addBlock(px+dx,.55,pz,.5,.06,.25,0,'#f0b22c',4);
@@ -1668,6 +1677,9 @@ function cityEast(){RW.length=0;REG.length=0;ROBUI=null;let s=11;const R=()=>(s=
   // стеллажи с товарами
   const GC=['#e04a3a','#2f6fd6','#2f9e63','#f0b22c','#7a4ad0','#ff8a3a','#ffffff','#3ac6d0'];const gpS=TOUCH?2:5;
   for(const x of [101,107,113,123,129,135])for(const z of [62,73]){addBlock(x,1,z,1,2,8,0,'#c9ccd1',260);for(let k=0;k<gpS;k++){const zz=z-3.3+k*(6.6/Math.max(1,gpS-1)),sz=.3+R()*.2;addBlock(x+(R()-.5)*.4,2+sz/2+.01,zz,sz,sz,sz,R()*.6,pick(GC),5)}}
+  for(const x of [101,107,113,123,129,135])for(const z of [62,73])for(let k=-3.5;k<=3.5;k+=1)av(x,z+k,.55);
+  for(const x of [101,106,111,125,130,135])for(const k of [-1,0,1])av(x,56+k,.55);
+  for(const [x,z,y] of [[100,47.5,0],[136,47.5,0]])bench(x,z,y);for(const [x,z] of [[110,47.6],[126,47.6],[98,52],[138,52],[115,80],[121,80]])bin(x,z,'#3b4b5c');
   // кассы и кассиры
   for(const x of [101,106,111,125,130,135]){wall(x,.5,56,1,1,2.6,cntM);addBlock(x,1.16,55.4,.45,.3,.4,0,'#22252b',10)}
   for(const x of [106,130]){const c=addDummy(x+1.1,.02,56.2,-Math.PI/2,'stand',null,{kind:'person',beh:'none',up:true,name:'Кассир'});if(c){c.cmd={k:'stay',until:1e12};c.cashier=1;REG.push({x,z:56,c,st:null})}}
