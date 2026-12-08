@@ -560,7 +560,7 @@ function colTick(b,dt){const c=b.col;if(!c)return false;if(b.state!=='up'){b.col
   else if(c.kind==='knee'){if(legsOut(b)||b.blood<3.3){b.col=null;b.kn=0;fall(b,3);return true}b.kn=Math.max(0,1-(t-c.b-c.hold)/1.3);if(b.kn<=0)b.col=null}
   else{b.col=null;b.kn=0;const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);for(const q of [0,1,2,3,14]){const i=(b.p0+q)*3;O[i]-=fx*1.4*H;O[i+2]-=fz*1.4*H}if(c.kind==='dead'){b.life='dead';fall(b,4);statsDirty=true;deathCnt(b);if(b===player)toast('💀 Ты не выжил')}else knockout(b,c.dv)}
   return true}
-function deathCnt(b){if(b.person&&b!==player){const Q=pel(b);robEvent('kill',Q[0],Q[2])}if(!b.person||b===player||b.beh==='player')return;const n=(+LS.get('cl_kills',0)||0)+1;LS.set('cl_kills',n);(window.RA=window.RA||[]).push(['cl_kills',n])}
+function deathCnt(b){if(b.person){const Q=pel(b);for(const o of bodies){if(o.dead||o===b||o.kind!=='rag'||!o.person||o.life!=='ok'||o===player)continue;const R=pel(o);if(Math.hypot(R[0]-Q[0],R[2]-Q[2])<14){emo(o,Math.random()<.5?'surprise':'sad',4);if(Math.random()<.5)gest(o,Math.random()<.5?'cover':'face',2.5)}}}if(b.person&&b!==player){const Q=pel(b);robEvent('kill',Q[0],Q[2])}if(!b.person||b===player||b.beh==='player')return;const n=(+LS.get('cl_kills',0)||0)+1;LS.set('cl_kills',n);(window.RA=window.RA||[]).push(['cl_kills',n])}
 function houseCnt(){robEvent('house');const n=(+LS.get('cl_houses',0)||0)+1;LS.set('cl_houses',n);(window.RA=window.RA||[]).push(['cl_houses',n])}
 function setDead(b){b.col=null;b.kn=0;if(!b.person||b.life==='dead')return;b.life='dead';fall(b,4);statsDirty=true;deathCnt(b);if(b===player)toast('💀 Ты не выжил');}
 function ragFrame(b,dt){if(b.age<.3||dt<=0){for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;PV[j]=(X[j]-O[j])/H;PV[j+1]=(X[j+1]-O[j+1])/H;PV[j+2]=(X[j+2]-O[j+2])/H}return}
@@ -626,6 +626,7 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
       else{const e=ss((wt-.6)/.4);E=[lerp(sd*.17,ex,e),lerp(1.32,ey,e),lerp(.32,ez,e)];Hh=[lerp(sd*.06,hx,e),lerp(1.12,hy,e),lerp(.6,hz,e)]}
       ex=E[0];ey=E[1];ez=E[2];hx=Hh[0];hy=Hh[1];hz=Hh[2]}
     else if(pv>0&&sd===ps){ex=lerp(ex,sd*.15,pv);ey=lerp(ey,1.42,pv);ez=lerp(ez,.34,pv);hx=lerp(hx,sd*.06,pv);hy=lerp(hy,1.46,pv);hz=lerp(hz,.62,pv)}
+    else if(b.gs&&b.gw>.01&&A<.3&&g<.3&&!(b.clutch&&(b.clutch.sd===sd||b.clutch.both))){const G=gestArm(b.gs,sd,simT+b.p0),w=b.gw;if(G){ex=lerp(ex,G[0],w);ey=lerp(ey,G[1],w);ez=lerp(ez,G[2],w);hx=lerp(hx,G[3],w);hy=lerp(hy,G[4],w);hz=lerp(hz,G[5],w)}}
     else if(b.clutch&&(b.clutch.sd===sd||b.clutch.both)&&g<.5){const C=b.clutch.p,ox=b.clutch.both?sd*.07:0;if(C[1]>.98){ex=sd*.24+C[0]*.3;ey=Math.min(1.26,C[1]-.12);ez=Math.max(.02,C[2]-.07)}else{ex=(sx+C[0]+ox)/2+sd*.14;ey=(sy+C[1])/2;ez=C[2]*.5+.05}hx=C[0]+ox;hy=C[1];hz=C[2]}
      if(b.jmp&&!ak&&wt<0&&tt<0&&!(b.hu>simT)){ex+=sd*.08;ey+=.14;ez+=.06;hx+=sd*.12;hy+=.32;hz+=.12}
     out[el*3]=ex;out[el*3+1]=ey;out[el*3+2]=ez;out[ha*3]=hx;out[ha*3+1]=hy;out[ha*3+2]=hz}
@@ -636,6 +637,9 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
     else if(A>.05&&!(b.aimT>simT)&&!(b.hu>simT)){tw=-.2*A*Math.sin(ph)}
     if(tw){const cs=Math.cos(tw),sn=Math.sin(tw);for(const q of [0,1,2,3,4,5,6,7]){if(act&&(q===(act>0?5:4)||q===(act>0?7:6)))continue;const x=out[q*3],z=out[q*3+2];out[q*3]=x*cs+z*sn;out[q*3+2]=-x*sn+z*cs}}}
   {const sw=.022*A*Math.sin(ph),br=.006*Math.sin(simT*1.7+b.p0);for(let q=0;q<15;q++)out[q*3]+=sw*(q>=10?.3:1);for(const q of [0,1,2,3,14])out[q*3+1]+=br*(q===14?.5:1)}
+  // голова: наклоны (смотрит в телефон, грустит, удивляется) и переминание с ноги на ногу
+  if(b.hd){out[0]+=b.hd[0];out[1]+=b.hd[1];out[2]+=b.hd[2]}if(b.gs==='shrug'&&b.gw>.01){out[7]+=.04*b.gw;out[10]+=.04*b.gw}
+  if(A<.05&&b.person){const ws=Math.sin(simT*.35+b.p0*1.7)*.018;for(const q of [0,1,2,3,4,5,6,7,8,9,14])out[q*3]+=ws}
   const kn=b.kn||0,ft=simT-(b.hitT||-9);let l=Math.max(b.lean,.75*c)+.32*kn+(b.col&&b.col.kind!=='knee'&&!kn?.12:0);let hk=0,hx=0,hz=-1;if(ft<.6){hk=Math.sin(ft/.6*Math.PI)*Math.exp(-ft*1.5);if(b.hd){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);hx=b.hd[0]*cs-b.hd[1]*sn;hz=b.hd[0]*sn+b.hd[1]*cs}l+=.4*hk*hz}
   if(b.dblT>simT){const t0=b.dblT-1.5,e=Math.max(0,Math.min(1,(simT-t0)/.15,(b.dblT-simT)/.5));l+=.55*e;b._dbl=e}else b._dbl=0;if(b.clutch&&b.clutch.both&&!kn)l+=.13;const cl=Math.cos(l),sl=Math.sin(l);
   for(const q of [0,1,2,3,4,5,6,7,14]){const dy=out[q*3+1]-.95,dz=out[q*3+2];out[q*3+1]=hipY+dy*cl-dz*sl;out[q*3+2]=dy*sl+dz*cl}
@@ -719,7 +723,39 @@ function brainAll(dt){jackTick();npcSpawn();trafTick();robTick(dt);
   // спящих людей рядом с едущей тачкой будим (иначе машина проедет сквозь)
   for(const c of bodies){if(c.dead||c.kind!=='car'||c.asleep||!(Math.abs(c.vf||0)>.4))continue;const C=c.low.c;for(const r of bodies)if(!r.dead&&r.kind==='rag'&&r.asleep&&!r.inCar){const j=(r.p0+14)*3;if(Math.hypot(X[j]-C[0],X[j+2]-C[2])<5.5)wakeBody(r)}}
   for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.person)continue;brain(b,dt)}}
-function brain(b,dt){
+// руки для жестов (локальные координаты: x — вбок, y — вверх, z — вперёд)
+function gestArm(k,sd,t){const R=sd>0;switch(k){
+  case 'hips':return[sd*.33,1.17,-.06,sd*.17,1.0,.03];
+  case 'cross':return[sd*.21,1.2,.13,-sd*.09,1.27,.17];
+  case 'phone':return R?[.17,1.2,.13,.05,1.34,.3]:[-.2,1.2,.1,-.02,1.31,.27];
+  case 'wave':return R?[.32,1.6,.05,.36+Math.sin(t*9)*.07,1.88,.06]:null;
+  case 'scratch':return R?[.3,1.56,.06,.08,1.79,.02]:null;
+  case 'shrug':return[sd*.25,1.22,.08,sd*.33,1.3,.2];
+  case 'cheer':return[sd*.28,1.66,.02,sd*.24+Math.sin(t*8)*.03,1.96,.05];
+  case 'cover':return[sd*.24,1.58,.16,sd*.07,1.82,.1];
+  case 'face':return R?[.2,1.36,.2,.04,1.62,.13]:null;
+  case 'think':return R?[.15,1.24,.16,.03,1.52,.12]:[-.16,1.2,.1,.07,1.22,.14];
+  case 'talk':{const w=Math.sin(t*3.1+sd)*.05;return[sd*.2,1.18,.1,sd*.16+w,1.24+Math.abs(w),.3]}
+  case 'point':return R?[.18,1.44,.26,.15,1.48,.55]:null;
+  case 'stretch':return[sd*.2,1.68,-.02,sd*.1,1.98,-.02];
+  case 'pocket':return[sd*.26,1.15,-.02,sd*.17,.95,.03]}return null}
+const GEST_HD={phone:[0,-.035,.05],face:[0,-.03,.04],think:[.015,-.01,.02],cheer:[0,.01,-.02],cover:[0,-.04,.05],shrug:[.02,0,0],stretch:[0,.02,-.04]};
+const IDLE_G=['hips','cross','phone','scratch','pocket','think','stretch','shrug','talk','phone','cross','pocket'];
+function emo(b,k,d){b.emo={k,t:simT+d}}
+function gest(b,k,d){if(b===player&&playing)return;b.gs=k;b.gT=simT+d;if(b.asleep&&cam.position.distanceTo(jcV.set(X[b.p0*3],X[b.p0*3+1],X[b.p0*3+2]))<35)wakeBody(b)}
+function lifeTick(b,dt){if(b.life!=='ok'||b.state!=='up'||b.inCar){b.gw=Math.max(0,(b.gw||0)-dt*3);if(b.gw<=0)b.gs=null;b.hd=null;return}
+  const pl=b===player&&playing,sp=Math.hypot(b.mv[0],b.mv[1]),sc=b.scared>simT,P=pel(b);
+  if(!pl){// реакции
+    if(sc&&b.gs!=='cover'&&Math.random()<.02&&sp<1.5){gest(b,'cover',2);emo(b,'surprise',1.5)}
+    if(b.wasSc&&!sc){b.wasSc=0;if(Math.random()<.6){gest(b,Math.random()<.5?'face':'shrug',2.2);emo(b,'sad',4)}}if(sc)b.wasSc=1;
+    if(player&&playing&&!player.dead&&!sc&&simT>(b.hiT||0)){const Q=pel(player),d=Math.hypot(Q[0]-P[0],Q[2]-P[2]);if(d<3.2&&sp<.5){b.hiT=simT+25+Math.random()*20;if(b.face==null){b.face=Math.atan2(Q[0]-P[0],Q[2]-P[2]);setTimeout(()=>{if(!b.dead&&b.beh!=='player')b.face=null},2600)}if(player.aimT>simT){gest(b,'cover',2.5);emo(b,'surprise',2.5)}else{gest(b,Math.random()<.7?'wave':'talk',2.2);emo(b,'happy',3);if(Math.random()<.5)say(b,pick(['Привет!','Здравствуйте!','О, привет!','Хорошего дня!','Как дела?']))}}}
+    // сами по себе: жест, когда стоят на месте
+    if(!b.gs&&sp<.2&&!sc&&simT>(b.gNext||0)){b.gNext=simT+5+Math.random()*9;if(Math.random()<.65){const k=pick(IDLE_G);gest(b,k,2.5+Math.random()*4);if(k==='talk')emo(b,'talk',3);else if(k==='think')emo(b,'think',3);else if(k==='phone'&&Math.random()<.4)emo(b,Math.random()<.5?'laugh':'surprise',1.5);else if(Math.random()<.3)emo(b,'happy',2.5)}}
+    if(b.gs&&sp>1.2&&b.gs!=='cover'&&b.gs!=='talk'&&b.gs!=='phone')b.gT=Math.min(b.gT,simT)}
+  if(b.gs&&simT>b.gT)b.gw=Math.max(0,(b.gw||0)-dt*2.5);else if(b.gs)b.gw=Math.min(1,(b.gw||0)+dt*3);if(b.gs&&b.gw<=0&&simT>b.gT)b.gs=null;
+  const hd=b.gs&&GEST_HD[b.gs],e=b.emo&&b.emo.t>simT?b.emo.k:null,w=b.gw||0;let tx=0,ty=0,tz=0;if(hd){tx=hd[0]*w;ty=hd[1]*w;tz=hd[2]*w}if(e==='sad'){ty-=.025;tz+=.03}if(e==='surprise'){ty+=.008;tz-=.015}if(e==='laugh'){tz-=.02+Math.abs(Math.sin(simT*11))*.01}
+  if(!b.hd)b.hd=[0,0,0];b.hd[0]+=(tx-b.hd[0])*.1;b.hd[1]+=(ty-b.hd[1])*.1;b.hd[2]+=(tz-b.hd[2])*.1}
+function brain(b,dt){lifeTick(b,dt);
   bloodTick(b,dt);if(b.life==='ok')painTick(b,dt);
   if(b.life==='ko'&&simT>b.koT){b.life='ok';statsDirty=true}
   if(b.inCar||b.life!=='ok'){b.mv[0]=b.mv[1]=0;return}
@@ -769,7 +805,7 @@ function panic(x,z,r){for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.perso
 function provoke(v,a){v.punchedT=simT;v.lastAtt=a;v.hurtT=simT;const A=a?pel(a):[cam.position.x,0,cam.position.z];v.threat=[A[0],A[2]];if(v.beh==='flee'||(v.beh==='none'&&v.wander))v.scared=simT+7}
 function findTarget(b,P){let best=null,bd=40;for(const o of bodies){if(o.dead||o.kind!=='rag'||!o.person||o===b||o.inCar||o.life!=='ok'||o.state==='down')continue;const Q=pel(o),d=Math.hypot(Q[0]-P[0],Q[2]-P[2]);if(d<bd){bd=d;best=o}}return best}
 function runFrom(b,P,T,s){const dx=P[0]-T[0],dz=P[2]-T[1],d=Math.hypot(dx,dz)||1e-3;if(d>28){b.scared=0;return}b.mv[0]=dx/d*s;b.mv[1]=dz/d*s}
-function say(b,t){if(!b||b.dead)return;const j=b.p0*3;popAt(X[j],X[j+1]+.45,X[j+2],t);speak(t,b)}
+function say(b,t){if(!b||b.dead)return;if(!(b.emo&&b.emo.t>simT&&b.emo.k!=='talk'))emo(b,'talk',Math.min(3,.8+t.length*.05));const j=b.p0*3;popAt(X[j],X[j+1]+.45,X[j+2],t);speak(t,b)}
 function speak(t,b){if(muted||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';if(!optVoice)return;const fem=b&&b.look&&b.look.f;u.pitch=fem?1.25:.85;u.rate=1.05;const vs=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));if(vs.length)u.voice=vs[(b?b.p0:0)%vs.length];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function walkTo(b,P,x,z,run){const dx=x-P[0],dz=z-P[2],d=Math.hypot(dx,dz);if(d<.6)return true;const s=run||d>6?3.8:1.6;b.mv[0]=dx/d*s;b.mv[1]=dz/d*s;return false}
 function cmdStep(b,P,dt){const c=b.cmd;if(simT>c.until){b.cmd=null;return false}
@@ -1101,7 +1137,7 @@ function makeDummyMesh(b){const g=new THREE.Group();b.mesh=g;const lk=b.look;con
   b.torso=add(torsoGeo(lk));b.hands=[[4,6],[5,7]].map(([a,q])=>({a,q,m:add(handGeo(lk))}));b.feet=[[10,12],[11,13]].map(([a,q])=>({a,q,m:add(shoeGeo(lk))}));
   if(lk.dummy){const hg=new THREE.SphereGeometry(1,22,16);hg.scale(HR[0]*1.05,HR[1]*1.05,HR[2]*1.05);hg.rotateY(-Math.PI/2);b.head=add(hg,headM)}else{b.head=add(headGeo(lk,true));{const eM=new THREE.MeshStandardMaterial({color:lk.eye,roughness:.3}),pM=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.2}),brM=new THREE.MeshStandardMaterial({color:lk.hair,roughness:.9});
     b.eyes=[-1,1].map(s=>{const g=new THREE.Group();const ir=new THREE.Mesh(sphG,eM);ir.scale.set(.0092,.0092,.006);const pu=new THREE.Mesh(sphG,pM);pu.scale.set(.0045,.0045,.003);pu.position.z=.0057;g.add(ir,pu);const F=lk.fc||FC0;g.position.set(s*F.es,F.ey,.0975);g.userData={s,ex:F.es,ey:F.ey,es:F.eS};g.scale.setScalar(F.eS);b.head.add(g);return g});
-    b.brows=[-1,1].map(s=>{const F=lk.fc||FC0,m=new THREE.Mesh(new THREE.BoxGeometry(.032,.0068*F.bT,.011),brM);m.position.set(s*(F.es+.003),F.ey+F.by,.094);m.rotation.z=s*F.bA;m.userData={s,bx:F.es+.003,by:F.ey+F.by,ba:F.bA};b.head.add(m);return m})}const fm=new THREE.MeshStandardMaterial({color:lk.skin,roughness:.7});b.lids=[-1,1].map(s=>{const m=new THREE.Mesh(sphG,fm);const F=lk.fc||FC0;m.scale.set(.019*F.eS,.0115*F.eS,.009);m.position.set(s*F.es,F.ey+.002,.0985);m.visible=false;b.head.add(m);return m});b.mouthO=new THREE.Mesh(sphG,mouthM);b.mouthO.scale.set(.02,.013,.008);b.mouthO.position.set(0,-.054,.097);b.mouthO.visible=false;b.head.add(b.mouthO)}
+    b.brows=[-1,1].map(s=>{const F=lk.fc||FC0,m=new THREE.Mesh(new THREE.BoxGeometry(.032,.0068*F.bT,.011),brM);m.position.set(s*(F.es+.003),F.ey+F.by,.094);m.rotation.z=s*F.bA;m.userData={s,bx:F.es+.003,by:F.ey+F.by,ba:F.bA};b.head.add(m);return m})}const fm=new THREE.MeshStandardMaterial({color:lk.skin,roughness:.7});b.lids=[-1,1].map(s=>{const m=new THREE.Mesh(sphG,fm);const F=lk.fc||FC0;m.scale.set(.019*F.eS,.0115*F.eS,.009);m.position.set(s*F.es,F.ey+.009,.0985);m.userData.y0=F.ey+.009;m.userData.k=F.eS;m.visible=false;b.head.add(m);return m});b.mouthO=new THREE.Mesh(sphG,mouthM);b.mouthO.scale.set(.02,.013,.008);b.mouthO.position.set(0,-.054,.097);b.mouthO.visible=false;b.head.add(b.mouthO)}
   scene.add(g);b.onKill=()=>scene.remove(g)}
 const va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),vr=new THREE.Vector3(),vu=new THREE.Vector3(),vf=new THREE.Vector3(),mt=new THREE.Matrix4();
 const t1=new THREE.Vector3(),t2=new THREE.Vector3(),t3=new THREE.Vector3(),tU=new THREE.Vector3(),tF=new THREE.Vector3(),tR=new THREE.Vector3();
@@ -1119,17 +1155,23 @@ function drawDummy(b){const p=q=>b.p0+q,dm=b.look.dummy;
   if(dm)b.head.material=b.broken.has(0)?bodyBrkM:headM;
   drawWounds(b);drawMarks(b);if(b.wm)drawWpn(b);
   if(b.lids)faceTick(b)}
+const JCG=new THREE.SphereGeometry(1,12,9),JCM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7});let JC=null,jcN=0;const jcV=new THREE.Vector3(),jcM4=new THREE.Matrix4(),jcC=new THREE.Color();
+function jcBegin(){if(!JC){JC=new THREE.InstancedMesh(JCG,JCM,640);JC.castShadow=true;JC.frustumCulled=false;JC.count=0;scene.add(JC)}jcN=0}
+function jcEnd(){if(!JC)return;JC.count=jcN;JC.instanceMatrix.needsUpdate=true;if(JC.instanceColor)JC.instanceColor.needsUpdate=true}
+// плечи, локти, колени, лодыжки: круглые «шарниры» в цвет одежды — без щелей и «трубочек»
+function jcDraw(b){if(!JC||!b.mesh||!b.mesh.visible||jcN>620||(b.cut&&b.cut.size))return;const lk=b.look||{};if(!b.jcc){const sh=lk.jacket||lk.shirt||lk.skin,S=lk.skin||'#e0b090',pa=lk.pants||'#333';b.jcc=[[2,.057,sh],[3,.057,sh],[4,.046,lk.longSl||lk.dummy?sh:S],[5,.046,lk.longSl||lk.dummy?sh:S],[10,.059,lk.shorts?S:pa],[11,.059,lk.shorts?S:pa],[12,.041,lk.shorts?S:pa],[13,.041,lk.shorts?S:pa]].map(([q,r,c])=>[q,r,new THREE.Color(c)])}
+  for(const [q,r,c] of b.jcc){PX(b.p0+q,jcV);jcM4.makeScale(r,r,r).setPosition(jcV);JC.setMatrixAt(jcN,jcM4);JC.setColorAt(jcN,c);jcN++}}
 function faceTick(b){const f=b.fc||(b.fc={bl:simT+1+Math.random()*4,blE:0,st:0,tx:0,ty:0,sx:0,sy:0});const dead=b.life==='dead',ko=b.life!=='ok',p=b.pain||0,sc=b.scared>simT,ag=!ko&&(b.beh==='aggr'||(b.beh==='defend'&&simT-(b.hurtT||-99)<20)),scr=b.hu>simT,dz=b.dazeT>simT;
-  let lid=0;if(!ko){if(simT>f.bl){f.blE=simT+.12;f.bl=simT+1.6+Math.random()*4.5}if(f.blE>simT)lid=1}
+  const E=!ko&&b.emo&&b.emo.t>simT?b.emo.k:null;let lid=0;if(!ko){if(simT>f.bl){f.blE=simT+.12;f.bl=simT+1.6+Math.random()*4.5}if(f.blE>simT)lid=1}if(E==='happy'||E==='laugh')lid=Math.max(lid,.28);if(E==='sad')lid=Math.max(lid,.32);
   lid=Math.max(lid,dead?.4:ko?1:p>.6?.55:p>.35?.3:0,dz?.4:0);if(sc&&!ko&&f.blE<simT)lid=0;
-  for(const m of b.lids){m.visible=lid>.02;m.scale.y=.006+.012*lid;m.position.y=.021-.006*lid}
+  for(const m of b.lids){const k=m.userData.k||1;m.visible=lid>.02;m.scale.y=(.006+.012*lid)*k;m.position.y=(m.userData.y0||.021)-.006*lid*k}
   // взгляд: короткие движения глаз, у испуганных — чаще; мёртвый — застывший
   if(!dead&&simT>f.st){f.st=simT+(sc?.15:.5)+Math.random()*(sc?.4:1.8);f.tx=(Math.random()-.5)*(sc?.012:.008);f.ty=(Math.random()-.5)*.005;if(dz){f.tx=Math.sin(simT*9)*.006}}
-  f.sx+=(f.tx-f.sx)*.4;f.sy+=(f.ty-f.sy)*.4;if(b.eyes)for(const e of b.eyes){const u=e.userData;e.position.x=u.s*u.ex+f.sx;e.position.y=u.ey+f.sy;e.scale.setScalar((sc&&!ko?1.12:1)*u.es)}
+  f.sx+=(f.tx-f.sx)*.4;f.sy+=(f.ty-f.sy)*.4;if(b.eyes)for(const e of b.eyes){const u=e.userData;e.position.x=u.s*u.ex+f.sx;e.position.y=u.ey+f.sy;e.scale.setScalar((sc&&!ko||E==='surprise'?1.14:1)*u.es)}
   // брови: боль — домиком, злость — сведены вниз, страх — подняты
-  if(b.brows)for(const m of b.brows){const u=m.userData,s=u.s;let rz=u.ba,y=u.by;if(ko){rz=-.05}else if(ag){rz=.34;y=u.by-.004}else if(sc){rz=-.22;y=u.by+.007}else if(p>.3){rz=u.ba-.38*Math.min(1,p);y=u.by+.001}m.rotation.z=s*rz;m.position.y=y}
+  if(b.brows)for(const m of b.brows){const u=m.userData,s=u.s;let rz=u.ba,y=u.by;if(ko){rz=-.05}else if(ag||E==='angry'){rz=.34;y=u.by-.004}else if(sc){rz=-.22;y=u.by+.007}else if(p>.3){rz=u.ba-.38*Math.min(1,p);y=u.by+.001}else if(E==='surprise'){rz=u.ba-.08;y=u.by+.011}else if(E==='sad'){rz=-.32;y=u.by+.003}else if(E==='happy'||E==='laugh'){rz=u.ba-.06;y=u.by+.004}else if(E==='think'){rz=s>0?u.ba-.2:u.ba+.1;y=u.by+(s>0?.006:0)}m.rotation.z=s*rz;m.position.y=y}
   // рот
-  const mo=b.mouthO;let sx=0,sy=0;if(dead){sx=.014;sy=.01}else if(scr){sx=.02;sy=.016}else if(ko){sx=.01;sy=.006}else if(p>.45){sx=.024;sy=.006+.004*Math.abs(Math.sin(simT*2))}else if(sc){sx=.013;sy=.009}else if(dz){sx=.01;sy=.005}
+  const mo=b.mouthO;let sx=0,sy=0;if(dead){sx=.014;sy=.01}else if(scr){sx=.02;sy=.016}else if(ko){sx=.01;sy=.006}else if(p>.45){sx=.024;sy=.006+.004*Math.abs(Math.sin(simT*2))}else if(sc){sx=.013;sy=.009}else if(dz){sx=.01;sy=.005}else if(E==='surprise'){sx=.011;sy=.013}else if(E==='laugh'){sx=.02;sy=.006+.008*Math.abs(Math.sin(simT*11))}else if(E==='happy'){sx=.019;sy=.0045}else if(E==='talk'){sx=.014;sy=.003+.007*Math.abs(Math.sin(simT*13+b.p0))}
   mo.visible=sx>0;if(sx)mo.scale.set(sx,sy,.008)}
 // следы на коже: царапины/ссадины (1) и синяки (2) — видны всегда, без крови тоже
 const scrM=new THREE.MeshStandardMaterial({color:0xa3362a,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2}),bruM=new THREE.MeshStandardMaterial({color:0x553a66,roughness:.8,transparent:true,opacity:.82,polygonOffset:true,polygonOffsetFactor:-2});
@@ -2518,7 +2560,7 @@ function renderDet(d){if(!d){$('detB').innerHTML='Выбери человека'
   $('detB').innerHTML=h;drawMini(d,$('detC').getContext('2d'),2)}
 $('sD').onclick=()=>{$('det').hidden=false;renderDet(focusDummy&&!focusDummy.dead?focusDummy:null)};$('detX').onclick=()=>$('det').hidden=true;$('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').hidden=true});
 function updStats(){if(statsDirty){statsDirty=false;const d=focusDummy&&!focusDummy.dead?focusDummy:null;
-    $('sT').textContent=d?(d.person?(d===player&&playing?'🕹 Ты · ':'🧑 ')+d.name+' · '+BEH[d.beh][0]+' '+BEH[d.beh][1]:'🧍 '+d.name):'🧑 Человек';$('sS').textContent=d?statusOf(d):'';$('sS').style.color=d?SCOL:'';if(!$('det').hidden)renderDet(d);$('sI').textContent=d?d.nBz+' / '+d.nSc:'—';
+    $('sT').textContent=d?(d.person?(d===player&&playing?'🕹 Ты · ':'🧑 ')+d.name+' · '+(BEH[d.beh]||['',''])[0]+' '+(BEH[d.beh]||['',''])[1]:'🧍 '+d.name):'🧑 Человек';$('sS').textContent=d?statusOf(d):'';$('sS').style.color=d?SCOL:'';if(!$('det').hidden)renderDet(d);$('sI').textContent=d?d.nBz+' / '+d.nSc:'—';
     $('sB').textContent=d?d.broken.size+' из '+BONES.length:'—';$('sG').textContent=d&&d.maxG>3?Math.round(d.maxG)+' g':'—';$('sV').textContent=d&&d.maxV>1?Math.round(d.maxV*3.6)+' км/ч':'—';
     $('sH').textContent=d?Math.max(0,Math.round(d.spawnY-Math.max(0,d.minY)))+' м':'—';$('sL').textContent=d&&d.brkList.length?'💢 '+d.brkList.slice(0,6).join(', ')+(d.brkList.length>6?'…':''):'';drawMini(d)}
   if(recDirty){recDirty=false;LS.set('cl_rec',REC.b);$('rB').textContent=REC.b;$('rW').textContent=REC.w;$('rC').textContent=REC.c}}
@@ -2531,7 +2573,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   readDrive();const ts=SPD[spI];acc+=dt*ts;let n=0,sim=0;const NM=TOUCH?4:6;while(acc>=H&&n<NM){step();acc-=H;n++;sim+=H}if(n>=NM)acc=0;
   if(sim>0){postFrame(sim);bloodUpdate(sim);brainAll(sim);projUpdate(sim);slabUpdate(sim)}droneCtl(dt);fxUpdate(dt);
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((2+k*12)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m);flashes[i].l.intensity=0;flashes.splice(i,1)}
-  drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}
+  drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();
   if(focusDummy&&focusDummy.inCar===null&&focus===crashCar&&focusDummy.ejected&&simT-focusDummy.ejected<.05)focus=focusDummy;
   robikTick(dt);camApply(dt);updStats();render()}
 
@@ -2603,7 +2645,7 @@ function robikTick(dt){const R=RBK;if(!R)return;const m=R.m,pl=playing&&player&&
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={scene,THREE,get cam3(){return cam},get RBK(){return RBK},robikSpawn,robTalk,get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={scene,THREE,get cam3(){return cam},get RBK(){return RBK},robikSpawn,robTalk,get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 window.CL.cmd=(t,k)=>{openCmd(t);giveCmd(k)};window.CL.enterCar=c=>{useCar()};
 requestAnimationFrame(frame);
 </script>
