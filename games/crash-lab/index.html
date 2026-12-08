@@ -684,24 +684,28 @@ let optVoice=LS.get('cl_voice','1')!=='0';let npcT=0,trafT=0;const TRAF=[];let o
 function trafTick(){
   for(let n=TRAF.length-1;n>=0;n--){const c=TRAF[n];const d=c.driver;if(c.dead){TRAF.splice(n,1);continue}
     if(!c.ai||!d||d.dead||d.inCar!==c||d.life!=='ok'||control===c){if(control!==c)c.in={t:0,b:1,s:0};c.ai=null;TRAF.splice(n,1);continue}
-    const C=c.low.c,A=c.low.ax,ai=c.ai,fx=A[6],fz=A[8],vf=c.vf||0;
-    if(ai.keep){if(ai.wait){c.in={t:0,b:1,s:0};continue}const far=curMap==='city'?(ai.dir>0&&C[2]>28)||(ai.dir<0&&C[2]<-86):Math.abs(C[2])>70;if(far&&!ai.ut){ai.ut=1;ai.dir*=-1;ai.x=curMap==='city'?(ai.dir>0?2:-2):-ai.x}if(ai.ut&&Math.abs(Math.atan2(fx*ai.dir,fz*ai.dir))<.4)ai.ut=0}
-    else if(curMap!=='city'||(ai.dir>0&&C[2]>33)||(ai.dir<0&&C[2]<-91)){killBody(d);killBody(c);TRAF.splice(n,1);continue}
+    const ai=c.ai,RX=ai.ax==='x',C0=c.low.c,A=c.low.ax,C=RX?[-C0[2],C0[1],C0[0]]:C0,fx=RX?-A[8]:A[6],fz=RX?A[6]:A[8],vf=c.vf||0,rp=o=>RX?[-o[2],o[1],o[0]]:o,zA=ai.a1!=null?ai.a1:31,zB=ai.a0!=null?ai.a0:-88;
+    if(ai.keep){if(ai.wait){c.in={t:0,b:1,s:0};continue}const far=curMap==='city'?(ai.dir>0&&C[2]>zA-3)||(ai.dir<0&&C[2]<zB+2):Math.abs(C[2])>70;if(far&&!ai.ut){ai.ut=1;ai.dir*=-1;ai.x=curMap==='city'?(ai.rc||0)+ai.dir*2:-ai.x}if(ai.ut&&Math.abs(Math.atan2(fx*ai.dir,fz*ai.dir))<.4)ai.ut=0}
+    else if(curMap!=='city'||(ai.dir>0&&C[2]>zA+2)||(ai.dir<0&&C[2]<zB-3)){killBody(d);killBody(c);TRAF.splice(n,1);continue}
     if(c.asleep)wakeBody(c,true);
     const e=C[0]-ai.x,hd=Math.atan2(fx*ai.dir,fz*ai.dir),st=Math.max(-1,Math.min(1,-(.32*e*ai.dir+1.7*hd)));
-    if(ai.ov){const P=ai.ov.low.c;if(ai.ov.dead||(P[2]-C[2])*ai.dir<-7){ai.ov=null;ai.x=ai.x0}}
-    let blk=false,bo=null;const look=5+Math.max(0,vf)*1.3;for(const o of bodies){if(o===c||o.dead||o===d||(o.kind!=='rag'&&o.kind!=='car')||(o.kind==='rag'&&o.inCar))continue;const P=o.kind==='car'?o.low.c:pel(o),dx=P[0]-C[0],dz=P[2]-C[2],along=dz*ai.dir,lat=Math.abs(P[0]-ai.x);if(along>1.5&&along<look&&lat<(o.kind==='car'?1.9:1.6)){blk=true;bo=o;break}}
-    if(blk&&bo.kind==='car'&&!bo.ai&&Math.abs(bo.vf||0)<1&&!ai.ov){ai.bt=(ai.bt||0)+1/60;if(ai.bt>1.5){ai.ov=bo;ai.x=bo.low.c[0]-ai.dir*2.6;ai.bt=0}}else if(!blk)ai.bt=0;
+    if(ai.ov){const P=rp(ai.ov.low.c);if(ai.ov.dead||(P[2]-C[2])*ai.dir<-7){ai.ov=null;ai.x=ai.x0}}
+    let blk=false,bo=null;const look=5+Math.max(0,vf)*1.3;for(const o of bodies){if(o===c||o.dead||o===d||(o.kind!=='rag'&&o.kind!=='car')||(o.kind==='rag'&&o.inCar))continue;const P=rp(o.kind==='car'?o.low.c:pel(o)),dx=P[0]-C[0],dz=P[2]-C[2],along=dz*ai.dir,lat=Math.abs(P[0]-ai.x);if(along>1.5&&along<look&&lat<(o.kind==='car'?1.9:1.6)){blk=true;bo=o;break}}
+    if(blk&&bo.kind==='car'&&!bo.ai&&Math.abs(bo.vf||0)<1&&!ai.ov){ai.bt=(ai.bt||0)+1/60;if(ai.bt>1.5){ai.ov=bo;ai.x=rp(bo.low.c)[0]-ai.dir*2.6;ai.bt=0}}else if(!blk)ai.bt=0;
     c.in=blk?{t:0,b:vf>.5?1:0,s:st}:{t:vf<ai.v?1:0,b:vf>ai.v+3?1:0,s:st}}
   if(curMap!=='city')return;
-  if(!optTraffic||simT<trafT||TRAF.length>=(TOUCH?2:4))return;trafT=simT+3+Math.random()*4;
-  const dir=Math.random()<.5?1:-1,x=dir>0?2:-2,z=dir>0?-88:31;for(const o of bodies)if(!o.dead&&o.kind==="car"&&Math.abs(o.low.c[0]-x)<2.1&&Math.abs(o.low.c[2]-z)<10)return;
-  const ks=Object.keys(CARS),c=addCar(x,z,dir>0?0:Math.PI,{awake:true,model:pick(ks),kind:'person',beh:'none'});if(!c)return;c.ai={x,x0:x,dir,v:9+Math.random()*4};TRAF.push(c)}
+  if(!optTraffic||simT<trafT||TRAF.length>=(TOUCH?2:5))return;trafT=simT+2+Math.random()*3;
+  const R=pick(ROADS),dir=Math.random()<.5?1:-1,rc=R.ax==='x'?-R.c:R.c,lx=rc+dir*2,la=dir>0?R.a0:R.a1,x=R.ax==='x'?la:lx,z=R.ax==='x'?-lx:la;for(const o of bodies)if(!o.dead&&o.kind==="car"&&Math.hypot(o.low.c[0]-x,o.low.c[2]-z)<10)return;
+  const yaw=R.ax==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);const ks=Object.keys(CARS),c=addCar(x,z,yaw,{awake:true,model:pick(ks),kind:'person',beh:'none'});if(!c)return;c.ai={x:lx,x0:lx,rc,dir,ax:R.ax,a0:R.a0,a1:R.a1,v:9+Math.random()*4};TRAF.push(c)}
+// прямые дороги города: вдоль z (c — x центра) и вдоль x (c — z центра); a0..a1 — где ездить
+const ROADS=[{ax:'z',c:0,a0:-88,a1:31},{ax:'z',c:-46,a0:-108,a1:88},{ax:'z',c:46,a0:-108,a1:88},{ax:'z',c:84,a0:-108,a1:88},{ax:'z',c:152,a0:-108,a1:88},{ax:'x',c:22,a0:-110,a1:146},{ax:'x',c:-50,a0:-110,a1:146}];
+const inBld=(x,z,m)=>BLD.some(B=>!B.down&&x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m);
 
 // новые прохожие сами приходят в город
-function npcSpawn(){if(curMap!=='city'||simT<npcT)return;npcT=simT+7+Math.random()*8;let n=0,r=0;for(const b of bodies){if(b.dead||b.kind!=='rag')continue;r++;if(b.person&&b.wander&&b.life!=='dead'&&b.state!=='down')n++}
-  if(n>=(TOUCH?5:9)||r>=LIM.rag-2)return;const cz=cam.position.z,cx=cam.position.x;for(let tr=0;tr<20;tr++){const sd=Math.random()<.5?1:-1,z=-84+Math.random()*150;if(Math.abs(z-22)<8||Math.abs(z+40)<3||Math.hypot(sd*8.5-cx,z-cz)<22)continue;
-    const b=addDummy(sd*8.5,.02,z,Math.random()*6.28,'stand',null,{kind:'person',beh:pick(optAggr?['none','none','flee','defend','obey','aggr','aggr']:['none','none','flee','flee','defend','obey']),up:true});if(b)b.wander={x:sd*8.5,z0:-88,z1:70,sp:1.1+Math.random()*.6,wait:Math.random()*2};statsDirty=true;return}}
+function npcSpawn(){if(curMap!=='city'||simT<npcT)return;npcT=simT+4+Math.random()*5;let n=0,r=0;for(const b of bodies){if(b.dead||b.kind!=='rag')continue;r++;if(b.person&&b.wander&&(b.wander.x!=null||b.wander.zl!=null)&&b.life!=='dead'&&b.state!=='down')n++}
+  if(n>=(TOUCH?4:10)||r>=LIM.rag-2)return;const cz=cam.position.z,cx=cam.position.x;for(let tr=0;tr<30;tr++){const R=pick(ROADS),sd=Math.random()<.5?1:-1,off=R.c===0&&R.ax==='z'?8.5:7.2,a=R.a0+8+Math.random()*(R.a1-R.a0-16),lat=R.c+sd*off,x=R.ax==='x'?a:lat,z=R.ax==='x'?lat:a;
+    if(R.c===0&&R.ax==='z'&&(Math.abs(z-22)<8||Math.abs(z+40)<3))continue;if(Math.hypot(x-cx,z-cz)<22||inBld(x,z,1)||ROADS.some(q=>q!==R&&Math.abs((q.ax==='x'?z:x)-q.c)<6.5&&(q.ax==='x'?x:z)>q.a0&&(q.ax==='x'?x:z)<q.a1))continue;
+    const b=addDummy(x,.02,z,Math.random()*6.28,'stand',null,{kind:'person',beh:pick(optAggr?['none','none','flee','defend','obey','aggr','aggr']:['none','none','flee','flee','defend','obey']),up:true});if(b)b.wander=R.ax==='x'?{zl:lat,x0:R.a0+4,x1:R.a1-4,sp:1.1+Math.random()*.6,wait:Math.random()*2}:{x:lat,z0:R.c===0?-88:R.a0+4,z1:R.c===0?70:R.a1-4,sp:1.1+Math.random()*.6,wait:Math.random()*2};statsDirty=true;return}}
 function brainAll(dt){jackTick();npcSpawn();trafTick();robTick(dt);
   // спящих людей рядом с едущей тачкой будим (иначе машина проедет сквозь)
   for(const c of bodies){if(c.dead||c.kind!=='car'||c.asleep||!(Math.abs(c.vf||0)>.4))continue;const C=c.low.c;for(const r of bodies)if(!r.dead&&r.kind==='rag'&&r.asleep&&!r.inCar){const j=(r.p0+14)*3;if(Math.hypot(X[j]-C[0],X[j+2]-C[2])<5.5)wakeBody(r)}}
@@ -747,7 +751,8 @@ function wanderStep(b,P,dt){const w=b.wander;if(w.wait>0){w.wait-=dt;return}
   if(!w.t||Math.hypot(w.t[0]-P[0],w.t[1]-P[2])<.8||simT>w.tt){if(w.t){if(w.path&&w.path.length&&simT<=w.tt){w.t=w.path.shift();return}w.path=null;w.t=null;w.wait=1+Math.random()*4;return}
     if(w.cor){const q=pick(w.pts);let cz=w.cor[0],bd=1e9;for(const c of w.cor){const d=Math.abs(c-P[2])+Math.abs(c-q[1]);if(d<bd){bd=d;cz=c}}w.path=[[q[0],cz],[q[0]+(Math.random()-.5)*.5,q[1]]];w.t=[P[0],cz]}
     else if(w.pts){const q=pick(w.pts);w.t=[q[0]+(Math.random()-.5)*.8,q[1]+(Math.random()-.5)*.8]}else if(w.area){const a=w.area;for(let k=0;k<8;k++){w.t=[a[0]+Math.random()*(a[1]-a[0]),a[2]+Math.random()*(a[3]-a[2])];if(avFree(w.t[0],w.t[1],.8))break}}
-    else{const z=Math.max(w.z0,Math.min(w.z1,P[2]+(Math.random()<.5?-1:1)*(6+Math.random()*16)));w.t=[w.x+(Math.random()-.5)*1.2,z]}w.tt=simT+25}
+    else if(w.zl!=null){let x=P[0];for(let k=0;k<6;k++){x=Math.max(w.x0,Math.min(w.x1,P[0]+(Math.random()<.5?-1:1)*(6+Math.random()*16)));if(!inBld(x,w.zl,.6))break}w.t=[x,w.zl+(Math.random()-.5)*1.2]}
+    else{let z=P[2];for(let k=0;k<6;k++){z=Math.max(w.z0,Math.min(w.z1,P[2]+(Math.random()<.5?-1:1)*(6+Math.random()*16)));if(!inBld(w.x,z,.6))break}w.t=[w.x+(Math.random()-.5)*1.2,z]}w.tt=simT+25}
   const dx=w.t[0]-P[0],dz=w.t[1]-P[2],d=Math.hypot(dx,dz)||1;let ux=dx/d,uz=dz/d;if(AV.length&&curMap==='city'){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}b.mv[0]=ux*w.sp;b.mv[1]=uz*w.sp;
   if(Math.hypot(PV[(b.p0+8)*3],PV[(b.p0+8)*3+2])<.15){w.stk=(w.stk||0)+dt;if(w.stk>3){w.stk=0;w.path=null;w.t=null;w.wait=.3}}else w.stk=0}
 // выстрел/взрыв рядом — убегающие и прохожие в панике
@@ -1857,7 +1862,7 @@ const MAPS={
       for(const [x,z,y] of [[4.6,-30,0],[4.6,-20,0],[-4.6,-4,Math.PI],[4.6,10,0],[-4.6,30,Math.PI]])addCar(x,z,y,{driver:false});
       crate(-11.6,-40);crate(-11.6,-39.2);crate(-11.6,-39.6,.7);
       // прохожие гуляют по тротуарам
-      npcT=simT+12;const nP=TOUCH?3:6,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
+      npcT=simT+2;const nP=TOUCH?2:3,BH=['none','flee','defend','none','flee','defend','flee','obey'];let s2=5;const R2=()=>(s2=(s2*16807)%2147483647)/2147483647;
       const used=[];for(let i=0;i<nP;i++){const sd=i%2?1:-1;let z,tr=0;do{z=-84+R2()*150}while((Math.abs(z-22)<8||Math.abs(z+40)<3||used.some(u=>u[0]===sd&&Math.abs(u[1]-z)<5))&&++tr<50);used.push([sd,z]);const b=addDummy(sd*8.5,.02,z,R2()*6.28,'stand',null,{kind:'person',beh:BH[i],up:true});if(b)b.wander={x:sd*8.5,z0:-88,z1:70,sp:1.1+R2()*.6,wait:R2()*3}}}},
   cliff:{n:'Обрыв',e:'⛰️',d:'Скала высотой 30 м. Разгонись по краю и улети вниз — на стены, дом и ящики',crash:{x:0,z:-62,yaw:0,y:30},cam:[0,13,-4,-1.2,.33,80],
     build(){const rockM=new THREE.MeshStandardMaterial({color:0x8a7f72,roughness:1});
@@ -2051,7 +2056,7 @@ function camCrash(){follow=true;camS.yaw=-1.25;camS.pitch=.22;camS.dist=24;if(cr
 function crashGo(){if(crashCar&&!crashCar.dead){killBody(crashCar.driver);killBody(crashCar)}{const c=MAPS[curMap].crash;crashCar=addCar(c.x,c.z,c.yaw,{belt:optBelt,awake:true,y:c.y||0,model:optModel,kind:optKind})}if(!crashCar)return toast('Слишком много всего — нажми 🧹');
   crashCar.auto=optV/3.6;crashCar.crashV=optV/3.6;focus=crashCar;focusDummy=crashCar.driver;camCrash();statsDirty=true;toast('Разгон до '+optV+' км/ч…');sfx('rev',1)}
 function rebuildWall(){resetAll()}
-const LIM={rag:TOUCH?14:26,car:8,ball:16};
+const LIM={rag:TOUCH?16:32,car:10,ball:16};
 function limit(kind){const list=bodies.filter(b=>!b.dead&&b.kind===kind&&b!==crashCar&&b!==player&&!(kind==='rag'&&b.inCar));while(list.length>=LIM[kind]){const o=list.shift();if(o.driver)killBody(o.driver);killBody(o)}}
 function useTool(cx,cy){audioInit();const p=pickPoint(cx,cy);
   if(tool==='dummy'){if(!p)return;limit('rag');const d=addDummy(p.x,p.y+optH+.02,p.z,camS.yaw,'stand',null,{kind:optKind,beh:optBeh,up:optH===0});if(d){focus=d;statsDirty=true;if(optH>=15){camS.dist=Math.max(camS.dist,optH*.9)}}}
