@@ -930,6 +930,13 @@ asphT.wrapT=THREE.RepeatWrapping;asphT.repeat.set(1,6);
 const paveT=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#a9adb3';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<4;x++){const v=160+Math.random()*24|0;g.fillStyle='rgb('+v+','+(v+2)+','+(v+6)+')';g.fillRect(x*64+2,y*64+2,60,60)}
   for(let i=0;i<4000;i++){const v=Math.random()*255|0;g.fillStyle='rgba('+v+','+v+','+v+',.07)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}},1);
 const mapG=new THREE.Group();scene.add(mapG);const roadM=new THREE.MeshStandardMaterial({map:asphT,roughness:.9});
+const asphPT=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#3a3d42';g.fillRect(0,0,w,h);for(let i=0;i<800;i++){g.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},255,.05)`;g.fillRect(Math.random()*w,Math.random()*h,1,1)}});
+function crossings(xs,zs){const pm=new THREE.MeshStandardMaterial({map:(()=>{const t=asphPT.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t})(),roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-14});
+  const zm=new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.6,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-18}),G=[];const pl=(w,l,x,z)=>{const g=new THREE.PlaneGeometry(w,l);g.rotateX(-Math.PI/2);g.translate(x,.026,z);G.push(g)};
+  for(const [x,wx] of xs)for(const [z,wz] of zs){const m=new THREE.Mesh(new THREE.PlaneGeometry(wx,wz),pm);m.rotation.x=-Math.PI/2;m.position.set(x,.024,z);m.receiveShadow=true;mapG.add(m);
+    for(const sd of [-1,1]){const zc=z+sd*(wz/2+1.7);for(let u=-wx/2+.6;u<=wx/2-.5;u+=1)pl(.5,2.6,x+u,zc);pl(wx/2-.4,.35,x+sd*(wx/4+.2)*-1,z+sd*(wz/2+3.4));
+      const xc=x+sd*(wx/2+1.7);for(let u=-wz/2+.6;u<=wz/2-.5;u+=1)pl(2.6,.5,xc,z+u);pl(.35,wz/2-.4,x+sd*(wx/2+3.4),z+sd*(wz/4+.2))}}
+  if(G.length){const g=mergeG(G);const m=new THREE.Mesh(g,zm);m.receiveShadow=true;mapG.add(m)}}
 function addRoad(x,z,w,len,yaw=0,y=.012){const t=asphT.clone();t.needsUpdate=true;t.repeat.set(1,len/18);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,len),new THREE.MeshStandardMaterial({map:t,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-Math.round(y*400)}));m.rotation.set(-Math.PI/2,0,yaw);m.position.set(x,y,z);m.receiveShadow=true;mapG.add(m);return m}
 // разметка краш-теста
 const stripeT=canvasTex(256,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#111':'#ffc21a';g.beginPath();g.moveTo(i*32,0);g.lineTo(i*32+32,0);g.lineTo(i*32,h);g.lineTo(i*32-32,h);g.fill()}});
@@ -1790,8 +1797,8 @@ const MAPS={
   city:{n:'Большой город',e:'🏙️',d:'Кварталы высоток, парк с фонтаном и детской площадкой, гипермаркет с покупателями и кассами. Краш-тест — в стену в конце улицы',crash:{x:-1.6,z:-70,yaw:0},cam:[0,3,0,-2.5,.42,40],
     build(){const pl=new THREE.Mesh(new THREE.PlaneGeometry(232,212),cityGM);if(!cityGM.map){const t=paveT.clone();t.needsUpdate=true;t.repeat.set(58,53);cityGM.map=t;cityGM.color.set(0xffffff);cityGM.needsUpdate=true}pl.rotation.x=-Math.PI/2;pl.position.set(0,.006,-10);pl.receiveShadow=true;mapG.add(pl);
       addRoad(0,-10,12,170);addRoad(0,22,10,232,Math.PI/2,.014);addRoad(0,-50,10,232,Math.PI/2,.016);addRoad(-46,-10,10,212,0,.018);addRoad(46,-10,10,212,0,.018);
-      cityBlocks();cityEast();
-      const swM=new THREE.MeshStandardMaterial({map:(()=>{const t=paveT.clone();t.needsUpdate=true;t.repeat.set(1,42);return t})(),roughness:.92});for(const [x,z,w,l] of [[-8.5,-10,4,170],[8.5,-10,4,170]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,l),swM);m.position.set(x,.08,z);m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);staticBox(x,.08,z,w/2,.08,l/2);STEPS.push({x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,h:.16})}
+      cityBlocks();cityEast();crossings([[0,12],[-46,10],[46,10],[84,10],[152,9]],[[22,10],[-50,10]]);
+      const swM=new THREE.MeshStandardMaterial({map:(()=>{const t=paveT.clone();t.needsUpdate=true;t.repeat.set(1,42);return t})(),roughness:.92});for(const [x,z,w,l] of [[-8.5,-75,4,40],[-8.5,-14,4,62],[-8.5,51,4,48],[8.5,-75,4,40],[8.5,-14,4,62],[8.5,51,4,48]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,l),swM);m.position.set(x,.08,z);m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);staticBox(x,.08,z,w/2,.08,l/2);STEPS.push({x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,h:.16})}
       addStatic(0,1,49.4,13,2,1.6,stripeM);
       wallRun(0,46,0,11.2,7,BRICK);
       buildHouse(16,-12,7.2,5.6,7,HOUSE);buildHouse(-16,-14,5.6,4.8,6,BLUE);buildHouse(-15,8,6.4,5.6,8,PINK);
