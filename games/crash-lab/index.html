@@ -948,8 +948,8 @@ const towerT=canvasTex(128,512,(g,w,h)=>{g.fillStyle='#b9bcc2';g.fillRect(0,0,w,
 towerT.wrapT=THREE.RepeatWrapping;towerT.repeat.set(1,5);
 const towerM=new THREE.MeshStandardMaterial({map:towerT,roughness:.95});
 // деревья (просто для красоты)
-{const trunk=new THREE.MeshStandardMaterial({color:0x6b4a2b}),leaf=new THREE.MeshStandardMaterial({color:0x3f7d3a,roughness:1});const tg=new THREE.CylinderGeometry(.18,.25,2.2,6),lg=new THREE.ConeGeometry(1.4,3.2,7);
-  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,r=48+Math.random()*90;const x=Math.cos(a)*r,z=Math.sin(a)*r;const t=new THREE.Mesh(tg,trunk);t.position.set(x,1.1,z);const l=new THREE.Mesh(lg,leaf);l.position.set(x,3.6,z);l.castShadow=true;scene.add(t,l)}}
+const FT=new THREE.Group();scene.add(FT);{const trunk=new THREE.MeshStandardMaterial({color:0x6b4a2b}),leaf=new THREE.MeshStandardMaterial({color:0x3f7d3a,roughness:1});const tg=new THREE.CylinderGeometry(.18,.25,2.2,6),lg=new THREE.ConeGeometry(1.4,3.2,7);
+  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,r=48+Math.random()*90;const x=Math.cos(a)*r,z=Math.sin(a)*r;const t=new THREE.Mesh(tg,trunk);t.position.set(x,1.1,z);const l=new THREE.Mesh(lg,leaf);l.position.set(x,3.6,z);l.castShadow=true;FT.add(t,l)}}
 
 // ---------- блоки: один InstancedMesh ----------
 const blkGeo=new THREE.BoxGeometry(1,1,1);const blkMat=new THREE.MeshStandardMaterial({roughness:.85,color:0xffffff});
@@ -1660,6 +1660,8 @@ function cityEast(){RW.length=0;REG.length=0;ROBUI=null;AV.length=0;const av=(x,
   wall(118,5.6,50,12,.8,.4,mktRedM,false);
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(16,3.2),signM('ГИПЕРМАРКЕТ','#c8232c'));m.position.set(118,7.4,49.7);m.rotation.y=Math.PI;mapG.add(m);addStatic(118,7.4,50.1,16.4,3.4,.3,mktRedM)}
   addStatic(118,6.15,66,44.4,.3,32.4,roofM2);MK.roof=staticMeshes[staticMeshes.length-1];
+  // потолок изнутри: светлые панели и лампы (снизу крыша не освещена)
+  {const C=new THREE.Group();const c=new THREE.Mesh(new THREE.PlaneGeometry(44,32),new THREE.MeshStandardMaterial({color:0xd5d8dd,emissive:0x7d8086,roughness:1}));c.rotation.x=Math.PI/2;c.position.set(118,5.99,66);C.add(c);const lm=new THREE.MeshBasicMaterial({color:0xfffbea});for(const x of [104,111,118,125,132])for(const z of [55,63,71,78]){const l=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.5),lm);l.rotation.x=Math.PI/2;l.position.set(x,5.97,z);C.add(l)}mapG.add(C);MK.ceil=C}
   // стеллажи с товарами
   const GC=['#e04a3a','#2f6fd6','#2f9e63','#f0b22c','#7a4ad0','#ff8a3a','#ffffff','#3ac6d0'];const gpS=TOUCH?2:5;
   for(const x of [101,107,113,123,129,135])for(const z of [62,73]){addBlock(x,1,z,1,2,8,0,'#c9ccd1',260);for(let k=0;k<gpS;k++){const zz=z-3.3+k*(6.6/Math.max(1,gpS-1)),sz=.3+R()*.2;addBlock(x+(R()-.5)*.4,2+sz/2+.01,zz,sz,sz,sz,R()*.6,pick(GC),5)}}
@@ -1681,7 +1683,7 @@ function cityEast(){RW.length=0;REG.length=0;ROBUI=null;AV.length=0;const av=(x,
 const cashM=new THREE.MeshStandardMaterial({color:0x4c9a52,roughness:.6,emissive:0x1d5a22,emissiveIntensity:.4}),bandM=new THREE.MeshStandardMaterial({color:0xf3e7b0,roughness:.6});
 function moneyAt(r){const g=new THREE.Group();for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.08),cashM);m.position.set((i%2)*.18-.09,i*.036,(i>>1)*.1-.05);const bd=new THREE.Mesh(new THREE.BoxGeometry(.03,.037,.085),bandM);m.add(bd);g.add(m)}g.position.set(r.x-.15,1.02,r.z+.3);mapG.add(g);r.m=g}
 function robTick(dt){if(curMap!=='city'||!MK.roof)return;
-  {const T=playing&&player&&!player.dead?pel(player):null,ins=T&&T[0]>MK.x0&&T[0]<MK.x1&&T[2]>MK.z0&&T[2]<MK.z1&&T[1]<6,cp=cam.position,cin=cp.x>MK.x0&&cp.x<MK.x1&&cp.z>MK.z0&&cp.z<MK.z1&&cp.y<6.1;MK.roof.visible=!cin;const tr=!!ins&&!cin;
+  {const T=playing&&player&&!player.dead?pel(player):null,ins=T&&T[0]>MK.x0&&T[0]<MK.x1&&T[2]>MK.z0&&T[2]<MK.z1&&T[1]<6,cp=cam.position,cin=cp.x>MK.x0&&cp.x<MK.x1&&cp.z>MK.z0&&cp.z<MK.z1&&cp.y<6.1;MK.roof.visible=true;const tr=!!ins&&!cin;if(MK.ceil)MK.ceil.visible=!tr;
     if(roofM2.transparent!==tr){roofM2.transparent=tr;roofM2.opacity=tr?.2:1;roofM2.depthWrite=!tr;roofM2.needsUpdate=true;MK.roof.castShadow=!tr}}
   let ui=null;const p=player;if(playing&&p&&!p.dead&&p.life==='ok'&&!p.inCar&&p.state==='up'){const P=pel(p);
     for(const r of REG){const c=r.c;
@@ -1795,7 +1797,7 @@ const MAPS={
       for(let r=0;r<3;r++)for(let i=0;i<3;i++)addBlock(-23+i*.85,25.6+r*.4+.01,11,.8,.4,.4,0,pick(BRICK));
       addCar(9,-12,-.4,{driver:false})}},
   city:{n:'Большой город',e:'🏙️',d:'Кварталы высоток, парк с фонтаном и детской площадкой, гипермаркет с покупателями и кассами. Краш-тест — в стену в конце улицы',crash:{x:-1.6,z:-70,yaw:0},cam:[0,3,0,-2.5,.42,40],
-    build(){const pl=new THREE.Mesh(new THREE.PlaneGeometry(232,212),cityGM);if(!cityGM.map){const t=paveT.clone();t.needsUpdate=true;t.repeat.set(58,53);cityGM.map=t;cityGM.color.set(0xffffff);cityGM.needsUpdate=true}pl.rotation.x=-Math.PI/2;pl.position.set(0,.006,-10);pl.receiveShadow=true;mapG.add(pl);
+    build(){FT.visible=false;const pl=new THREE.Mesh(new THREE.PlaneGeometry(232,212),cityGM);if(!cityGM.map){const t=paveT.clone();t.needsUpdate=true;t.repeat.set(58,53);cityGM.map=t;cityGM.color.set(0xffffff);cityGM.needsUpdate=true}pl.rotation.x=-Math.PI/2;pl.position.set(0,.006,-10);pl.receiveShadow=true;mapG.add(pl);
       addRoad(0,-10,12,170);addRoad(0,22,10,232,Math.PI/2,.014);addRoad(0,-50,10,232,Math.PI/2,.016);addRoad(-46,-10,10,212,0,.018);addRoad(46,-10,10,212,0,.018);
       cityBlocks();cityEast();crossings([[0,12],[-46,10],[46,10],[84,10],[152,9]],[[22,10],[-50,10]]);
       const swM=new THREE.MeshStandardMaterial({map:(()=>{const t=paveT.clone();t.needsUpdate=true;t.repeat.set(1,42);return t})(),roughness:.92});for(const [x,z,w,l] of [[-8.5,-75,4,40],[-8.5,-14,4,62],[-8.5,51,4,48],[8.5,-75,4,40],[8.5,-14,4,62],[8.5,51,4,48]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,l),swM);m.position.set(x,.08,z);m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);staticBox(x,.08,z,w/2,.08,l/2);STEPS.push({x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,h:.16})}
@@ -1827,7 +1829,7 @@ let curMap=LS.get('cl_map','poly');if(!MAPS[curMap])curMap='poly';
 function buildWorld(){bloodClear();
   for(const b of bodies)if(!b.dead){if(b.mesh)scene.remove(b.mesh);b.dead=true}
   bodies=[];player=null;NP=0;freeR.length=0;BID.fill(-1);BLK.length=0;wakeQ.length=0;GL={a:[],b:[],r:[],ba:[],bb:[],on:[]};focusDummy=null;crashCar=null;control=null;grab=null;
-  while(mapG.children.length)mapG.remove(mapG.children[0]);statics.length=0;staticMeshes.length=0;STEPS.length=0;skN=0;SKM.count=0;WINL.length=0;WINS.clear();WINM.count=0;BLD.length=0;PROPS.length=0;FOLLOW.length=0;for(const c of CHIP)scene.remove(c.m);CHIP.length=0;bGrid.clear();clearProj();DEB.length=0;BRKQ.length=0;SLAB.length=0;PILE.clear();
+  FT.visible=true;while(mapG.children.length)mapG.remove(mapG.children[0]);statics.length=0;staticMeshes.length=0;STEPS.length=0;skN=0;SKM.count=0;WINL.length=0;WINS.clear();WINM.count=0;BLD.length=0;PROPS.length=0;FOLLOW.length=0;for(const c of CHIP)scene.remove(c.m);CHIP.length=0;bGrid.clear();clearProj();DEB.length=0;BRKQ.length=0;SLAB.length=0;PILE.clear();
   const M=MAPS[curMap];M.build();buildStatic();makeBlkMesh();
   const c=M.crash;crashCar=addCar(c.x,c.z,c.yaw,{belt:optBelt,y:c.y||0,model:optModel,kind:optKind});
   const [tx,ty,tz,yaw,pitch,dist]=M.cam;Object.assign(camS,{tx,ty,tz,yaw,pitch,dist});follow=false;updFollow&&updFollow();
@@ -2267,7 +2269,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={scene,THREE,get cam3(){return cam},REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag')drawDummy(b);else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 window.CL.cmd=(t,k)=>{openCmd(t);giveCmd(k)};window.CL.enterCar=c=>{useCar()};
 requestAnimationFrame(frame);
 </script>
