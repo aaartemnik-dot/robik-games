@@ -46,7 +46,7 @@
   /* ---------------- список достижений ---------------- */
   // g — группа, i — иконка, x — опыт, ok — условие, p — прогресс [сейчас, нужно]
   const GR = {
-    site: { n: "Сайт", c: "#9ec5ff" }, robik: { n: "Робик", c: "#ff9ed2" }, tk: { n: "Племя", c: "#ffb35c" }, dc: { n: "Day City", c: "#ff6b6b" },
+    site: { n: "Сайт", c: "#9ec5ff" }, robik: { n: "Робик", c: "#ff9ed2" }, tk: { n: "Племя", c: "#ffb35c" }, dc: { n: "Day City", c: "#ff6b6b" }, cl: { n: "Краш-Полигон", c: "#ffc21a" },
     bob: { n: "Боб", c: "#7ce0a0" }, mc: { n: "Мой город", c: "#6fd3ff" }, wi: { n: "Армия", c: "#c9a6ff" }, all: { n: "Общие", c: "#ffd23a" },
   };
   const streakMax = () => { const d = Object.keys(RS.s.days || {}).sort(); let best = 0, run = 0, prev = 0; for (const k of d) { const t = Date.parse(k + "T12:00:00"); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; prev = t; if (run > best) best = run; } return best; };
@@ -129,6 +129,8 @@
     { id: "wi_win20", g: "wi", i: "⭐", n: "Генерал", d: "Одержи 20 побед", x: 50, p: () => P(M("wi_wins"), 20) },
     { id: "wi_strong", g: "wi", i: "♟️", n: "Стратег", d: "Победи армию, которая больше твоей", x: 40, p: () => P(M("wi_strong"), 1) },
     { id: "wi_streak", g: "wi", i: "🔥", n: "Мастер войны", d: "Выиграй 10 боёв подряд", x: 100, p: () => P(M("wi_streak"), 10) },
+    // --- Краш-Полигон ---
+    { id: "cl_rob", g: "cl", i: "💰", n: "Удачное ограбление", d: "В Краш-Полигоне ограбь кассу гипермаркета и забери деньги", x: 40, p: () => P(M("cl_rob"), 1) },
     // --- общие (12) ---
     { id: "a_5", g: "all", i: "🥉", n: "Первые шаги", d: "Получи 5 достижений", x: 10, p: () => P(got(), 5) },
     { id: "a_10", g: "all", i: "🥈", n: "Собиратель", d: "Получи 10 достижений", x: 15, p: () => P(got(), 10) },
@@ -446,6 +448,7 @@
     rand() { inc("rand"); },
     egg(id) { if (add("egg", id)) { rain(["🥚", "🐣", "✨", "🎉"]); if (window.Robik && Robik.bubble) try { Robik.bubble("Ого! Ты нашёл пасхалку 🥚 (" + N("egg") + " из 3)", 4500); } catch (e) {} } },
     open(g) { add("open", g); },
+    cl_rob() { max("cl_rob", 1); },
   };
   function ev(name, ...a) { const f = EV[name]; if (f) { try { f(...a); } catch (e) {} check(); } }
   function rain(list) {
