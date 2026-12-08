@@ -510,7 +510,7 @@ function addDummy(px,py,pz,yaw,pose='stand',car=null,o={}){const b=newBody('rag'
   b.boneInj=BONES.map(()=>0);b.nSc=0;b.nBz=0;b.slide=new Float32Array(15);b.injT=new Float32Array(13).fill(-9);b.life='ok';
   b.state=car?'seat':(o.up?'up':'down');b.downT=simT;b.rx=px;b.rz=pz;b.gy=py;b.yaw=yaw;b.ph=0;b.gA=0;b.lean=0;b.mv=[0,0];b.face=null;b.guard=0;b.pv=0;b.pside=1;b.punchT=-9;b.S0=null;b.gt=0;b.calm=0;b.air=0;
   b.drive=ragDrive;
-  makeDummyMesh(b);focusDummy=b;return b}
+  makeDummyMesh(b);if(!(playing&&player&&!player.dead&&b.beh!=='player'))focusDummy=b;return b}
 function breakBone(b,k,dv){if(b.broken.has(k))return;if(k===7)orgHit(b,'lungs',2);if(dv>14)addBleed(b,k,.18,false);hurtAt(b,k);if(b.life==='ok'&&b.person)setTimeout(()=>scream(b),0);b.broken.add(k);b.boneInj[k]=3;b.brkList.unshift(BONES[k].n);if(dv>14||k===5||k===6||k===11||k===12)woundAt(b,k,dv,true);
   const c=b.cons;for(let i=0;i<c.n;i++){const t=c.tag[i];if(t==='b'+k)c.k[i]=.55;if((k===5&&t==='j5')||(k===6&&t==='j6')||(k===3&&t==='j5')||(k===4&&t==='j6')||((k===9||k===11)&&t==='j11')||((k===10||k===12)&&t==='j12'))c.f[i]|=C_OFF}
   const a=b.p0+BONES[k].a,e=b.p0+BONES[k].b;popAt((X[a*3]+X[e*3])/2,(X[a*3+1]+X[e*3+1])/2,(X[a*3+2]+X[e*3+2])/2,'ХРУСТЬ! '+BONES[k].n);sfx('bone',Math.min(1,dv/20));
@@ -535,6 +535,7 @@ function ragFrame(b,dt){if(b.age<.3||dt<=0){for(let i=b.p0;i<b.p0+b.n;i++){const
   let worst=0,wi=-1;const pers=b.person,pun=simT-(b.punchedT||-9)<.2;
   for(let q=0;q<15;q++){const i=b.p0+q,j=i*3;const vx=(X[j]-O[j])/H,vy=(X[j+1]-O[j+1])/H,vz=(X[j+2]-O[j+2])/H;const dv=Math.hypot(vx-PV[j],vy-PV[j+1],vz-PV[j+2]);PV[j]=vx;PV[j+1]=vy;PV[j+2]=vz;
     if(grab&&grab.body===b)continue;
+    if(b.inCar&&!b.inCar.dead&&(simT-(b.inCar.cdvT||-9)>.35||(b.inCar.cdv||0)<7.5))continue;// в машине травмы только от настоящего удара машины
     // на ногах: ступни и кисти дёргаются при беге и ударах кулаком — это не травма
     if((b.state==='up'||b.state==='getup')&&(dv<5.2||q===6||q===7||q===12||q===13||((b.wsw&&simT-b.punchT<.75||b.thT!=null&&simT-b.thT<.8||b.aimT>simT||b.hu>simT-.8||b.clutch)&&q>=2&&q<=5)||((b.jmp||simT-(b.jmpE||-9)<.4||b.crh>.05)&&q>=8&&q<=11)||(b===player&&q<=7&&q!==6&&(simT-(b.punchT||-9)<.9||b.aimT>simT||b.thT!=null&&simT-b.thT<.9||b.jmp))))continue;
     {const w=q>=2&&q<=7?dv*.55:dv;if(w>worst){worst=w;wi=q}}
@@ -1559,7 +1560,7 @@ function propUpdate(dt){
   for(let i=CHIP.length-1;i>=0;i--){const c=CHIP[i],m=c.m;c.t+=dt;if(m.position.y>.02){c.v[1]-=9.8*dt;m.position.x+=c.v[0]*dt;m.position.y+=c.v[1]*dt;m.position.z+=c.v[2]*dt;m.rotation.x+=c.w[0]*dt;m.rotation.z+=c.w[1]*dt;if(m.position.y<.02){m.position.y=.02;m.rotation.set(0,m.rotation.y,0)}}if(c.t>40){scene.remove(m);CHIP.splice(i,1)}}
   for(let i=FOLLOW.length-1;i>=0;i--){const f=FOLLOW[i];if(f.b.dead){f.m.removeFromParent();FOLLOW.splice(i,1);continue}const bx=f.b.boxes[0];if(f.b.asleep&&f._s)continue;f._s=f.b.asleep;frameBox(bx);const A=bx.ax,c=bx.c;
     mt.set(A[0],A[3],A[6],0,A[1],A[4],A[7],0,A[2],A[5],A[8],0,0,0,0,1);f.m.quaternion.setFromRotationMatrix(mt);f.m.position.set(c[0],c[1],c[2])}
-  for(const b of bodies){if(b.dead||b.kind!=='car')continue;carTick(b,dt);if(b.asleep)continue;const c=b.low.c,A=b.low.ax,v=carVel(b),sp=Math.hypot(v[0],v[2]),s2=Math.max(sp,b.vPrev||0);b.vPrev=sp;const vh=b.vH||(b.vH=[]);vh.push([simT,v]);while(vh.length>2&&simT-vh[0][0]>.15)vh.shift();const vp=vh[0][1];const dv=Math.hypot(v[0]-vp[0],v[1]-vp[1],v[2]-vp[2]);if(dv>4.2&&b.L0&&Math.hypot(v[0],v[2])<Math.hypot(vp[0],vp[2])-2.5&&simT-(b.chT||-9)>.25){b.chT=simT;const ix=vp[0]-v[0],iz=vp[2]-v[2],l=Math.hypot(ix,iz)||1;carHit(b,dv*.0125,(ix*A[0]+iz*A[2])/l*1.5,(ix*A[6]+iz*A[8])/l*2.2);if(dv>30&&Math.random()<.5)carFire(b)}
+  for(const b of bodies){if(b.dead||b.kind!=='car')continue;carTick(b,dt);if(b.asleep)continue;const c=b.low.c,A=b.low.ax,v=carVel(b),sp=Math.hypot(v[0],v[2]),s2=Math.max(sp,b.vPrev||0);b.vPrev=sp;const vh=b.vH||(b.vH=[]);vh.push([simT,v]);while(vh.length>2&&simT-vh[0][0]>.15)vh.shift();const vp=vh[0][1];const dv=Math.hypot(v[0]-vp[0],v[1]-vp[1],v[2]-vp[2]);if(dv>(b.cdv||0)||simT-(b.cdvT||-9)>.35){b.cdv=dv;b.cdvT=simT}if(dv>4.2&&b.L0&&Math.hypot(v[0],v[2])<Math.hypot(vp[0],vp[2])-2.5&&simT-(b.chT||-9)>.25){b.chT=simT;const ix=vp[0]-v[0],iz=vp[2]-v[2],l=Math.hypot(ix,iz)||1;carHit(b,dv*.0125,(ix*A[0]+iz*A[2])/l*1.5,(ix*A[6]+iz*A[8])/l*2.2);if(dv>30&&Math.random()<.5)carFire(b)}
     if(s2<3)continue;
     for(const P of PROPS){if(!P.ok||Math.abs(P.x-c[0])>3.5||Math.abs(P.z-c[2])>3.5)continue;const dx=P.x-c[0],dz=P.z-c[2],lx=dx*A[0]+dz*A[2],lz=dx*A[6]+dz*A[8];
       if(Math.abs(lx)<1.25&&Math.abs(lz)<2.6&&s2>P.thr){breakProp(P,v[0],v[2],s2*.8);const k=P.kind==='tree'?.6:.8;for(let n=0;n<b.n;n++){const j=(b.p0+n)*3;O[j]=X[j]-(X[j]-O[j])*k;O[j+2]=X[j+2]-(X[j+2]-O[j+2])*k}b.dent=(b.dent||0)+1;if(b.L0){const sg=Math.sign((v[0]*A[6]+v[2]*A[8])||1);addDent(b,[Math.max(-.9,Math.min(.9,lx)),.65,sg*2.15],Math.min(.22,.04+s2*.011),.55);if(s2>9)crackGlass(b)}}}}}
