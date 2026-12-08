@@ -116,12 +116,6 @@ html:not(.touch) #joy,html:not(.touch) #pR{display:none}
 #maps .x{width:100%;height:44px;margin-top:12px;border:0;border-radius:12px;background:#ffffff1a;color:#fff;font:700 15px system-ui;cursor:pointer}
 #help .warn{margin:12px 0 8px;padding:10px 12px;border-radius:12px;background:#ff3b3014;border:1px solid #ff3b3066;font-size:13.5px;line-height:1.4;color:#ffd9d6}
 #help .bch{display:flex;gap:8px;margin-bottom:10px}#help .bc{flex:1;height:42px;border-radius:12px;border:1.5px solid #ffffff2a;background:#ffffff0d;color:#fff;font:700 14.5px system-ui;cursor:pointer}#help .bc.on{border-color:#ff4b4b;background:#ff4b4b26}#help .bc[data-bl="0"].on{border-color:#8fd16a;background:#8fd16a22}
-#gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 30%,#232838,#0b0c12)}
-#gate .gb{width:min(380px,100%);padding:24px 22px 18px;border-radius:20px;background:#141722;border:1px solid #ffffff22;text-align:center;color:#fff;font-family:system-ui,sans-serif}
-#gate .ge{font-size:40px}#gate h2{margin:6px 0 4px;font-size:21px}#gate p{margin:0 0 14px;color:#aab3c2;font-size:14px}
-#gate input{width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1.5px solid #ffffff2a;background:#0b0d14;color:#fff;font:600 16px system-ui}#gate input:focus{outline:none;border-color:#ffc21a}
-#gateE{min-height:20px;margin:6px 0;color:#ff6b6b;font-size:13.5px}
-#gate button{width:100%;height:46px;border:0;border-radius:12px;background:#ffc21a;color:#1a1a1a;font:800 16px system-ui;cursor:pointer}#gate a{display:inline-block;margin-top:12px;color:#aab3c2;font-size:13.5px;text-decoration:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#ccd;background:#0b0d12;z-index:30}
 @media (max-width:700px),(max-height:500px){#stats{padding:7px 10px;min-width:0;font-size:12px}#stats .r{font-size:12px}#rec{font-size:11px;padding:6px 9px}.tb{min-width:56px;height:52px}.tb span{font-size:19px}.ib{width:42px;height:42px;font-size:18px}#dummyMini{display:none}}
 @media (orientation:portrait) and (max-width:700px){#rec{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 130px)}#side{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 150px);transform:none}}
@@ -156,21 +150,6 @@ html.touch #joy{width:128px!important;height:128px!important;left:calc(max(12px,
   #rec{top:calc(max(10px,env(safe-area-inset-top)) + 44px)!important;bottom:auto!important}
 }
 </style></head><body>
-<!-- альфа-доступ: пароль спрашивают один раз, потом запоминаем на этом устройстве -->
-<div id="gate"><form class="gb" id="gateF" autocomplete="off">
-  <div class="ge">🔒</div><h2>Краш-Полигон · альфа</h2>
-  <p>Игра в закрытом тесте. Введи пароль — спросим только один раз.</p>
-  <input id="gateP" type="password" placeholder="Пароль" aria-label="Пароль" autocomplete="off">
-  <div id="gateE"></div>
-  <button type="submit">Войти</button>
-  <a href="../../index.html">← Все игры Робика</a>
-</form></div>
-<script>(function(){var K='robik-alpha-crash-lab',H='59f3da0dfb039ba12e770d001001a5068affcab3151d6be3f83d536992b1b512',g=document.getElementById('gate');
-var ok=false;try{ok=localStorage.getItem(K)===H}catch(e){}if(ok){g.remove();return}
-document.getElementById('gateP').focus();g.addEventListener('keydown',function(e){e.stopPropagation()});g.addEventListener('keyup',function(e){e.stopPropagation()});
-document.getElementById('gateF').onsubmit=async function(e){e.preventDefault();var v=document.getElementById('gateP').value.trim(),h='';
-  try{var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));h=Array.from(new Uint8Array(d)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}catch(err){}
-  if(h===H){try{localStorage.setItem(K,H)}catch(err){}g.remove()}else{var E=document.getElementById('gateE');E.textContent='Неверный пароль';document.getElementById('gateP').select()}};})();</script>
 <canvas id="c"></canvas><div id="fxv"></div><div id="dhud"><div class="gr"></div><div class="vg"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="rec">● REC</div><div class="inf"><span id="dAlt"></span><span id="dSpd"></span><span id="dBat"></span></div><div class="cr">+</div></div><div hidden></div>
 <div id="load">Загрузка полигона…</div>
 <div id="stats" class="pn"><h3 id="sT">🧑 Человек</h3><div class="st" id="sS"></div>
