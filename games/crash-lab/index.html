@@ -586,7 +586,7 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
       else{const e=ss((wt-.6)/.4);E=[lerp(sd*.17,ex,e),lerp(1.32,ey,e),lerp(.32,ez,e)];Hh=[lerp(sd*.06,hx,e),lerp(1.12,hy,e),lerp(.6,hz,e)]}
       ex=E[0];ey=E[1];ez=E[2];hx=Hh[0];hy=Hh[1];hz=Hh[2]}
     else if(pv>0&&sd===ps){ex=lerp(ex,sd*.15,pv);ey=lerp(ey,1.42,pv);ez=lerp(ez,.34,pv);hx=lerp(hx,sd*.06,pv);hy=lerp(hy,1.46,pv);hz=lerp(hz,.62,pv)}
-    else if(b.clutch&&(b.clutch.sd===sd||b.clutch.both)&&g<.5){const C=b.clutch.p,ox=b.clutch.both?sd*.07:0;ex=(sx+C[0]+ox)/2+sd*.14;ey=(sy+C[1])/2;ez=C[2]*.5+.05;hx=C[0]+ox;hy=C[1];hz=C[2]}
+    else if(b.clutch&&(b.clutch.sd===sd||b.clutch.both)&&g<.5){const C=b.clutch.p,ox=b.clutch.both?sd*.07:0;if(C[1]>.98){ex=sd*.24+C[0]*.3;ey=Math.min(1.26,C[1]-.12);ez=Math.max(.02,C[2]-.07)}else{ex=(sx+C[0]+ox)/2+sd*.14;ey=(sy+C[1])/2;ez=C[2]*.5+.05}hx=C[0]+ox;hy=C[1];hz=C[2]}
      if(b.jmp&&!ak&&wt<0&&tt<0&&!(b.hu>simT)){ex+=sd*.08;ey+=.14;ez+=.06;hx+=sd*.12;hy+=.32;hz+=.12}
     out[el*3]=ex;out[el*3+1]=ey;out[el*3+2]=ez;out[ha*3]=hx;out[ha*3+1]=hy;out[ha*3+2]=hz}
   {let tw=0,act=0;const wt=b.wsw?(simT-b.punchT)/.5:-1,tt=b.thT!=null?(simT-b.thT)/.55:-1;
@@ -596,13 +596,19 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
     else if(A>.05&&!(b.aimT>simT)&&!(b.hu>simT)){tw=-.2*A*Math.sin(ph)}
     if(tw){const cs=Math.cos(tw),sn=Math.sin(tw);for(const q of [0,1,2,3,4,5,6,7]){if(act&&(q===(act>0?5:4)||q===(act>0?7:6)))continue;const x=out[q*3],z=out[q*3+2];out[q*3]=x*cs+z*sn;out[q*3+2]=-x*sn+z*cs}}}
   {const sw=.022*A*Math.sin(ph),br=.006*Math.sin(simT*1.7+b.p0);for(let q=0;q<15;q++)out[q*3]+=sw*(q>=10?.3:1);for(const q of [0,1,2,3,14])out[q*3+1]+=br*(q===14?.5:1)}
-  const kn=b.kn||0,ft=simT-(b.hitT||-9);let l=Math.max(b.lean,.75*c)+.32*kn+(b.col&&b.col.kind!=='knee'&&!kn?.12:0);if(ft<.45)l-=.28*Math.sin(ft/.45*Math.PI);if(b.clutch&&b.clutch.both&&!kn)l+=.13;const cl=Math.cos(l),sl=Math.sin(l);
+  const kn=b.kn||0,ft=simT-(b.hitT||-9);let l=Math.max(b.lean,.75*c)+.32*kn+(b.col&&b.col.kind!=='knee'&&!kn?.12:0);let hk=0,hx=0,hz=-1;if(ft<.6){hk=Math.sin(ft/.6*Math.PI)*Math.exp(-ft*1.5);if(b.hd){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);hx=b.hd[0]*cs-b.hd[1]*sn;hz=b.hd[0]*sn+b.hd[1]*cs}l+=.4*hk*hz}
+  if(b.dblT>simT){const t0=b.dblT-1.5,e=Math.max(0,Math.min(1,(simT-t0)/.15,(b.dblT-simT)/.5));l+=.55*e;b._dbl=e}else b._dbl=0;if(b.clutch&&b.clutch.both&&!kn)l+=.13;const cl=Math.cos(l),sl=Math.sin(l);
   for(const q of [0,1,2,3,4,5,6,7,14]){const dy=out[q*3+1]-.95,dz=out[q*3+2];out[q*3+1]=hipY+dy*cl-dz*sl;out[q*3+2]=dy*sl+dz*cl}
+  if(hk>0){for(const q of [0,1,2,3,4,5,6,7])out[q*3]+=hx*hk*(q===0?.17:q<4?.1:.07);if(b.hq===0){out[0]+=hx*hk*.08;out[2]+=hz*hk*.09}}
+  // после удара в голову — прикрывает голову руками
+  if(b.grdT>simT&&b.life==='ok'&&!kn){const e=Math.min(1,(b.grdT-simT)/.5,(2.2-(b.grdT-simT))/.2);if(e>0){const hy=out[1];for(const [el,ha,sx] of [[4,6,-1],[5,7,1]]){out[el*3]=lerp(out[el*3],sx*.2,e);out[el*3+1]=lerp(out[el*3+1],hy-.14,e);out[el*3+2]=lerp(out[el*3+2],out[2]+.2,e);out[ha*3]=lerp(out[ha*3],sx*.07,e);out[ha*3+1]=lerp(out[ha*3+1],out[1]-.0,e);out[ha*3+2]=lerp(out[ha*3+2],out[2]+.2,e)}}}
+  // согнулся от удара в живот — руки к животу
+  if(b._dbl>0){const e=b._dbl,y=out[14*3+1]+.02;for(const [ha,sx] of [[6,-1],[7,1]]){out[ha*3]=lerp(out[ha*3],sx*.07,e);out[ha*3+1]=lerp(out[ha*3+1],y,e);out[ha*3+2]=lerp(out[ha*3+2],.16,e)}for(const q of [8,9])out[q*3+2]-=.05*e;for(const q of [10,11])out[q*3+2]+=.07*e}
   if(b.limp&&A>.03){const sd=b.limp===1?1:-1,st=Math.max(0,Math.sin(ph+(b.limp===1?Math.PI:0)))*Math.min(1,A*3);for(const q of [0,1,2,3,4,5,6,7,8,9,14]){out[q*3+1]-=.065*st;out[q*3]-=sd*.05*st}}
   if(kn>0){const dY=(out[25]+out[28])/2-.5;for(const q of [0,1,2,3,4,5,6,7,14])out[q*3+1]-=dY*kn;
     for(const [h,k,f] of [[8,10,12],[9,11,13]]){const hx=out[h*3];out[h*3+1]=lerp(out[h*3+1],.5,kn);out[h*3+2]=lerp(out[h*3+2],0,kn);out[k*3]=lerp(out[k*3],hx*1.15,kn);out[k*3+1]=lerp(out[k*3+1],.1,kn);out[k*3+2]=lerp(out[k*3+2],.12,kn);out[f*3]=lerp(out[f*3],hx*1.1,kn);out[f*3+1]=lerp(out[f*3+1],.09,kn);out[f*3+2]=lerp(out[f*3+2],-.3,kn)}}}
 function fillW(b,L,out){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);for(let q=0;q<15;q++){const x=L[q*3],y=L[q*3+1],z=L[q*3+2];out[q*3]=b.rx+x*cs+z*sn;out[q*3+1]=b.gy+y-.012;out[q*3+2]=b.rz-x*sn+z*cs}}
-function stagger(b,dx,dz,st){if(!b.person||b.state!=='up'||b.life!=='ok')return;const d=Math.hypot(dx,dz)||1,v=Math.min(2.4,.5+st*.3);b.sg=[dx/d*v,dz/d*v,simT];b.hitT=simT;b.hurtT=simT}
+function stagger(b,dx,dz,st){if(!b.person||b.state!=='up'||b.life!=='ok')return;const d=Math.hypot(dx,dz)||1,v=Math.min(2.4,.5+st*.3);b.sg=[dx/d*v,dz/d*v,simT];b.hitT=simT;b.hurtT=simT;b.hd=[dx/d,dz/d]}
 function fall(b,w){if(b.state!=='down')b.fw=w;if(b.state==='down'||b.state==='seat')return;b.state='down';b.downT=simT;b.calm=0;b.gA=0;b.face=null;b.pv=0;b.guard=0;b.mv[0]=b.mv[1]=0;statsDirty=true}
 const legsOut=b=>[8,9,10,11,12].some(k=>b.broken.has(k))||!!b.internal||(b.blood!=null&&b.blood<3.4);
 const alive=t=>t&&!t.dead&&t.life!=='dead';
@@ -712,7 +718,7 @@ function resolvePunch(b){const W=b.beh==='player'&&b.wpnHit?WPN[b.wpnHit]:WPN.fi
   if(best)hitPerson(b,best,fx,fz,W);else if(W!==WPN.fist)hitThing(b,P,fx,fz,W)}
 function hitPerson(a,v,fx,fz,W){W=W||WPN.fist;wakeBody(v,true);const r=Math.random(),q=W.cut?pick([0,1,14,4,5,10,11,1,14]):r<.45?0:r<.8?1:14,crit=q===0&&Math.random()<W.ko,mag=crit?Math.max(9.5,W.mag[1]):W.mag[0]+Math.random()*(W.mag[1]-W.mag[0]);
   const j=(v.p0+q)*3;O[j]-=fx*mag*H;O[j+1]-=.1*mag*H;O[j+2]-=fz*mag*H;const j2=(v.p0+(q===0?1:14))*3;O[j2]-=fx*mag*.5*H;O[j2+2]-=fz*mag*.5*H;
-  provoke(v,a);hurtAt(v,J2B[q][0]);if(W.cut){woundAt(v,J2B[q][0],12,true);addBleed(v,J2B[q][0],W.cut,Math.random()<W.cut*.4);if(W.amp&&Math.random()<W.amp){const am={4:3,5:4,10:9,11:10}[q];if(am)amputate(v,am)}}
+  provoke(v,a);hurtAt(v,q===1?7:J2B[q][0]);v.hd=[fx,fz];v.hq=q;v.hitT=simT;if(q===14&&!W.cut)v.dblT=simT+1.5;if(q===0)v.grdT=simT+2.2;if(W.cut){woundAt(v,J2B[q][0],12,true);addBleed(v,J2B[q][0],W.cut,Math.random()<W.cut*.4);if(W.amp&&Math.random()<W.amp){const am={4:3,5:4,10:9,11:10}[q];if(am)amputate(v,am)}}
   if(mag>6||W.cut)scream(v);injure(v,q,mag>6?2:1);if(crit)knockout(v,10);else if(mag>=8&&v.state==='up'&&Math.random()<.3)fall(v,6);else stagger(v,fx,fz,mag*.6);sfx('punch',1);popAt(X[j],X[j+1]+.2,X[j+2],crit?'💥 НОКАУТ!':W.e);statsDirty=true}
 // удар оружием по блоку/тачке
 function hitThing(b,P,fx,fz,W){const hx=P[0]+fx*W.r*.7,hz=P[2]+fz*W.r*.7,hy=P[1]+.2;let bi=-1,bd=.8*.8;
@@ -739,8 +745,8 @@ function amputate(b,k){if(!BLOOD||!AMP[k]||(b.cut&&b.cut.has(k)))return;b.cut=b.
 // боль: лицо, хромота, рука на ране
 function painTick(b,dt){let p=0;if(simT-(b.hurtT||-99)<5)p=.9;if(b.bleedR>.05)p=Math.max(p,.7);if(b.broken.size)p=Math.max(p,.8);if(b.concT>simT)p=Math.max(p,.4);b.pain=Math.max(p,(b.pain||0)-dt*.15);
   const bi=b.boneInj,lb=s=>b.bw&&b.bw.some(w=>(w.k===9+s||w.k===11+s)&&(w.art||w.t<150));b.limp=(bi[9]>=2||bi[11]>=2||lb(0))?1:(bi[10]>=2||bi[12]>=2||lb(1))?2:0;
-  b.clutch=null;const k=b.painK;if(k==null||!(simT-b.painKT<30||b.bleedR>.05))return;const S=RJ.stand,bn=BONES[k];let x=(S[bn.a][0]+S[bn.b][0])/2,y=Math.max(.78,(S[bn.a][1]+S[bn.b][1])/2),z=(S[bn.a][2]+S[bn.b][2])/2+.1;
-  let sd=k>=9?(x>0?1:-1):Math.abs(x)>.08?(x>0?-1:1):1;const armB=sd<0?[3,5]:[4,6];if(armB.some(q=>b.broken.has(q)))sd=-sd;if(k>=9)y=Math.max(y,.8);if(k===7&&b.painLow)y=1.0;b.clutch={sd,p:[x,y,z],both:k===7||k===8}}
+  b.clutch=null;const k=b.painK;if(k==null||!(simT-b.painKT<30||b.bleedR>.05))return;const S=RJ.stand,bn=BONES[k];let x=(S[bn.a][0]+S[bn.b][0])/2,y=Math.max(.78,(S[bn.a][1]+S[bn.b][1])/2),z=(S[bn.a][2]+S[bn.b][2])/2+(k===7?.05:R_BONE[k]+.005);
+  let sd=k>=9?(x>0?1:-1):Math.abs(x)>.08?(x>0?-1:1):1;const armB=sd<0?[3,5]:[4,6];if(armB.some(q=>b.broken.has(q)))sd=-sd;if(k>=9)y=Math.max(y,.8);if(k===7&&b.painLow)y=1.13;b.clutch={sd,p:[x,y,z],both:k===7||k===8}}
 function playerCtl(b,P,dt){if(camMode==='drone'){b.mv[0]=b.mv[1]=0;return}let ix=PIN.x,iz=PIN.z;if(K.KeyA||K.ArrowLeft)ix-=1;if(K.KeyD||K.ArrowRight)ix+=1;if(K.KeyW||K.ArrowUp)iz+=1;if(K.KeyS||K.ArrowDown)iz-=1;
   const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}const run=(PIN.run||PIN.runT||K.ShiftLeft||K.ShiftRight)&&!PIN.crouch&&!PIN.ads,s=(run?4.6:1.9)*(PIN.crouch?.45:1)*(PIN.ads?.6:1);b.crouchT=PIN.crouch?.45:0;
   if(PIN.jump){PIN.jump=0;if(!b.jmp&&b.air===0&&!PIN.crouch){b.jmp=1;b.jv=run?4.2:3.6;b.jg=b.gy}}
@@ -1001,7 +1007,7 @@ function drawMarks(b){if(!b.marks)return;for(const w of b.marks){woundPos(b,w,wp
 // Лужи растут, если капает в одно место, и со временем темнеют (кровь сворачивается).
 let BLOOD=LS.get('cl_blood',false);
 const BL={max:900,n:0,P:new Float32Array(900*3),V:new Float32Array(900*3),S:new Float32Array(900),A:new Uint8Array(900),next:0};
-const dropM=new THREE.MeshStandardMaterial({color:0x4a0006,roughness:.2,metalness:.05});
+const dropM=new THREE.MeshStandardMaterial({color:0x6a040c,roughness:.1,metalness:.05});
 const dropMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),dropM,BL.max);dropMesh.count=0;dropMesh.frustumCulled=false;scene.add(dropMesh);
 const splG=(()=>{const g=new THREE.CircleGeometry(1,28),p=g.attributes.position;for(let v=1;v<p.count;v++){const a=Math.atan2(p.getY(v),p.getX(v));const r=.86+.07*Math.sin(a*3+1.3)+.05*Math.sin(a*5+.4)+.035*Math.sin(a*11+2)+.02*Math.sin(a*17);p.setXY(v,Math.cos(a)*r,Math.sin(a)*r)}g.computeVertexNormals();return g})();
 const splM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.18,metalness:.05,transparent:true,opacity:.93,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
@@ -1010,10 +1016,10 @@ const SP={i:0,n:0,pos:new Float32Array(SPMAX*3),nrm:new Float32Array(SPMAX*3),r:
 const bc=new THREE.Color(),bm=new THREE.Matrix4(),bq=new THREE.Quaternion(),bq2=new THREE.Quaternion(),bv=new THREE.Vector3(),bs=new THREE.Vector3(),bn=new THREE.Vector3(),ZUP=new THREE.Vector3(0,0,1);
 function splatMatrix(i){bn.set(SP.nrm[i*3],SP.nrm[i*3+1],SP.nrm[i*3+2]);bq.setFromUnitVectors(ZUP,bn);bq2.setFromAxisAngle(ZUP,SP.rot[i]);bq.multiply(bq2);
   bv.set(SP.pos[i*3],SP.pos[i*3+1],SP.pos[i*3+2]);const r=SP.r[i];bs.set(r*SP.k[i],r,1);bm.compose(bv,bq,bs);splMesh.setMatrixAt(i,bm)}
-function splatColor(i,age){const f=Math.min(1,age/90);bc.setRGB(.2-.13*f,.006-.003*f,.009-.005*f);splMesh.setColorAt(i,bc)}
+function splatColor(i,age){const f=Math.min(1,age/120);bc.setRGB(.3-.22*f,.008-.003*f,.014-.007*f);splMesh.setColorAt(i,bc)}
 function addSplat(x,y,z,nx,ny,nz,r,stretch=1,ang){// рядом свежее пятно — растёт в лужу
   for(let q=0,i=SP.i;q<Math.min(SP.n,60);q++){i=(i-1+SPMAX)%SPMAX;const dx=SP.pos[i*3]-x,dy=SP.pos[i*3+1]-y,dz=SP.pos[i*3+2]-z;const R=SP.r[i];
-    if(dx*dx+dy*dy+dz*dz<(R*.75)**2&&SP.nrm[i*3+1]*ny+SP.nrm[i*3]*nx+SP.nrm[i*3+2]*nz>.9){if(R<.9){SP.r[i]=Math.sqrt(R*R+r*r*.6);SP.k[i]+=(1-SP.k[i])*.1;splatMatrix(i);splMesh.instanceMatrix.needsUpdate=true}return}}
+    if(dx*dx+dy*dy+dz*dz<(R*.75)**2&&SP.nrm[i*3+1]*ny+SP.nrm[i*3]*nx+SP.nrm[i*3+2]*nz>.9){if(R<1.35){SP.r[i]=Math.sqrt(R*R+r*r*.6);SP.k[i]+=(1-SP.k[i])*.1;splatMatrix(i);splMesh.instanceMatrix.needsUpdate=true}return}}
   const i=SP.i;SP.i=(SP.i+1)%SPMAX;SP.n=Math.min(SPMAX,SP.n+1);splMesh.count=SP.n;
   SP.pos[i*3]=x+nx*.008;SP.pos[i*3+1]=y+ny*.008;SP.pos[i*3+2]=z+nz*.008;SP.nrm[i*3]=nx;SP.nrm[i*3+1]=ny;SP.nrm[i*3+2]=nz;SP.r[i]=r;SP.k[i]=stretch;SP.rot[i]=ang??Math.random()*6.28;SP.t[i]=simT;
   splatMatrix(i);splatColor(i,0);splMesh.instanceMatrix.needsUpdate=true;if(splMesh.instanceColor)splMesh.instanceColor.needsUpdate=true}
@@ -1034,7 +1040,8 @@ function bloodUpdate(dt){if(dt<=0)return;
     const ox=BL.P[j],oy=BL.P[j+1],oz=BL.P[j+2];BL.P[j]+=BL.V[j]*dt;BL.P[j+1]+=BL.V[j+1]*dt;BL.P[j+2]+=BL.V[j+2]*dt;
     const h=dropHit(BL.P[j],BL.P[j+1],BL.P[j+2]);
     if(h||BL.P[j+1]<-5){BL.A[i]=0;if(h){const sp=Math.hypot(BL.V[j],BL.V[j+2]),s=BL.S[i];// на скорости — вытянутое пятно по ходу полёта
-        addSplat(h[0],h[1],h[2],h[3],h[4],h[5],s*(2.6+Math.min(3,Math.abs(BL.V[j+1])*.25))*(.8+Math.random()*.5),1+Math.min(1.1,sp*.1),Math.abs(h[4])>.7?Math.atan2(BL.V[j+2],BL.V[j])*-1:undefined)}continue}
+        addSplat(h[0],h[1],h[2],h[3],h[4],h[5],s*(2.6+Math.min(3,Math.abs(BL.V[j+1])*.25))*(.8+Math.random()*.5),1+Math.min(1.1,sp*.1),Math.abs(h[4])>.7?Math.atan2(BL.V[j+2],BL.V[j])*-1:undefined);
+        if(sp>3&&Math.abs(h[4])>.7&&Math.random()<.7){const ux=BL.V[j]/sp,uz=BL.V[j+2]/sp;for(let q=0,nq=1+Math.random()*3|0;q<nq;q++){const t=.08+Math.random()*.3,o=(Math.random()-.5)*.12;addSplat(h[0]+ux*t-uz*o,h[1],h[2]+uz*t+ux*o,0,1,0,s*(.7+Math.random()*.9),1+Math.random()*.6,Math.atan2(BL.V[j+2],BL.V[j])*-1)}}}continue}
     const s=BL.S[i],v=Math.hypot(BL.V[j],BL.V[j+1],BL.V[j+2]);bv.set(BL.P[j],BL.P[j+1],BL.P[j+2]);
     if(v>.5){bn.set(BL.V[j]/v,BL.V[j+1]/v,BL.V[j+2]/v);bq.setFromUnitVectors(YUP,bn)}else bq.identity();bs.set(s,s*(1+Math.min(2.5,v*.12)),s);bm.compose(bv,bq,bs);dropMesh.setMatrixAt(n++,bm)}
   dropMesh.count=n;dropMesh.instanceMatrix.needsUpdate=true;
@@ -1043,9 +1050,12 @@ function bloodUpdate(dt){if(dt<=0)return;
 function bloodClear(){BL.A.fill(0);dropMesh.count=0;SP.i=SP.n=0;splMesh.count=0;for(const b of bodies)if(b.kind==='rag'&&b.wounds){for(const w of b.wounds)w.m.removeFromParent();b.wounds=[]}}
 // рана: кость k, sev — сила (м/с), open — открытый перелом
 const woundM=new THREE.MeshStandardMaterial({color:0x3a0105,roughness:.2,metalness:.05}),woundM2=new THREE.MeshStandardMaterial({color:0x5a0309,roughness:.25});
-function woundAt(b,k,sev,open){if(!BLOOD||!b.mesh)return;b.wounds=b.wounds||[];if(b.wounds.length>14)return;
-  const f=open?.5:.2+Math.random()*.6;const rv=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
-  const m=new THREE.Mesh(sphG,open?woundM:woundM2);const sz=open?.05:.025+Math.min(.03,sev*.0015);m.userData.sz=sz;b.mesh.add(m);
+const wCoreM=new THREE.MeshStandardMaterial({color:0x140002,roughness:.6}),wRimM=new THREE.MeshStandardMaterial({color:0x7a0710,roughness:.1,metalness:.05}),wFleshM=new THREE.MeshStandardMaterial({color:0xc2525a,roughness:.45}),
+  wStainM=new THREE.MeshStandardMaterial({color:0x6a050c,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),wDripM=new THREE.MeshStandardMaterial({color:0x8a0812,roughness:.12});
+const dripG=new THREE.CylinderGeometry(1,.55,1,6,1);dripG.translate(0,.5,0);const _dq=new THREE.Quaternion(),_dv=new THREE.Vector3();
+function woundAt(b,k,sev,open,dir){if(!BLOOD||!b.mesh)return;b.wounds=b.wounds||[];if(b.wounds.length>14)return;
+  const f=open?.5:.2+Math.random()*.6;const rv=dir?new THREE.Vector3(dir[0],dir[1],dir[2]).normalize():new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+  const m=new THREE.Group();{const st=new THREE.Mesh(sphG,wStainM),ri=new THREE.Mesh(sphG,wRimM),fl=new THREE.Mesh(sphG,wFleshM),co=new THREE.Mesh(sphG,wCoreM),dr=new THREE.Mesh(dripG,wDripM);m.add(st,ri,fl,co,dr);m.userData.p=[st,ri,fl,co,dr]}const sz=open?.05:.025+Math.min(.03,sev*.0015);m.userData.sz=sz;b.mesh.add(m);
   const w={k,f,rv,m,sz,rate:open?34:Math.min(22,4+sev*.7),tau:open?40:14,t:0,pulse:open&&Math.random()<.6};b.wounds.push(w);
   // первый выплеск
   woundPos(b,w,va,vb);const ia=b.p0+BONES[k].a,j=ia*3;const n=open?40:Math.min(26,6+sev*1.2);
@@ -1056,9 +1066,13 @@ function woundPos(b,w,out,nrm){const A=b.p0+BONES[w.k].a,B=b.p0+BONES[w.k].b;PX(
   out.copy(va).addScaledVector(vc,w.f*L).addScaledVector(nrm,w.r||R_BONE[w.k]*(w.k===7?1.2:1))}
 const wp=new THREE.Vector3(),wn=new THREE.Vector3();
 function bleed(b,w,dt){w.t+=dt;let r=w.rate*Math.exp(-w.t/w.tau);const dead=b.life==='dead',bv=(b.blood==null?5:b.blood)/5;r*=dead?.15:Math.max(.15,bv);if(r<.3)return;if(w.pulse&&!dead){const hr=7.5*(1+(1-bv)*1.4);r*=1.6*Math.pow(.5+.5*Math.sin(w.t*hr),2)}
-  w.acc=(w.acc||0)+r*dt;if(w.acc<1)return;woundPos(b,w,wp,wn);const ia=(b.p0+BONES[w.k].a)*3;
+  w.acc=(w.acc||0)+r*dt;w.out=(w.out||0)+r*dt;if(w.acc<1)return;woundPos(b,w,wp,wn);const ia=(b.p0+BONES[w.k].a)*3;
   while(w.acc>=1){w.acc-=1;const sp=w.pulse?.8+Math.random()*1.6:.05+Math.random()*.35;addDrop(wp.x,wp.y,wp.z,PV[ia]+wn.x*sp+(Math.random()-.5)*.3,PV[ia+1]+wn.y*sp,PV[ia+2]+wn.z*sp+(Math.random()-.5)*.3,.007+Math.random()*.01)}}
-function drawWounds(b){if(!b.wounds)return;for(const w of b.wounds){woundPos(b,w,wp,wn);w.m.position.copy(wp);bq.setFromUnitVectors(YUP,wn);w.m.quaternion.copy(bq);const g=1+Math.min(.8,w.t*.05);w.m.scale.set(w.sz*g,w.sz*.35,w.sz*g)}}
+function drawWounds(b){if(!b.wounds)return;for(const w of b.wounds){woundPos(b,w,wp,wn);w.m.position.copy(wp);bq.setFromUnitVectors(YUP,wn);w.m.quaternion.copy(bq);const z=w.sz,P=w.m.userData.p;if(!P)continue;
+    const bl=Math.min(1,(w.out||0)/60),gs=1;P[0].visible=false;
+    const zz=Math.min(z,.032);P[1].scale.set(zz*.95,zz*.12,zz*.95);P[2].scale.set(zz*.62,zz*.1,zz*.62);P[2].position.y=zz*.02;P[3].scale.set(zz*.36,zz*.1,zz*.36);P[3].position.y=zz*.03;
+    // струйка стекает вниз по телу
+    _dq.copy(bq).invert();_dv.set(0,-1,0).applyQuaternion(_dq);_dv.y=0;const L=Math.min(.32,bl*.4+(w.out?.03:0));if(_dv.lengthSq()<.01||L<.01){P[4].visible=false}else{_dv.normalize();P[4].visible=true;P[4].quaternion.setFromUnitVectors(YUP,_dv);P[4].scale.set(zz*.22,L,zz*.12);P[4].position.set(0,zz*.02,0)}}}
 // ---------- тачки: 3 модели ----------
 // Кузов — боковой профиль, «выдавленный» по ширине со скруглёнными рёбрами; стёкла, крыша и стойки отдельно.
 // Всё мнётся вместе с решёткой частиц (вершины привязаны к ячейкам решётки).
@@ -1314,8 +1328,8 @@ function hitscan(o,d,L,sh){ray.set(va.set(o[0],o[1],o[2]),vb.set(d[0],d[1],d[2])
   return best>=0||h?{p:[o[0]+d[0]*bt,o[1]+d[1]*bt,o[2]+d[2]*bt],i:best,h:best<0?h:null}:null}
 function bulletHit(i,d,sh,W,dist){W=W||WPN.pistol;const ob=bodies[BID[i]];if(!ob)return;wakeBody(ob,true);let dm=W.dmg||7;if(W.pel&&dist>12)dm*=Math.max(.3,1-(dist-12)/30);
   const j=i*3,m=ob.kind==='rag'?dm:ob.kind==='car'?dm*.12:dm*.6;if(ob.kind==='car'&&ob.L0){frameBox(ob.low);const hl=carL(ob,[X[j]+d[0]*.3,X[j+1]+d[1]*.3,X[j+2]+d[2]*.3]);addDent(ob,hl,.035,.17);if(ob.crack&&Math.random()<.3)shatter(ob);else if(Math.random()<.5)crackGlass(ob);ob.shots=(ob.shots||0)+dm;if(ob.shots>160)carFire(ob);else if(ob.shots>70)ob.smoke=1}{const mi=ob.kind==='rag'?(simT-(ob.shotT||-9)<.06?0:Math.min(m*.22,2.6)):m;if(ob.kind==='rag')ob.shotT=simT;O[j]-=d[0]*mi*H;O[j+1]-=d[1]*mi*H;O[j+2]-=d[2]*mi*H}spark([X[j],X[j+1],X[j+2]]);
-  if(ob.kind!=='rag')return;const q=i-ob.p0,k=J2B[q][0];injure(ob,q,2);woundAt(ob,k,14,true);provoke(ob,sh);hurtAt(ob,k);
-  if(ob.person){ob.hitT=simT;ob.painLow=q===14;ob.brkList.unshift('пулевое: '+BONES[k].n.toLowerCase());const big=dm>=30;addBleed(ob,k,dm>9?.5:.3,(q===1||q===14)&&Math.random()<(big?.5:.22));
+  if(ob.kind!=='rag')return;const q=i-ob.p0,k=q===1?7:J2B[q][0];injure(ob,q,2);woundAt(ob,k,14,true,[-d[0],-d[1],-d[2]]);if(BLOOD){if(dm>=9||Math.random()<.5)woundAt(ob,k,10,false,d);const ex=X[j]+d[0]*.14,ey=X[j+1]+d[1]*.14,ez=X[j+2]+d[2]*.14,nn=dm>=30?40:18;for(let n=0;n<nn;n++){const sp=3+Math.random()*(dm>=30?11:7);addDrop(ex,ey,ez,d[0]*sp+(Math.random()-.5)*2.2,d[1]*sp+(Math.random()-.5)*2.2+.6,d[2]*sp+(Math.random()-.5)*2.2,.004+Math.random()*.009)}}provoke(ob,sh);hurtAt(ob,k);
+  if(ob.person){ob.hitT=simT;ob.painLow=q===14;{const l=Math.hypot(d[0],d[2])||1;ob.hd=[d[0]/l,d[2]/l];ob.hq=q}ob.brkList.unshift('пулевое: '+BONES[k].n.toLowerCase());const big=dm>=30;addBleed(ob,k,dm>9?.5:.3,(q===1||q===14)&&Math.random()<(big?.5:.22));
     if(q===0){if(big||Math.random()<.8){orgHit(ob,'brain',3);setDead(ob)}else{ob.brkList.unshift('касательное в голову');ob.concT=simT+90;orgHit(ob,'brain',1);scream(ob);collapse(ob,'ko',{dv:13})}}
     else if(q===1){const o=pick(['heart','lungs','lungs','lungs']);orgHit(ob,o,big?3:2);if(o==='heart'&&(big||Math.random()<.5)){ob.brkList.unshift('огнестрел: '+ORGN[o]);collapse(ob,'dead')}else{scream(ob);if(big||Math.random()<.4)collapse(ob,'knee',{hold:4+Math.random()*6})}}
     else if(q===14){orgHit(ob,pick(['liver','stomach','guts','kidneys']),big?3:2);scream(ob);if(big||Math.random()<.55)collapse(ob,'knee',{hold:3+Math.random()*6})}
