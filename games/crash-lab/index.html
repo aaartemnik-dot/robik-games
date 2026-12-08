@@ -149,6 +149,11 @@ html.touch #joy{width:128px!important;height:128px!important;left:calc(max(12px,
   #side{flex-direction:row;top:max(10px,env(safe-area-inset-top))!important;bottom:auto!important;left:calc(max(10px,env(safe-area-inset-left)) + 186px)!important;transform:none!important;gap:6px}#side .ib{width:36px!important;height:36px!important}#side .ib svg.ic{width:18px;height:18px}
   #rec{top:calc(max(10px,env(safe-area-inset-top)) + 44px)!important;bottom:auto!important}
 }
+/* в игре: колонка кнопок справа (звук, кровь, метла, губка) */
+html.playing:not(.driving) #side{display:flex!important;left:auto!important;right:max(10px,env(safe-area-inset-right))!important;top:calc(max(12px,env(safe-area-inset-top)) + 142px)!important;bottom:auto!important;transform:none!important;flex-direction:column!important;gap:6px!important}
+html.playing #side .ib{width:38px!important;height:38px!important}
+html.playing #bSlow,html.playing #bFollow,html.playing #bMap,html.playing #bReset{display:none!important}
+@media (max-height:520px){html.playing:not(.driving) #side{flex-direction:row!important;top:max(12px,env(safe-area-inset-top))!important;right:calc(max(10px,env(safe-area-inset-right)) + 150px)!important}}
 </style></head><body>
 <canvas id="c"></canvas><div id="fxv"></div><div id="dhud"><div class="gr"></div><div class="vg"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="rec">● REC</div><div class="inf"><span id="dAlt"></span><span id="dSpd"></span><span id="dBat"></span></div><div class="cr">+</div></div><div hidden></div>
 <div id="load">Загрузка полигона…</div>
@@ -257,7 +262,7 @@ function staticBox(cx,cy,cz,hx,hy,hz,rotX=0,rotY=0,mesh){const q=new THREE.Quate
 
 // ---------- пространственная сетка ----------
 const CS=1;const hkey=(x,y,z)=>((x+2048)*4096+(z+2048))*256+(y+64);
-const sHash=new Map(),dHash=new Map();let dKeys=[];
+const sHash=new Map(),dHash=new Map(),zHash=new Map();let dKeys=[],zKeys=[],zSig=NaN;
 function hInsert(map,bx,keys){const r=bx.static?0:bx.rad;let x0,x1,y0,y1,z0,z1;
   if(bx.static){// точный AABB повёрнутой коробки
     const A=bx.ax,h=bx.h;const ex=Math.abs(A[0])*h[0]+Math.abs(A[3])*h[1]+Math.abs(A[6])*h[2],ey=Math.abs(A[1])*h[0]+Math.abs(A[4])*h[1]+Math.abs(A[7])*h[2],ez=Math.abs(A[2])*h[0]+Math.abs(A[5])*h[1]+Math.abs(A[8])*h[2];
@@ -265,10 +270,13 @@ function hInsert(map,bx,keys){const r=bx.static?0:bx.rad;let x0,x1,y0,y1,z0,z1;
   else{x0=bx.c[0]-r;x1=bx.c[0]+r;y0=bx.c[1]-r;y1=bx.c[1]+r;z0=bx.c[2]-r;z1=bx.c[2]+r}
   for(let x=Math.floor(x0/CS);x<=Math.floor(x1/CS);x++)for(let y=Math.max(-60,Math.floor(y0/CS));y<=Math.min(180,Math.floor(y1/CS));y++)for(let z=Math.floor(z0/CS);z<=Math.floor(z1/CS);z++){const k=hkey(x,y,z);let a=map.get(k);if(!a){a=[];map.set(k,a)}if(!a.length&&keys)keys.push(k);a.push(bx)}}
 function buildStatic(){sHash.clear();statics.forEach(b=>hInsert(sHash,b))}
-function buildDyn(){for(const k of dKeys){const a=dHash.get(k);if(a)a.length=0}dKeys=[];for(const b of bodies){if(b.dead)continue;for(const bx of b.boxes)if(!bx.dead){if(!b.asleep)frameBox(bx);hInsert(dHash,bx,dKeys)}}}
+// спящие тела не двигаются: их сетку пересобираем, только когда набор спящих изменился (раньше — 240 раз в секунду)
+function buildDyn(){for(const k of dKeys){const a=dHash.get(k);if(a)a.length=0}dKeys=[];let sig=bodies.length;
+  for(const b of bodies){if(b.dead)continue;if(b.asleep){for(const bx of b.boxes)if(!bx.dead)sig+=(b.id+1)*.7+bx.c[0]*1.3+bx.c[1]*2.9+bx.c[2]*4.1;continue}for(const bx of b.boxes)if(!bx.dead){frameBox(bx);hInsert(dHash,bx,dKeys)}}
+  if(sig!==zSig){zSig=sig;for(const k of zKeys){const a=zHash.get(k);if(a)a.length=0}zKeys=[];for(const b of bodies){if(b.dead||!b.asleep)continue;for(const bx of b.boxes)if(!bx.dead)hInsert(zHash,bx,zKeys)}}}
 let qstamp=1;const cand=[];
 function query(x,y,z,r){qstamp++;cand.length=0;const x0=Math.floor((x-r)/CS),x1=Math.floor((x+r)/CS),y0=Math.floor((y-r)/CS),y1=Math.floor((y+r)/CS),z0=Math.floor((z-r)/CS),z1=Math.floor((z+r)/CS);
-  for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++)for(let c=z0;c<=z1;c++){const k=hkey(a,b,c);const s=sHash.get(k),d=dHash.get(k);if(s)for(const bx of s)if(bx.st!==qstamp){bx.st=qstamp;cand.push(bx)}if(d)for(const bx of d)if(bx.st!==qstamp){bx.st=qstamp;cand.push(bx)}}return cand}
+  for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++)for(let c=z0;c<=z1;c++){const k=hkey(a,b,c);const s=sHash.get(k),d=dHash.get(k),zz=zHash.get(k);if(s)for(const bx of s)if(bx.st!==qstamp){bx.st=qstamp;cand.push(bx)}if(d)for(const bx of d)if(bx.st!==qstamp){bx.st=qstamp;cand.push(bx)}if(zz)for(const bx of zz)if(bx.st!==qstamp&&!bx.dead){bx.st=qstamp;cand.push(bx)}}return cand}
 
 // ---------- контакт «точка против коробки» ----------
 // точка A задана частицами ia с весами wa (одна частица или 8 углов блока), радиус r
@@ -2165,7 +2173,7 @@ function orderAt(cx,cy,p){{const i=pickParticle(cx,cy),t=i>=0?bodies[BID[i]]:nul
   const i=pickParticle(cx,cy),t=i>=0?bodies[BID[i]]:null;
   if(t&&t.kind==='rag'&&t.beh!=='obey'){for(const b of ob)b.order={t};toast('👊 Взять: '+t.name);return}
   if(!p)return;ob.forEach((b,n)=>{const a=n*2.4,r=n?.9:0;b.order={x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r}});toast('🫡 Идут туда')}
-function startPlay(){if(!player||player.dead||player.life==='dead'){let p=pickPoint(innerWidth/2,innerHeight*.62);if(!p)p={x:camS.tx,y:0,z:camS.tz};limit('rag');player=addDummy(p.x,p.y+.02,p.z,camS.yaw,'stand',null,{kind:'person',beh:'player',up:true});if(!player)return toast('Слишком много всего — нажми 🧹')}
+function startPlay(){if(!player||player.dead||player.life==='dead'){let p=pickPoint(innerWidth/2,innerHeight*.62);if(!p)p={x:camS.tx,y:0,z:camS.tz};if(curMap==='city'&&p.y<.3)for(const R of ROADS){const u=R.ax==='x'?p.z:p.x,v=R.ax==='x'?p.x:p.z;if(Math.abs(u-R.c)<6.6&&v>R.a0&&v<R.a1){const nu=R.c+(u<R.c?-7.6:7.6);if(R.ax==='x')p.z=nu;else p.x=nu}}limit('rag');player=addDummy(p.x,p.y+.02,p.z,camS.yaw,'stand',null,{kind:'person',beh:'player',up:true});if(!player)return toast('Слишком много всего — нажми 🧹')}
   if(!(player.inCar&&control===player.inCar))exitDrive();player.beh='player';playing=true;focus=player;focusDummy=player;follow=true;updFollow();document.documentElement.classList.add('playing');setCam(camMode,true);equip(player);statsDirty=true;toast(TOUCH?'🕹 Ты в игре! Кнопка «Вид» — 1-е/3-е лицо и дрон':'🕹 WASD, Shift — бег, Пробел — прыжок, C — присесть, ЛКМ — удар/огонь, ПКМ — прицел, 1–0 — оружие, V — вид')}
 let playHand=false;
 function togHand(){playHand=!playHand;if(playHand&&document.pointerLockElement)document.exitPointerLock();$('pH').classList.toggle('on',playHand);document.querySelectorAll('#tools [data-t="hand"]').forEach(x=>x.classList.toggle('on',playHand));toast(playHand?'Рука: хватай и бросай мышкой/пальцем (H — выключить)':'Рука выключена')}
@@ -2271,7 +2279,7 @@ function sponge(){let n=0;for(const m of RUBL){m.removeFromParent();const k=stat
   while(DEB.length){killBody(DEB.shift());n++}for(const b of bodies){if(b.dead||b===player)continue;if((b.kind==='rag'&&b.life==='dead'&&!b.inCar)||(b.kind==='car'&&b.wreck&&b!==crashCar&&!(player&&player.inCar===b))){if(b.kind==='car'&&b.driver&&!b.driver.dead)killBody(b.driver);killBody(b);n++}}
   buildStatic();makeBlkMesh();statsDirty=true;toast(n?'🧽 Чисто!':'🧽 Убирать нечего')}
 $('bSponge').onclick=sponge;
-$('bClear').onclick=()=>{bloodClear();clearProj();for(const b of bodies)if(!b.dead&&(b.kind==='rag'||b.kind==='ball'||(b.kind==='car'&&b!==crashCar))){killBody(b)}exitDrive();statsDirty=true};
+$('bClear').onclick=()=>{bloodClear();clearProj();const keep=b=>playing&&player&&(b===player||b===player.inCar);for(const b of bodies)if(!b.dead&&!keep(b)&&(b.kind==='rag'||b.kind==='ball'||(b.kind==='car'&&b!==crashCar))){killBody(b)}if(!playing)exitDrive();statsDirty=true};
 function setBlood(v){BLOOD=v;LS.set('cl_blood',v);$('bBlood').classList.toggle('on',v);document.querySelectorAll('[data-bl]').forEach(e=>e.classList.toggle('on',(e.dataset.bl==='1')===v));if(!v)bloodClear()}
 document.querySelectorAll('[data-bl]').forEach(e=>e.onclick=()=>{setBlood(e.dataset.bl==='1');$('helpOk').click()});
 $('bBlood').onclick=()=>{setBlood(!BLOOD);toast(BLOOD?'🩸 Кровь включена':'Кровь выключена')};setBlood(BLOOD);
