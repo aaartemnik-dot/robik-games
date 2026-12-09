@@ -386,8 +386,8 @@ function solveGlue(){const A=GL.a,B=GL.b,R=GL.r,on=GL.on;for(let k=0;k<A.length;
   X[a]+=dx*wa;X[a+1]+=dy*wa;X[a+2]+=dz*wa;X[b]-=dx*wb;X[b+1]-=dy*wb;X[b+2]-=dz*wb}}
 const ITER=TOUCH?3:4;
 function step(){simT+=H;integrate();for(const b of bodies)if(!b.dead&&!b.asleep&&b.drive)b.drive(b);
-  for(let it=0;it<ITER;it++){for(const b of bodies)if(!b.dead&&!b.asleep)solveCons(b);solveGlue();if(it<2)collide()}
-  kneeHinge();processWakeQ();if(BRKQ.length)flushBrk()}
+  for(let it=0;it<ITER;it++){for(const b of bodies)if(!b.dead&&!b.asleep)solveCons(b);solveGlue();if(it<2)collide();}
+  kneeHinge();processWakeQ();if(BRKQ.length)flushBrk();}
 // колено — шарнир: не даём ему выгнуться назад (переразгибание)
 function kneeHinge(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=='rag')continue;const j=i=>(b.p0+i)*3,a8=j(8),a9=j(9),a1=j(1);
   const rx=X[a9]-X[a8],ry=X[a9+1]-X[a8+1],rz=X[a9+2]-X[a8+2],ux=X[a1]-(X[a8]+X[a9])/2,uy=X[a1+1]-(X[a8+1]+X[a9+1])/2,uz=X[a1+2]-(X[a8+2]+X[a9+2])/2;
@@ -2688,7 +2688,21 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((2+k*12)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m);flashes[i].l.intensity=0;flashes.splice(i,1)}
   drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();
   if(focusDummy&&focusDummy.inCar===null&&focus===crashCar&&focusDummy.ejected&&simT-focusDummy.ejected<.05)focus=focusDummy;
-  robikTick(dt);camApply(dt);updStats();render()}
+  robikTick(dt);nanGuard(dt);camApply(dt);camGuard();updStats();render()}
+// страховка: если в физике появилось «не число» — откатываем тело к последнему здоровому состоянию
+const SNX=new Float32Array(MAXP*3);let snT=0,snN=0;
+function nanGuard(dt){const N=NP*3;let bad=false;for(let i=0;i<N;i++){if(X[i]!==X[i]||O[i]!==O[i]||Math.abs(X[i])>1e5){bad=true;break}}
+  if(!bad){snT+=dt;if(snT>.4||snN!==N){snT=0;snN=N;SNX.set(X.subarray(0,N))}return}
+  for(const b of bodies){if(b.dead)continue;let bb=false;for(let i=b.p0*3;i<(b.p0+b.n)*3;i++)if(X[i]!==X[i]||O[i]!==O[i]||Math.abs(X[i])>1e5){bb=true;break}if(!bb)continue;
+    let ok=b.p0*3+b.n*3<=snN;if(ok)for(let i=b.p0*3;i<(b.p0+b.n)*3;i++)if(SNX[i]!==SNX[i]){ok=false;break}
+    (window.__FIX=window.__FIX||[]).push(b.kind+(b===player?":player":"")+(ok?":restore":":drop"));
+    if(ok){for(let i=b.p0*3;i<(b.p0+b.n)*3;i++){X[i]=SNX[i];O[i]=SNX[i];PV[i]=0}}
+    else{const c=b.kind==="rag"?[camS.tx,1,camS.tz]:[camS.tx,1,camS.tz];for(let i=b.p0;i<b.p0+b.n;i++){X[i*3]=O[i*3]=c[0]+(i-b.p0)*.01;X[i*3+1]=O[i*3+1]=c[1]+(i-b.p0)*.05;X[i*3+2]=O[i*3+2]=c[2];PV[i*3]=PV[i*3+1]=PV[i*3+2]=0}}
+    for(const k in b){const v=b[k];if(typeof v==="number"&&!isFinite(v))b[k]=0;else if(Array.isArray(v)&&v.length<=4&&v.some(x=>typeof x==="number"&&!isFinite(x)))b[k]=v.map(x=>isFinite(x)?x:0)}
+    if(b.kind==="rag"){const P=pel(b);b.rx=P[0];b.rz=P[2];if(b.mv){b.mv[0]=b.mv[1]=0}}
+    if(b.boxes)for(const x of b.boxes)if(x.c&&x.c.some(v=>!isFinite(v)))frameBox(x)}}
+function camGuard(){const d={yaw:-2.35,pitch:.32,dist:26,tx:2,ty:2,tz:-4};let f=false;for(const k in d)if(!isFinite(camS[k])){camS[k]=d[k];f=true}
+  if(!cam.position.toArray().every(isFinite)||!cam.quaternion.toArray().every(isFinite)){cam.position.set(camS.tx+10,camS.ty+12,camS.tz+10);cam.lookAt(camS.tx,camS.ty,camS.tz);f=true}if(f)(window.__FIX=window.__FIX||[]).push("cam")}
 
 /* =====================================================================
    РЕДКИЙ РОБИК: появляется с шансом 1% (или ?robik), бессмертный, болтает
