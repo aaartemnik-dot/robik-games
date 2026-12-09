@@ -732,7 +732,7 @@ function trafTurn(ai,W){const R=ROADS[ai.ri];if(!R)return;const pos=R.ax==='x'?W
     const opts=[];for(const d2 of [-1,1]){if(d2>0?Q.a1-R.c>25:R.c-Q.a0>25)opts.push(d2)}
     if(opts.length&&Math.random()<.6){const d2=pick(opts);const left=(R.ax==='z'?ai.dir:-ai.dir)*(Q.ax==='x'?1:-1)*d2>0;ai.turn={qi,d2,r:left?3.2:5.2};ai.vs=ai.vs||ai.v;ai.v=Math.min(ai.v,6)}break}}
 // прямые дороги города: вдоль z (c — x центра) и вдоль x (c — z центра); a0..a1 — где ездить
-const ROADS=[{ax:'z',c:0,a0:-88,a1:31},{ax:'z',c:-46,a0:-108,a1:88},{ax:'z',c:46,a0:-108,a1:88},{ax:'z',c:84,a0:-108,a1:88},{ax:'z',c:152,a0:-108,a1:88},{ax:'x',c:22,a0:-110,a1:146},{ax:'x',c:-50,a0:-110,a1:146}];
+const ROADS=[{ax:'z',c:0,a0:-88,a1:31},{ax:'z',c:-46,a0:-108,a1:198},{ax:'z',c:46,a0:-108,a1:198},{ax:'z',c:84,a0:-108,a1:198},{ax:'z',c:152,a0:-108,a1:198},{ax:'x',c:22,a0:-110,a1:146},{ax:'x',c:-50,a0:-110,a1:146},{ax:'x',c:106,a0:-110,a1:146},{ax:'x',c:156,a0:-110,a1:146}];
 const inBld=(x,z,m)=>BLD.some(B=>!B.down&&x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m);
 
 // новые прохожие сами приходят в город
@@ -2310,6 +2310,46 @@ function streetProp(kind,x,z,ry,opt={}){const g=new THREE.Group(),I=new THREE.Gr
   g.position.set(x,cy,z);g.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});mapG.add(g);
   const sw=Math.abs(Math.sin(ry))>.5,hx=(sw?sz[2]:sz[0])/2,hz=(sw?sz[0]:sz[2])/2;const bx=staticBox(x,cy,z,hx,sz[1]/2,hz);
   const Q={kind,thr,sz:sw?[sz[2],sz[1],sz[0]]:sz,mass,col,hideBlk:true,x,z,cy,g,bx,ok:true};PROPS.push(Q);if(typeof AV!=='undefined')AV.push([x,z,Math.max(hx,hz)+.3]);if(sz[1]>.6){Q.rw=[x-hx,x+hx,z-hz,z+hz,cy+sz[1]/2];RW.push(Q.rw)}return Q}
+// ---------- СЕВЕРНЫЙ РАЙОН: новые улицы, дома, высотка, сквер, парковка ----------
+function cityNorth(){let s=23;const R=()=>(s=(s*16807)%2147483647)/2147483647;const av=(x,z,r)=>AV.push([x,z,r]);
+  {const m=cityGM.clone();const t=paveT.clone();t.needsUpdate=true;t.repeat.set(80,28);m.map=t;const g=new THREE.Mesh(new THREE.PlaneGeometry(322,112),m);g.rotation.x=-Math.PI/2;g.position.set(45,.005,152);g.receiveShadow=true;mapG.add(g)}
+  for(const x of [-46,46,84,152])addRoad(x,150,x===152?9:10,108,0,.018);
+  for(const z of [106,156])addRoad(18,z,10,268,Math.PI/2,.015);
+  crossings([[-46,10],[46,10],[84,10],[152,9]],[[106,10],[156,10]]);
+  // тротуары с бордюром вокруг кварталов
+  const swM=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8}),G=[],K=[];
+  const XS=[[-112,-52],[-40,40],[52,78],[90,146],[158,186]],ZS=[[112,150],[162,198]];
+  for(const [x0,x1] of XS)for(const [z0,z1] of ZS){for(const [w,l,x,z] of [[x1-x0,3.2,(x0+x1)/2,z0+1.6],[x1-x0,3.2,(x0+x1)/2,z1-1.6],[3.2,z1-z0,x0+1.6,(z0+z1)/2],[3.2,z1-z0,x1-1.6,(z0+z1)/2]]){const g=new THREE.PlaneGeometry(w,l);g.rotateX(-Math.PI/2);g.translate(x,.03,z);G.push(g)}
+    for(const [w,l,x,z] of [[x1-x0,.2,(x0+x1)/2,z0],[x1-x0,.2,(x0+x1)/2,z1],[.2,z1-z0,x0,(z0+z1)/2],[.2,z1-z0,x1,(z0+z1)/2]])K.push(box(w,.16,l,x,.08,z,'#8d9096'))}
+  {const m=new THREE.Mesh(mergeG(G),swM);m.receiveShadow=true;mapG.add(m);const k=new THREE.Mesh(mergeG(K),curbM);k.receiveShadow=true;mapG.add(k)}
+  // кварталы
+  const lot=(x0,x1,z0,z1,hb,hr)=>{let x=x0+4;while(x<x1-9){const w=Math.min(x1-4-x,10+R()*10);if(w<8)break;const d=z1-z0-8;if(d>26){for(const [za,zb] of [[z0+4,z0+4+d/2-1],[z0+4+d/2+1,z1-4]])if(!TOUCH||R()<.6)building(x+w/2,(za+zb)/2,w-1.5,zb-za,hb+R()*hr,(R()*TOWT.length)|0)}else if(!TOUCH||R()<.6)building(x+w/2,(z0+z1)/2,w-1.5,d,hb+R()*hr,(R()*TOWT.length)|0);x+=w}};
+  lot(-112,-52,112,150,10,30);lot(-112,-52,162,198,12,40);lot(52,78,112,150,14,36);lot(90,146,112,150,10,26);lot(90,146,162,198,16,44);lot(158,186,112,150,10,24);lot(158,186,162,198,10,24);
+  // вторая стеклянная высотка
+  {building(0,131,20,20,128,1);const B=BLD[BLD.length-1];B.glass=1;B.mesh.material[0]=glassMat();bldMesh(B);const P=[],H=B.h;
+    for(let u=-10;u<=10.01;u+=2.5)for(const zz of [121-.12,141+.12])P.push(box(.14,H,.3,u,H/2,zz,'#c3ccd6'));for(let u=121;u<=141.01;u+=2.5)for(const xx of [-10.12,10.12])P.push(box(.3,H,.14,xx,H/2,u,'#c3ccd6'));
+    for(let y=26;y<H-3;y+=26)P.push(box(20.5,1.2,20.5,0,y,131,'#26303b'));P.push(box(12,5,12,0,H+2.5,131,'#4a4e55'));{const c=new THREE.CylinderGeometry(.2,.7,20,8);c.translate(0,H+15,131);P.push(colz(c,'#b8bec6'))}
+    const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;mapG.add(m);B.spire=[m]}
+  // площадь перед высоткой
+  {const pM=new THREE.MeshStandardMaterial({map:(()=>{const t=tileT.clone();t.needsUpdate=true;t.repeat.set(10,3);return t})(),roughness:.5});flat(70,8,0,146,.035,pM);for(const x of [-26,-14,14,26]){addProp('tree',x,146,1);av(x,146,.5)}
+    for(const x of [-30,-20,20,30])streetProp('planter',x,117,0);}
+  // сквер
+  {const grM=new THREE.MeshStandardMaterial({map:(()=>{const t=grassT.clone();t.needsUpdate=true;t.repeat.set(16,7);return t})(),roughness:1});flat(72,30,0,180,.025,grM);
+    const pathM=new THREE.MeshStandardMaterial({color:0xcbb994,roughness:1});flat(72,2.6,0,180,.03,pathM);flat(2.6,30,0,180,.031,pathM);flat(2.6,30,-22,180,.031,pathM);flat(2.6,30,22,180,.031,pathM);
+    for(let i=0;i<22;i++){const x=-34+R()*68,z=167+R()*26;if(Math.abs(z-180)<2.5||Math.abs(x)<2.5||Math.abs(Math.abs(x)-22)<2.5)continue;addProp('tree',x,z,x<0?-1:1);av(x,z,.5)}
+    for(const x of [-12,12])for(const sd of [-1,1]){addBlock(x,.22,180+sd*2.2,1.7,.44,.5,0,'#7a5634',40);addBlock(x,.66,180+sd*2.42,1.7,.42,.09,0,'#6b4a2c',14);av(x,180+sd*2.2,1)}
+    for(const [x,z] of [[0,180],[-22,170],[22,190]])addProp('lamp',x+1.8,z,1)}
+  // парковка
+  {const lotM=new THREE.MeshStandardMaterial({map:(()=>{const t=asphT.clone();t.needsUpdate=true;t.repeat.set(2,3);return t})(),roughness:.9});flat(22,32,65,180,.022,lotM);
+    const L=[];for(let i=0;i<=5;i++){const g=new THREE.PlaneGeometry(.12,4.6);g.rotateX(-Math.PI/2);g.translate(56.5,.03,166+i*5.6);L.push(g);const g2=g.clone();g2.translate(17,0,0);L.push(g2)}
+    {const m=new THREE.Mesh(mergeG(L),new THREE.MeshBasicMaterial({color:0xeeeeee}));mapG.add(m)}
+    for(let i=0;i<5;i++)if(R()<.75)addCar(58.8,168.8+i*5.6,Math.PI/2,{driver:false});for(let i=0;i<5;i++)if(R()<.6)addCar(71.2,168.8+i*5.6,-Math.PI/2,{driver:false})}
+  // фонари, деревья, остановки и мелочи вдоль улиц
+  for(const z of [106,156])for(let x=-108;x<=146;x+=22){for(const sd of [-1,1]){const zz=z+sd*7.4;if([-46,46,84].some(c=>Math.abs(x-c)<8))continue;addProp('lamp',x,zz,sd);if(R()<.55){addProp('tree',x+11,zz,sd);av(x+11,zz,.45)}}}
+  for(const x of [-46,46,84])for(let z=116;z<=196;z+=20)for(const sd of [-1,1]){const xx=x+sd*7.4;if(Math.abs(z-156)<8)continue;addProp('lamp',xx,z,-sd);if(R()<.5){addProp('tree',xx,z+10,-sd);av(xx,z+10,.45)}}
+  const K2=['trash','news','vend','bikes','bollard','booth','kiosk','planter'];let n=0;
+  for(const z of [106,156])for(let x=-100;x<=140;x+=30){if([-46,46,84].some(c=>Math.abs(x-c)<10))continue;const sd=n%2?1:-1;n++;const k=n%5===0?'stop':K2[(R()*K2.length)|0];streetProp(k,x+5,z+sd*7.6,sd>0?Math.PI:0)}
+}
 // уличная мебель вдоль главной улицы
 function cityStreet(){const T=['ПРОДУКТЫ','КОФЕ','ЦВЕТЫ','ШАУРМА','МОРОЖЕНОЕ'],KC=['#2f6f9e','#6b3f8f','#c0392b','#d98c1f','#2f6f4f'];let n=0;
   for(const sx of [-1,1]){const ry=sx>0?-Math.PI/2:Math.PI/2;
@@ -2407,7 +2447,7 @@ const MAPS={
       addRoad(0,-10,12,170);addRoad(0,22,10,232,Math.PI/2,.014);addRoad(0,-50,10,232,Math.PI/2,.016);addRoad(-46,-10,10,212,0,.018);addRoad(46,-10,10,212,0,.018);
       cityBlocks();cityEast();crossings([[0,12],[-46,10],[46,10],[84,10],[152,9]],[[22,10],[-50,10]]);
       const swM=new THREE.MeshStandardMaterial({map:(()=>{const t=paveT.clone();t.needsUpdate=true;t.repeat.set(1,42);return t})(),roughness:.92});for(const [x,z,w,l] of [[-8.5,-75,4,40],[-8.5,-14,4,62],[-8.5,51,4,48],[8.5,-75,4,40],[8.5,-14,4,62],[8.5,51,4,48]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,l),swM);m.position.set(x,.08,z);m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);staticBox(x,.08,z,w/2,.08,l/2);for(const sd of [-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.19,l+.02),curbM);k.position.set(x+sd*(w/2-.1),.095,z);k.receiveShadow=true;mapG.add(k)}STEPS.push({x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,h:.16})}
-      cityStreet();
+      cityStreet();cityNorth();
       for(const [x,z,y] of [[4.6,-30,0],[4.6,-20,0],[-4.6,-4,Math.PI],[4.6,10,0],[-4.6,30,Math.PI]])addCar(x,z,y,{driver:false});
       crate(-11.6,-40);crate(-11.6,-39.2);crate(-11.6,-39.6,.7);
       // прохожие гуляют по тротуарам
