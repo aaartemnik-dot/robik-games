@@ -1560,7 +1560,25 @@ function carGeo(mk,hs=0){const ck=mk+'|'+hs;if(CG[ck])return CG[ck];const M=CARS
   {const z0=G[6][0],z1=G[0][0],zm=(z0+z1)/2,L=z1-z0,IN='#24262b',FL='#151619';trim.push(box(1.42,.03,L,0,.47,zm,FL));for(const sd of [-1,1]){trim.push(box(.05,.46,L-.04,sd*.72,.72,zm,IN),box(.06,.03,L-.1,sd*.7,.9,zm,'#3a3d44'),box(.03,.05,.16,sd*.69,.84,zm+.2,'#6b7078'))}
     trim.push(box(1.42,.48,.05,0,.7,z1-.03,FL),box(1.42,.42,.05,0,.74,z0+.03,FL),box(.2,.16,Math.min(.8,L*.3),0,.56,z1-.2-Math.min(.8,L*.3)/2,'#1b1d21'));
     if(L>2.1){trim.push(box(1.34,.12,.46,0,.6+M.seat,z0+.5,'#2b2e33'),box(1.34,.46,.1,0,.86+M.seat*.5,z0+.2,'#2b2e33'))}
-    for(const sd of [-1,1])trim.push(box(.3,.06,.05,sd*.38,1.26+M.seat*.3,-.55,'#2b2e33'))}
+    {// салон: кресла, торпедо, руль, консоль
+      const hy=.6+M.seat,SC='#3b3631',SD='#2b2825',ST='#4a443d',zf=G[0][0],dy=G[0][1];
+      for(const sd of [-1,1]){const x=sd*.38;
+        trim.push(box(.5,.1,.5,x,hy-.1,-.3,SC),box(.46,.04,.44,x,hy-.035,-.31,ST),box(.08,.1,.46,x-.22,hy-.04,-.3,SD),box(.08,.1,.46,x+.22,hy-.04,-.3,SD));
+        for(let i=0;i<5;i++)trim.push(box(.5-(i>2?.04:0),.13,.11,x,hy+.02+i*.12,-.57-i*.025,i%2?SC:ST));
+        for(const e of [-1,1])trim.push(box(.07,.5,.12,x+e*.23,hy+.2,-.6,SD));
+        trim.push(box(.26,.17,.1,x,hy+.74,-.7,SC),box(.02,.08,.02,x-.07,hy+.64,-.69,'#8a8f96'),box(.02,.08,.02,x+.07,hy+.64,-.69,'#8a8f96'));
+        trim.push(box(.34,.04,.05,x,hy-.16,-.04,'#202226'))}
+      // торпедо
+      const dz=Math.max(.3,zf-.55);trim.push(box(1.44,.2,zf-dz,0,dy-.06,(zf+dz)/2,'#2c2f34'),box(1.44,.26,.12,0,dy-.27,dz+.06,'#1f2125'),box(1.3,.03,zf-dz-.05,0,dy+.045,(zf+dz)/2+.02,'#3a3d43'));
+      trim.push(box(.36,.12,.1,-.38,dy+.02,dz+.02,'#16171a'),box(.3,.07,.02,-.38,dy+.02,dz-.03,'#3d6e9e'),box(.24,.14,.03,0,dy-.12,dz-.005,'#101114'),box(.2,.1,.02,0,dy-.12,dz-.02,'#2e5d8c'));
+      for(const sd of [-1,1])trim.push(box(.12,.05,.02,sd*.6,dy-.08,dz-.01,'#0e0f11'));
+      // руль
+      {const cx=-.38,cy=dy-.06,cz=dz-.12,R=.17,tl=.45;let pr=null;for(let i=0;i<=12;i++){const a=i/12*Math.PI*2,y=cy+Math.sin(a)*R*Math.cos(tl),z=cz+Math.sin(a)*R*Math.sin(tl),xx=cx+Math.cos(a)*R;if(pr)trim.push(beam(pr[0],pr[1],pr[2],xx,y,z,.035,.035,'#141517'));pr=[xx,y,z]}
+        trim.push(beam(cx,cy,cz,cx,cy+.12*Math.cos(tl)*.0+.0,cz+.25,.05,.05,'#1a1b1e'),box(.12,.09,.04,cx,cy,cz,'#202226'),beam(cx-R,cy,cz,cx+R,cy,cz,.03,.025,'#1a1b1e'))}
+      // центральная консоль, рычаг КПП, ручник
+      trim.push(box(.2,.22,.8,0,hy-.06,-.1,'#1d1f23'),box(.16,.02,.5,0,hy+.06,-.15,'#2c2f34'),beam(0,hy+.06,.15,0,hy+.2,.12,.025,.025,'#1a1b1e'),box(.05,.05,.06,0,hy+.21,.12,'#bfc4ca'),box(.03,.03,.22,0,hy+.08,-.18,'#2a2c30'));
+      // коврики
+      for(const sd of [-1,1])trim.push(box(.48,.012,.5,sd*.38,.48,.3,'#101113'))}}
   const glass=extr(Sh([['M',...G[0]],['Q',...G[1],...G[2]],['Q',...G[3],...G[4]],['Q',...G[5],...G[6]],['L',...G[0]]]),.84,.03,(y)=>ghTaper(y),3,16);glass.setAttribute('cab',new THREE.BufferAttribute(new Float32Array(glass.attributes.position.count).fill(1),1));
   // крыша
   const rt=[],rb=[];for(let i=0;i<=10;i++){const t=-.06+i/10*1.12,p=qb(G[2],G[3],G[4],Math.max(0,Math.min(1,t)));rt.push(['L',p[0]+(t<0?-t*.6:t>1?-(t-1)*.6:0),p[1]+.02]);rb.unshift(['L',p[0],p[1]-.045])}
