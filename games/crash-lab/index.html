@@ -397,13 +397,33 @@ function solveGlue(){const A=GL.a,B=GL.b,R=GL.r,on=GL.on;for(let k=0;k<A.length;
 const ITER=TOUCH?3:4;
 function step(){simT+=H;integrate();for(const b of bodies)if(!b.dead&&!b.asleep&&b.drive)b.drive(b);
   for(let it=0;it<ITER;it++){for(const b of bodies)if(!b.dead&&!b.asleep)solveCons(b);solveGlue();if(it<2)collide();}
-  kneeHinge();processWakeQ();if(BRKQ.length)flushBrk();}
+  kneeHinge();ragLimits();processWakeQ();if(BRKQ.length)flushBrk();}
 // колено — шарнир: не даём ему выгнуться назад (переразгибание)
 function kneeHinge(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=='rag')continue;const j=i=>(b.p0+i)*3,a8=j(8),a9=j(9),a1=j(1);
   const rx=X[a9]-X[a8],ry=X[a9+1]-X[a8+1],rz=X[a9+2]-X[a8+2],ux=X[a1]-(X[a8]+X[a9])/2,uy=X[a1+1]-(X[a8+1]+X[a9+1])/2,uz=X[a1+2]-(X[a8+2]+X[a9+2])/2;
   let fx=ry*uz-rz*uy,fy=rz*ux-rx*uz,fz=rx*uy-ry*ux;const fl=Math.hypot(fx,fy,fz);if(fl<1e-6)continue;fx/=fl;fy/=fl;fz/=fl;
   for(const [h,k,f] of [[8,10,12],[9,11,13]]){const ah=j(h),ak=j(k),af=j(f);const d=(X[ak]-(X[ah]+X[af])/2)*fx+(X[ak+1]-(X[ah+1]+X[af+1])/2)*fy+(X[ak+2]-(X[ah+2]+X[af+2])/2)*fz;
     if(d<-.02){const c=(-d-.02)*.5;X[ak]+=fx*c;X[ak+1]+=fy*c;X[ak+2]+=fz*c;X[ah]-=fx*c*.5;X[ah+1]-=fy*c*.5;X[ah+2]-=fz*c*.5;X[af]-=fx*c*.5;X[af+1]-=fy*c*.5;X[af+2]-=fz*c*.5}}}}
+// пределы позвоночника, шеи, бёдер и плеч: тело не выворачивается неестественно при падении
+function ragLimits(){for(const b of bodies){if(b.dead||b.asleep||b.kind!=="rag")continue;const j=i=>(b.p0+i)*3,a8=j(8),a9=j(9),a1=j(1),a0=j(0),a14=j(14);
+  const hx=(X[a8]+X[a9])/2,hy=(X[a8+1]+X[a9+1])/2,hz=(X[a8+2]+X[a9+2])/2;let rx=X[a9]-X[a8],ry=X[a9+1]-X[a8+1],rz=X[a9+2]-X[a8+2];const rl=Math.hypot(rx,ry,rz);if(rl<1e-4)continue;rx/=rl;ry/=rl;rz/=rl;
+  let ux=X[a1]-hx,uy=X[a1+1]-hy,uz=X[a1+2]-hz;let fx=ry*uz-rz*uy,fy=rz*ux-rx*uz,fz=rx*uy-ry*ux;const fl=Math.hypot(fx,fy,fz);if(fl<1e-5)continue;fx/=fl;fy/=fl;fz/=fl;
+  // нижняя часть спины и верхняя
+  let lx=X[a14]-hx,ly=X[a14+1]-hy,lz=X[a14+2]-hz;const ll=Math.hypot(lx,ly,lz)||1;lx/=ll;ly/=ll;lz/=ll;let sx=X[a1]-X[a14],sy=X[a1+1]-X[a14+1],sz=X[a1+2]-X[a14+2];const sl=Math.hypot(sx,sy,sz)||1;sx/=sl;sy/=sl;sz/=sl;
+  const push=(a,dx,dy,dz,c)=>{X[a]+=dx*c;X[a+1]+=dy*c;X[a+2]+=dz*c};
+  {const du=sx*fx+sy*fy+sz*fz;if(du<-.42){const c=(-.42-du)*sl*.45;push(a1,fx,fy,fz,c);push(a14,fx,fy,fz,-c*.3)}}
+  {const dl=sx*lx+sy*ly+sz*lz;if(dl<-.1){const c=(-.1-dl)*sl*.4;push(a1,lx,ly,lz,c)}}
+  // голова не уходит в грудь и не запрокидывается за спину
+  {let vx=X[a0]-X[a1],vy=X[a0+1]-X[a1+1],vz=X[a0+2]-X[a1+2];const vl=Math.hypot(vx,vy,vz)||1;const dh=(vx*sx+vy*sy+vz*sz)/vl;if(dh<.45){const c=(.45-dh)*vl*.5;push(a0,sx,sy,sz,c);push(a1,sx,sy,sz,-c*.25)}
+    const db=(vx*fx+vy*fy+vz*fz)/vl;if(db<-.55){const c=(-.55-db)*vl*.5;push(a0,fx,fy,fz,c)}}
+  // бёдра: нога не заламывается назад и не уходит в шпагат вбок
+  for(const [h,k,sd] of [[8,10,-1],[9,11,1]]){const ah=j(h),ak=j(k);let tx=X[ak]-X[ah],ty=X[ak+1]-X[ah+1],tz=X[ak+2]-X[ah+2];const tl=Math.hypot(tx,ty,tz)||1;
+    const bk=(tx*fx+ty*fy+tz*fz)/tl;if(bk<-.45){const c=(-.45-bk)*tl*.5;push(ak,fx,fy,fz,c);push(ah,fx,fy,fz,-c*.2)}
+    const sdv=(tx*rx+ty*ry+tz*rz)*sd/tl;if(sdv>.75){const c=(sdv-.75)*tl*.5;push(ak,rx,ry,rz,-sd*c)}else if(sdv<-.4){const c=(-.4-sdv)*tl*.5;push(ak,rx,ry,rz,sd*c)}}
+  // колено гнётся только вперёд, не вбок
+  for(const [h,k,f] of [[8,10,12],[9,11,13]]){const ah=j(h),ak=j(k),af=j(f);const c=(X[ak]-(X[ah]+X[af])/2)*rx+(X[ak+1]-(X[ah+1]+X[af+1])/2)*ry+(X[ak+2]-(X[ah+2]+X[af+2])/2)*rz;if(Math.abs(c)>.05){const d=(c-Math.sign(c)*.05)*.6;push(ak,rx,ry,rz,-d);push(af,rx,ry,rz,d*.5)}}
+  // плечи: рука не выкручивается далеко за спину
+  for(const [sh,el] of [[2,4],[3,5]]){const as=j(sh),ae=j(el);let tx=X[ae]-X[as],ty=X[ae+1]-X[as+1],tz=X[ae+2]-X[as+2];const tl=Math.hypot(tx,ty,tz)||1;const bk=(tx*fx+ty*fy+tz*fz)/tl;if(bk<-.7){const c=(-.7-bk)*tl*.4;push(ae,fx,fy,fz,c)}}}}
 // здания большого города: отдельная грубая 2D-сетка (высотки слишком велики для мелкой сетки)
 // Высотка = сетка сегментов (колонны ~7 м × 2 этажа). Пока цела — сталкиваемся с общей коробкой.
 // Взрыв, ядро или тачка на огромной скорости выбивают сегменты; без опоры верх обрушивается.
@@ -802,6 +822,7 @@ function brain(b,dt){lifeTick(b,dt);
   if(b.kickP&&simT-b.kickT>=.2){b.kickP=false;if(b.state==='up')resolveKick(b)}
   const P=pel(b);
   if(b.dazeT>simT&&b!==player&&b.life==='ok'){if(!b.dz||simT>b.dz.t)b.dz={t:simT+.8+Math.random()*1.6,a:Math.random()*6.28,v:Math.random()<.45?0:.35+Math.random()*.4};b.mv[0]=Math.sin(b.dz.a)*b.dz.v;b.mv[1]=Math.cos(b.dz.a)*b.dz.v;b.face=null;b.yaw+=Math.sin(simT*2.7+b.p0)*.012;b.clutch={sd:1,p:[0,1.64,.11],both:true};if(b.asleep)wakeBody(b);return}
+  if(NUKE&&!NUKE.boomed&&curMap==="city"&&b!==player&&b.person&&b.beh!=="player"&&!b.cop){if(b.asleep)wakeBody(b);if(shelterRun(b,P))return}
   if(b.cmd&&b!==player){if(b.asleep)wakeBody(b);if(cmdStep(b,P,dt))return}
   if(threatCheck(b,P)){if(b.asleep)wakeBody(b);return}
   switch(b.beh){
@@ -815,6 +836,14 @@ function brain(b,dt){lifeTick(b,dt);
     case 'aggr':if(!b.tgt||!alive(b.tgt)||b.tgt.state==='down'||simT>b.tgtT){b.tgt=findTarget(b,P);b.tgtT=simT+3}if(b.tgt)fight(b,P,b.tgt);break}
   if(b.wander&&!b.mv[0]&&!b.mv[1]&&b.face==null&&!b.order&&b.beh!=='player'&&!dodgeCars(b,P))wanderStep(b,P,dt);
   if(b.asleep&&(b.mv[0]||b.mv[1]||b.pv>0||b.face!=null))wakeBody(b)}
+// сирена: бежим по улицам в бомбоубежище
+const SH_IN=[29,187],SH_SAY=["В убежище, быстро!","Сирена! Бежим!","Все в бункер!","Мамочки, бомба!","Не стой, беги!"];
+function shelterRun(b,P){const S=SHELTER;if(!b.shSpot)b.shSpot=[S.x0+1.4+Math.random()*6.2,S.z0+2.6+Math.random()*5.6];const sp0=b.shSpot;if(P[2]>S.z0+1.8&&P[0]>S.x0&&P[0]<S.x1&&P[2]<S.z1&&Math.hypot(sp0[0]-P[0],sp0[1]-P[2])<.7){b.shR=null;b.face=b.face!=null?b.face:Math.random()*6.28;if(!b.gs&&Math.random()<.01)gest(b,"cover",3);return true}
+  let r=b.shR;if(!r||r.k!==NUKE.t0){const zs=[-50,22,106,156],zr=zs.reduce((a,c)=>Math.abs(c-P[2])<Math.abs(a-P[2])?c:a),pts=[];
+    if(P[2]>158&&P[0]>-40&&P[0]<40)pts.push([28.4,177]);else{if(P[0]>96&&P[0]<140&&P[2]>50&&P[2]<82)pts.push([118,P[2]],[118,46]);pts.push([pts.length?118:P[0],zr]);if(zr!==156){const vx=P[0]<0||P[0]>65?(P[0]<0?-46:84):46;pts.push([vx,zr],[vx,156])}pts.push([28.4,157.5],[28.4,177])}
+    pts.push([28.4,181.6],[28.4,184.5],b.shSpot);r=b.shR={k:NUKE.t0,pts,i:0,sp:4.6+Math.random()*1.4};if(Math.random()<.5)say(b,pick(SH_SAY))}
+  let t=r.pts[r.i];while(t&&Math.hypot(t[0]-P[0],t[1]-P[2])<(r.i>=r.pts.length-3?.6:1.6)){r.i++;t=r.pts[r.i]}if(!t)t=b.shSpot;
+  if(r.i<r.pts.length-3&&dodgeCars(b,P))return true;const dx=t[0]-P[0],dz=t[1]-P[2],d=Math.hypot(dx,dz)||1;let ux=dx/d,uz=dz/d;if(AV.length&&r.i<r.pts.length-3&&Math.hypot(P[0]-29,P[2]-185)>13){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}const sp=r.i>=r.pts.length-3?1.8:r.sp;b.mv[0]=ux*sp;b.mv[1]=uz*sp;b.scared=simT+2;return true}
 // прохожий гуляет по тротуару: идёт к точке, стоит, идёт дальше
 function threatCheck(b,P){if(!(playing&&player&&alive(player)&&player!==b&&(b.beh==='none'||b.beh==='flee'||b.beh==='obey')&&optW!=='fist'))return false;
   const W=WPN[optW],Q=pel(player),dx=P[0]-Q[0],dz=P[2]-Q[2],d=Math.hypot(dx,dz)||1;let fx,fz;if(camMode==='1st'||PIN.ads){fx=-Math.sin(camS.yaw);fz=-Math.cos(camS.yaw)}else{fx=Math.sin(player.yaw);fz=Math.cos(player.yaw)}
