@@ -638,7 +638,7 @@ function poseLocal(b,out,c){const A=b.gA,ph=b.ph,S=RJ.stand;
     if(tw){const cs=Math.cos(tw),sn=Math.sin(tw);for(const q of [0,1,2,3,4,5,6,7]){if(act&&(q===(act>0?5:4)||q===(act>0?7:6)))continue;const x=out[q*3],z=out[q*3+2];out[q*3]=x*cs+z*sn;out[q*3+2]=-x*sn+z*cs}}}
   {const sw=.022*A*Math.sin(ph),br=.006*Math.sin(simT*1.7+b.p0);for(let q=0;q<15;q++)out[q*3]+=sw*(q>=10?.3:1);for(const q of [0,1,2,3,14])out[q*3+1]+=br*(q===14?.5:1)}
   // голова: наклоны (смотрит в телефон, грустит, удивляется) и переминание с ноги на ногу
-  if(b.hd){out[0]+=b.hd[0];out[1]+=b.hd[1];out[2]+=b.hd[2]}if(b.gs==='shrug'&&b.gw>.01){out[7]+=.04*b.gw;out[10]+=.04*b.gw}
+  if(b.hof){out[0]+=b.hof[0];out[1]+=b.hof[1];out[2]+=b.hof[2]}if(b.gs==='shrug'&&b.gw>.01){out[7]+=.04*b.gw;out[10]+=.04*b.gw}
   if(A<.05&&b.person){const ws=Math.sin(simT*.35+b.p0*1.7)*.018;for(const q of [0,1,2,3,4,5,6,7,8,9,14])out[q*3]+=ws}
   const kn=b.kn||0,ft=simT-(b.hitT||-9);let l=Math.max(b.lean,.75*c)+.32*kn+(b.col&&b.col.kind!=='knee'&&!kn?.12:0);let hk=0,hx=0,hz=-1;if(ft<.6){hk=Math.sin(ft/.6*Math.PI)*Math.exp(-ft*1.5);if(b.hd){const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw);hx=b.hd[0]*cs-b.hd[1]*sn;hz=b.hd[0]*sn+b.hd[1]*cs}l+=.4*hk*hz}
   if(b.dblT>simT){const t0=b.dblT-1.5,e=Math.max(0,Math.min(1,(simT-t0)/.15,(b.dblT-simT)/.5));l+=.55*e;b._dbl=e}else b._dbl=0;if(b.clutch&&b.clutch.both&&!kn)l+=.13;const cl=Math.cos(l),sl=Math.sin(l);
@@ -743,7 +743,7 @@ const GEST_HD={phone:[0,-.035,.05],face:[0,-.03,.04],think:[.015,-.01,.02],cheer
 const IDLE_G=['hips','cross','phone','scratch','pocket','think','stretch','shrug','talk','phone','cross','pocket'];
 function emo(b,k,d){b.emo={k,t:simT+d}}
 function gest(b,k,d){if(b===player&&playing)return;b.gs=k;b.gT=simT+d;if(b.asleep&&cam.position.distanceTo(jcV.set(X[b.p0*3],X[b.p0*3+1],X[b.p0*3+2]))<35)wakeBody(b)}
-function lifeTick(b,dt){if(b.life!=='ok'||b.state!=='up'||b.inCar){b.gw=Math.max(0,(b.gw||0)-dt*3);if(b.gw<=0)b.gs=null;b.hd=null;return}
+function lifeTick(b,dt){if(b.life!=='ok'||b.state!=='up'||b.inCar){b.gw=Math.max(0,(b.gw||0)-dt*3);if(b.gw<=0)b.gs=null;b.hof=null;return}
   const pl=b===player&&playing,sp=Math.hypot(b.mv[0],b.mv[1]),sc=b.scared>simT,P=pel(b);
   if(!pl){// реакции
     if(sc&&b.gs!=='cover'&&Math.random()<.02&&sp<1.5){gest(b,'cover',2);emo(b,'surprise',1.5)}
@@ -754,7 +754,7 @@ function lifeTick(b,dt){if(b.life!=='ok'||b.state!=='up'||b.inCar){b.gw=Math.max
     if(b.gs&&sp>1.2&&b.gs!=='cover'&&b.gs!=='talk'&&b.gs!=='phone')b.gT=Math.min(b.gT,simT)}
   if(b.gs&&simT>b.gT)b.gw=Math.max(0,(b.gw||0)-dt*2.5);else if(b.gs)b.gw=Math.min(1,(b.gw||0)+dt*3);if(b.gs&&b.gw<=0&&simT>b.gT)b.gs=null;
   const hd=b.gs&&GEST_HD[b.gs],e=b.emo&&b.emo.t>simT?b.emo.k:null,w=b.gw||0;let tx=0,ty=0,tz=0;if(hd){tx=hd[0]*w;ty=hd[1]*w;tz=hd[2]*w}if(e==='sad'){ty-=.025;tz+=.03}if(e==='surprise'){ty+=.008;tz-=.015}if(e==='laugh'){tz-=.02+Math.abs(Math.sin(simT*11))*.01}
-  if(!b.hd)b.hd=[0,0,0];b.hd[0]+=(tx-b.hd[0])*.1;b.hd[1]+=(ty-b.hd[1])*.1;b.hd[2]+=(tz-b.hd[2])*.1}
+  if(!b.hof)b.hof=[0,0,0];b.hof[0]+=(tx-b.hof[0])*.1;b.hof[1]+=(ty-b.hof[1])*.1;b.hof[2]+=(tz-b.hof[2])*.1}
 function brain(b,dt){lifeTick(b,dt);
   bloodTick(b,dt);if(b.life==='ok')painTick(b,dt);
   if(b.life==='ko'&&simT>b.koT){b.life='ok';statsDirty=true}
