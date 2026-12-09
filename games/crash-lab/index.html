@@ -977,7 +977,7 @@ function carDrive(b){const lo=b.low;frameBox(lo);const A=lo.ax;const rx=A[0],ry=
   let vx=0,vz=0,vy=0;for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;vx+=X[j]-O[j];vy+=X[j+1]-O[j+1];vz+=X[j+2]-O[j+2]}vx/=b.n;vy/=b.n;vz/=b.n;const vf=(vx*fx+vy*fy+vz*fz)/H;b.vf=vf;
   if(b.auto){thr=vf<b.auto?1:0;brk=0;st=0;if(vf>b.auto*.85)b.armed=true;if(b.armed&&vf<b.auto*.5){b.auto=0;b.armed=false;b.in={t:0,b:1,s:0};onCrash(b)}}
   if(b.ignT>simT){thr=0}
-  b.steer+=(st*.62/(1+Math.abs(vf)/(b.hb?22:11))-b.steer)*.11;
+  b.steer+=(st*.66/(1+Math.abs(vf)/(b.hb?22:19))-b.steer)*.16;
   let grounded=0;const wl=[];for(let n=0;n<b.n;n++)if(b.wheel[n]){const i=b.p0+n;if(simT-TCH[i]<.03){grounded++;wl.push(n)}}
   if(uy<.4)grounded=0;
   if(grounded>=2){const sport=CARS[b.model]&&CARS[b.model].sport,top=sport?58:44,acc=b.auto?13:thr>0?(vf<0?11:Math.max(0,(sport?9.5:7.2)*(1-Math.pow(Math.max(0,vf)/top,2)))):thr<0?5:0;let a=acc*thr;const hb=brk&&Math.abs(st)>.3&&vf>7;b.hb=hb;if(brk&&!hb&&vf>6)b.skid=simT;b._bk=brk?Math.min(1,(b._bk||0)+H*2.5):0;if(brk){const bf=8.5*(.3+.7*b._bk);a=hb?-3:vf>.3?-bf:vf<-.3?bf:0;if(Math.abs(vf)<=.3)for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;O[j]=X[j]-(X[j]-O[j])*.5;O[j+2]=X[j+2]-(X[j+2]-O[j+2])*.5}}
@@ -986,7 +986,7 @@ function carDrive(b){const lo=b.low;frameBox(lo);const A=lo.ax;const rx=A[0],ry=
     // сцепление колёс: гасим боковое скольжение (передние колёса повёрнуты)
     for(const n of wl){const i=b.p0+n,j=i*3;const front=n%12>=9||false;const zi=Math.floor((n%12)/3);const isF=zi===3;let dx=rx,dz=rz;
       if(isF){const c=Math.cos(b.steer),s=Math.sin(b.steer);dx=rx*c-fx*s;dz=rz*c-fz*s}
-      const lat=(X[j]-O[j])*dx+(X[j+2]-O[j+2])*dz,gr=(b.hb?(isF?.5:.04):.9)/(1+Math.abs(vf)/22),mxC=(CARS[b.model]&&CARS[b.model].sport?11:9.5)*H*H*(b.hb?.6:1);if(Math.abs(lat)/H>2.4)b.skid=simT;if(b.hb&&zi===0&&vf>5){const kk=b.steer*60*H*H;O[j]+=rx*kk;O[j+2]+=rz*kk}const cr=Math.max(-mxC,Math.min(mxC,lat*gr));if(Math.abs(lat*gr)>mxC*1.3)b.skid=simT;O[j]+=dx*cr;O[j+2]+=dz*cr;
+      const lat=(X[j]-O[j])*dx+(X[j+2]-O[j+2])*dz,gr=(b.hb?(isF?.5:.04):isF?.92:.98)/(1+Math.abs(vf)/45),mxC=(CARS[b.model]&&CARS[b.model].sport?16:14)*(b.hb||isF?1:1.25)*H*H*(b.hb?.45:1);if(Math.abs(lat)/H>2.4)b.skid=simT;if(b.hb&&zi===0&&vf>5){const kk=b.steer*60*H*H;O[j]+=rx*kk;O[j+2]+=rz*kk}const cr=Math.max(-mxC,Math.min(mxC,lat*gr));if(Math.abs(lat*gr)>mxC*1.3)b.skid=simT;O[j]+=dx*cr;O[j+2]+=dz*cr;
       // поворот: тянем передние колёса по направлению руля
       }}
   b.spin+=vf*H/.32}
@@ -2034,8 +2034,18 @@ function roofDecor(x,z,w,d,h){const P=[],R=Math.random,y=h,c1='#8c9096',c2='#5d6
 // стеклянный небоскрёб: зеркальные панели, шпиль с огнём
 let GLASSM=null;function glassMat(){if(GLASSM)return GLASSM;const t=canvasTex(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#3d78a8");gr.addColorStop(.5,"#5f9ccb");gr.addColorStop(1,"#2f6390");g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle="rgba(255,255,255,.12)";g.beginPath();g.moveTo(40,0);g.lineTo(120,0);g.lineTo(20,256);g.lineTo(-60,256);g.fill();for(const y of [0,128]){g.fillStyle="#1b2b3b";g.fillRect(0,y,w,12);g.fillStyle="#9fb4c6";g.fillRect(0,y+12,w,2)}g.fillStyle="#c9d6e2";for(let x=0;x<w;x+=64)g.fillRect(x,0,3,h);g.fillStyle="rgba(255,236,170,.55)";for(let i=0;i<3;i++){const cx=(Math.random()*4|0)*64+3,cy=(Math.random()*2|0)*128+14;g.fillRect(cx,cy,61,114)}},1);GLASSM=new THREE.MeshStandardMaterial({map:t,roughness:.08,metalness:.85,envMap:ENV,envMapIntensity:1.5});return GLASSM}
 let GLOBBY=0;function glassTower(x,z,w,d,h){GLOBBY=1;building(x,z,w,d,h,1);GLOBBY=0;const B=BLD[BLD.length-1];B.glass=1;B.mesh.material[0]=glassMat();bldMesh(B);const H=B.h,P=[];
-  const cx=x+3.6;P.push(box(9.5,6,d*.6,cx,H+3,z,"#5d6167"),box(6,8,d*.38,cx,H+10,z,"#4a4e55"));for(const sz of [-1,1])P.push(box(w-1,1.1,.25,x,H+.55,z+sz*(d/2-.4),"#8a9098"));P.push(box(.25,1.1,d-1,x-w/2+.4,H+.55,z,"#8a9098"));const sp=new THREE.CylinderGeometry(.25,.9,34,10);sp.translate(cx,H+31,z);P.push(colz(sp,"#b8bec6"));
-  const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;mapG.add(m);const L=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),new THREE.MeshBasicMaterial({color:0xff2a1a}));L.position.set(cx,H+48.5,z);mapG.add(L);B.spire=[m,L]}
+  const cx=x+3.6,x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,HB=B.hb;
+  // вертикальные рёбра фасада
+  for(let u=x0;u<=x1+.01;u+=2.75)for(const zz of [z0-.12,z1+.12])P.push(box(.14,H,.3,u,H/2,zz,"#c3ccd6"));
+  for(let u=z0;u<=z1+.01;u+=2.75){P.push(box(.3,H,.14,x1+.12,H/2,u,"#c3ccd6"));const gap=HB&&u>HB.z0-1&&u<HB.z1+1;P.push(box(.3,gap?H-7:H,.14,x0-.12,gap?(H+7)/2:H/2,u,"#c3ccd6"))}
+  // техэтажи и цоколь
+  for(let y=32;y<H-4;y+=32)P.push(box(w+.5,1.4,d+.5,x,y,z,"#26303b"),box(w+.6,.12,d+.6,x,y+.75,z,"#9aa6b2"));
+  P.push(box(w+.4,.5,d+.4,x,6.6,z,"#3a4450"));
+  // козырёк над входом
+  if(HB){const ez=(HB.z0+HB.z1)/2;P.push(box(3.2,.25,HB.z1-HB.z0+2,x0-1.6,4.6,ez,"#2b3036"),box(3.3,.06,HB.z1-HB.z0+2.1,x0-1.6,4.45,ez,"#c9d2dc"));for(const sz of [-1,1])P.push(box(.12,4.6,.12,x0-3.05,2.3,ez+sz*(HB.z1-HB.z0+1.6)/2,"#c9d2dc"))}
+  P.push(box(9.5,6,d*.6,cx,H+3,z,"#5d6167"),box(6,8,d*.38,cx,H+10,z,"#4a4e55"));for(const sz of [-1,1])P.push(box(w-1,1.1,.25,x,H+.55,z+sz*(d/2-.4),"#8a9098"));P.push(box(.25,1.1,d-1,x-w/2+.4,H+.55,z,"#8a9098"));const sp=new THREE.CylinderGeometry(.25,.9,34,10);sp.translate(cx,H+31,z);P.push(colz(sp,"#b8bec6"));
+  const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;mapG.add(m);const L=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),new THREE.MeshBasicMaterial({color:0xff2a1a}));L.position.set(cx,H+48.5,z);mapG.add(L);const lamps=[L];for(const [ax,az] of [[x0+.3,z0+.3],[x1-.3,z0+.3],[x0+.3,z1-.3],[x1-.3,z1-.3]]){const q=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),L.material);q.position.set(ax,H+1.4,az);mapG.add(q);lamps.push(q)}B.spire=[m,...lamps];
+  {const gm=glassMat(),t1=new THREE.Mesh(new THREE.BoxGeometry(9.3,5.6,d*.6-.2),gm);t1.position.set(cx,H+3,z);mapG.add(t1);B.spire.push(t1)}}
 function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/2.4)),nz=Math.max(1,Math.round(d/2.4)),ny=2*Math.max(1,Math.round(h/6.4));h=ny*3.2;
   const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:3.2,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
   const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM,SHOPM[ti],INTM,CEILM]);if(ny>=4&&nx>=2&&nz>=2){const ia=x>0?0:Math.max(0,nx-3),ib=Math.min(nx-1,ia+2),kc=Math.floor(nz/2),ka=Math.max(0,Math.min(nz-3,kc-1)),kb=Math.min(nz-1,ka+2);B.holM=new Uint8Array(nx*ny*nz);for(let jj=0;jj<2;jj++)for(let kk=ka;kk<=kb;kk++)for(let ii=ia;ii<=ib;ii++)B.holM[segI(B,ii,jj,kk)]=1;
