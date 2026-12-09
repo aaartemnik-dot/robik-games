@@ -1403,7 +1403,11 @@ function beam(ax,ay,az,bx,by,bz,w,h,col){_a.set(ax,ay,az);_b.set(bx,by,bz);const
 const cabP=g=>{g.userData.cab=true;return g};
 const CG={};
 // фары: 0 — классика (отражатель, 2 линзы), 1 — LED-полоса, 2 — круглые двойные, 3 — «хищные» угловатые
-function headL(hl,trim,M,sd,hs){const w=M.hl.s[0],h=M.hl.s[1],rz=M.hl.s[2],cx=sd*M.hl.x,y=M.hl.y,z=M.hl.z+.085,BK='#0e1013',RF='#c9d2dc',AM='#ff9a1a',CH='#e1e6ec';
+function headL(hl,trim,M,sd,hs){headL0(hl,trim,M,sd,hs);const w=M.hl.s[0],h=M.hl.s[1],cx=sd*M.hl.x,y=M.hl.y,z=M.hl.z+.085,HS="#596370",CH="#e9eef3";
+  trim.push(beam(cx+sd*w*1.05,y,z-.02,cx+sd*(w*1.05+.09),y-h*.15,z-.26,.035,h*2.3,HS),beam(cx+sd*w*1.05,y+h*1.18,z-.005,cx+sd*(w*1.05+.09),y+h*.95,z-.25,.012,.012,CH));
+  trim.push(box(w*2.2,.01,.012,cx,y+h*1.25,z+.03,CH),box(w*2.2,.01,.012,cx,y-h*1.25,z+.03,"#3a414a"));
+  hl.push(beam(cx-sd*w*.95,y-h*1.02,z+.04,cx+sd*w*1.05,y-h*1.02,z+.04,.012,.012,"#fff"),beam(cx+sd*w*1.06,y-h*1.0,z+.03,cx+sd*(w*1.06+.08),y-h*1.1,z-.2,.012,.012,"#fff"))}
+function headL0(hl,trim,M,sd,hs){const w=M.hl.s[0],h=M.hl.s[1],rz=M.hl.s[2],cx=sd*M.hl.x,y=M.hl.y,z=M.hl.z+.085,BK='#3b434d',RF='#dde4ec',AM='#ff9a1a',CH='#e1e6ec';
   if(hs===1){trim.push(box(w*2.1,h*1.7,.05,cx,y,z,BK),box(w*2.02,h*1.55,.012,cx,y,z+.022,'#23262b'));
     hl.push(box(w*1.8,.013,.016,cx,y+h*.6,z+.032),box(.013,h*1.05,.016,cx+sd*w*.88,y+h*.08,z+.032));
     for(let k=0;k<3;k++){const lx=cx+sd*(-.6+k*.36)*w;trim.push(box(.046,.034,.012,lx,y-h*.15,z+.03,RF));hl.push(box(.032,.022,.014,lx,y-h*.15,z+.036))}
@@ -1467,8 +1471,10 @@ function carGeo(mk,hs=0){const ck=mk+'|'+hs;if(CG[ck])return CG[ck];const M=CARS
     trim.push(box(.14,.03,.012,sd*.66,(M.by||(mk==='coupe'?.32:.4))+.0,-2.205,'#c2141c'))}
   if(mk==='coupe')tl.push(box(.9,.022,.03,0,M.tl.y,M.tl.z-.055,'#fff'));
   // решётка, бамперы (тёмный пластик), салон
-  trim.push(box(M.gr.w,M.gr.h,.05,0,M.gr.y,M.gr.z+.035,'#121417'),box(M.gr.w+.04,.018,.055,0,M.gr.y+M.gr.h/2,M.gr.z+.035,CHR));
-  for(let i=0;i<4;i++)trim.push(box(M.gr.w-.04,.008,.052,0,M.gr.y-M.gr.h/2+.03+i*(M.gr.h-.04)/3,M.gr.z+.04,'#3a3e44'));
+  {const W=M.gr.w,Hh=M.gr.h,gy=M.gr.y,gz=M.gr.z+.035;trim.push(box(W,Hh,.05,0,gy,gz,'#08090a'));
+    for(const sd of [-1,1])trim.push(box(.022,Hh+.03,.06,sd*(W/2+.005),gy,gz+.004,CHR));trim.push(box(W+.04,.02,.06,0,gy+Hh/2,gz+.004,CHR),box(W+.02,.014,.058,0,gy-Hh/2,gz+.002,'#3a3e44'));
+    const nr=Math.max(2,Math.round(Hh/.045)),nc=Math.round(W/.06);for(let i=0;i<nr;i++)for(let j=0;j<nc;j++){const xx=-W/2+.035+(j+(i%2)*.5)*(W-.07)/nc;if(xx>W/2-.03)continue;trim.push(box(.042,Hh/nr*.55,.012,xx,gy-Hh/2+(i+.5)*Hh/nr,gz+.028,'#2c3137'))}
+    trim.push(ell(.07,Math.min(.05,Hh*.42),.02,0,gy,gz+.04,CHR,16,6),ell(.052,Math.min(.036,Hh*.3),.02,0,gy,gz+.046,'#1c3f7a',14,6))}
   {const fz=mk==='coupe'?2.15:(M.fz||2.13),by=M.by||(mk==='coupe'?.32:.4),rz=-2.12,SL='#0d0e10';
     // перед: крашеная накладка, чёрная губа, воздухозаборник с рёбрами, хром-молдинг, клыки
     paint.push(box(1.66,.17,.13,0,by+.04,fz-.005,'#fff'),box(1.5,.08,.1,0,by+.02,fz+.035,'#fff'));
