@@ -163,6 +163,7 @@ html.playing:not(.driving) #side{display:flex!important;left:auto!important;righ
 html.playing #side .ib{width:38px!important;height:38px!important}
 html.playing #bSlow,html.playing #bFollow,html.playing #bMap,html.playing #bReset{display:none!important}
 @media (max-height:520px){html.playing:not(.driving) #side{flex-direction:row!important;top:max(12px,env(safe-area-inset-top))!important;right:calc(max(10px,env(safe-area-inset-right)) + 150px)!important}}
+html:not(.touch) #side .ib[data-l]{width:54px!important;height:50px!important;grid-template-rows:1fr auto;padding:5px 0 4px;align-content:center}html:not(.touch) #side .ib[data-l]::after{content:attr(data-l);font:800 9px system-ui;opacity:.85;line-height:1;margin-top:1px}html:not(.touch) #side .ib[data-l] svg.ic{width:19px!important;height:19px!important}html:not(.touch) #side .ib:hover{border-color:#ffffff80;transform:translateX(2px)}html:not(.touch) #side .ib{transition:transform .08s}
 </style></head><body>
 <canvas id="c"></canvas><div id="fxv"></div><div id="dhud"><div class="gr"></div><div class="vg"></div><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="rec">● REC</div><div class="inf"><span id="dAlt"></span><span id="dSpd"></span><span id="dBat"></span></div><div class="cr">+</div></div><div hidden></div>
 <div id="load">Загрузка полигона…</div>
@@ -176,18 +177,18 @@ html.playing #bSlow,html.playing #bFollow,html.playing #bMap,html.playing #bRese
   <div class="bn" id="sL"></div></div>
 <div id="rec" class="pn">Рекорд переломов: <b id="rB">0</b><br>Разрушено блоков: <b id="rW">0</b><br>Помятых тачек: <b id="rC">0</b></div>
 <div id="side">
-  <button class="ib" id="bSlow" title="Скорость игры: 1× / 0.75× / 0.5× / 0.25× / 2× (Q)">⏱</button>
-  <button class="ib on" id="bFollow" title="Камера следит (F)">🎥</button>
-  <button class="ib" id="bSnd" title="Звук">🔊</button>
-  <button class="ib" id="bBlood" title="Кровь вкл/выкл">🩸</button>
-  <button class="ib" id="bClear" title="Убрать манекенов, тачки и ядра">🧹</button>
-  <button class="ib" id="bSponge" title="Губка: убрать обломки и трупы">🧽</button>
-  <button class="ib" id="bMap" title="Карты (M)">🗺</button>
-  <button class="ib" id="bReset" title="Всё заново (R)">🔄</button>
+  <button class="ib" id="bSlow" data-l="Скорость" title="Скорость игры: 1× / 0.75× / 0.5× / 0.25× / 2× (Q)">⏱</button>
+  <button class="ib on" id="bFollow" data-l="Камера" title="Камера следит (F)">🎥</button>
+  <button class="ib" id="bSnd" data-l="Звук" title="Звук">🔊</button>
+  <button class="ib" id="bBlood" data-l="Кровь" title="Кровь вкл/выкл">🩸</button>
+  <button class="ib" id="bClear" data-l="Убрать" title="Убрать манекенов, тачки и ядра">🧹</button>
+  <button class="ib" id="bSponge" data-l="Губка" title="Губка: убрать обломки и трупы">🧽</button>
+  <button class="ib" id="bMap" data-l="Карты" title="Карты (M)">🗺</button>
+  <button class="ib" id="bReset" data-l="Заново" title="Всё заново (R)">🔄</button>
 </div>
 <button id="bRestore" class="pn" type="button" title="Восстановить карту (R)"><span id="bRestI"></span>Восстановить карту</button>
 <div hidden>
-  <button class="ib" id="bHelp" title="Как играть">❔</button>
+  <button class="ib" id="bHelp" data-l="Помощь" title="Как играть">❔</button>
 </div>
 <div id="bottom"><div id="opts" class="pn"></div><div id="tools" class="pn"></div></div>
 <div id="drive"><div class="k" id="dL"><span>◀</span></div><div class="k" id="dR"><span>▶</span></div><div class="k" id="dB"><span>🛑</span>ТОРМОЗ</div><div class="k" id="dG"><span>⛽</span>ГАЗ</div><div class="k" id="dX">🚪 Выйти из-за руля</div></div>
@@ -1729,7 +1730,7 @@ function nukeTick(dt){const N=NUKE;if(!N)return;const t=simT-N.t0,[x,z]=N.p,PY=7
   if(N.bomb){N.bv+=G*dt;N.bomb.position.y+=N.bv*dt;N.bomb.rotation.z=Math.min(Math.PI,N.bomb.rotation.z+dt*.5);if(N.bomb.position.y<9||t>=NUKE_T+.5){scene.remove(N.bomb);N.bomb=null;nukeBoom(N)}}
   for(let i=N.fx.length-1;i>=0;i--){const f=N.fx[i];f.t+=dt;if(f.up(f)===false){if(f.m)f.m.removeFromParent();N.fx.splice(i,1)}}
   if(N.boomed&&!N.fx.length&&!N.plane){NUKE=null}}
-function bldVapor(B,cx,cz,k){if(B.down)return;B.down=true;B.intact=false;houseCnt();if(B.top){B.top.removeFromParent();B.top=null}if(B.int)dropInt(B);dropWins(B,-1);if(B.dec){B.dec.removeFromParent();B.dec=null}
+function bldVapor(B,cx,cz,k){if(B.down)return;B.down=true;if(B.spire){for(const o of B.spire)o.removeFromParent();B.spire=null}B.intact=false;houseCnt();if(B.top){B.top.removeFromParent();B.top=null}if(B.int)dropInt(B);dropWins(B,-1);if(B.dec){B.dec.removeFromParent();B.dec=null}
   const n=TOUCH?3:7;for(let q=0;q<n;q++){const r=Math.random(),m=new THREE.Mesh(RUBG[q%RUBG.length],r<.6?chunkM(B.col):chunkM(r<.8?'#8d9096':'#9a4a36')),sz=.8+Math.random()*1.4;m.scale.set(sz,sz*.6,sz);const px=B.x0+Math.random()*(B.x1-B.x0),pz=B.z0+Math.random()*(B.z1-B.z0),py=1+Math.random()*B.h*.5;m.position.set(px,py,pz);m.castShadow=!TOUCH;mapG.add(m);
     const dx=px-cx,dz=pz-cz,l=Math.hypot(dx,dz)||1;SLAB.push({m,v:[dx/l*k*(.5+Math.random()),2+Math.random()*6,dz/l*k*(.5+Math.random())],w:[(Math.random()-.5)*4,0,(Math.random()-.5)*4],sup:0,t:0})}
   B.seg.fill(0);bldMesh(B);dust((B.x0+B.x1)/2,3,(B.z0+B.z1)/2,Math.max(B.x1-B.x0,B.z1-B.z0)*.4)}
@@ -1963,6 +1964,11 @@ function roofDecor(x,z,w,d,h){const P=[],R=Math.random,y=h,c1='#8c9096',c2='#5d6
   for(let i=0,n=R()*3|0;i<n;i++){const ax=x+(R()-.5)*(w-3),az=z+(R()-.5)*(d-3),q=new THREE.SphereGeometry(.45,12,6,0,Math.PI*2,0,Math.PI/2.6);q.rotateX(-Math.PI/2.2);q.translate(ax,y+1.1,az);P.push(colz(q,'#e4e1da'),box(.08,1,.08,ax,y+.5,az-.1,c2))}
   if(R()<.35&&h<34){const bw=Math.min(w*.7,9),bz=z+(R()<.5?-1:1)*(d/2-1.2);for(const q of [-.35,.35])P.push(box(.18,2.2,.18,x+q*bw,y+1.1,bz,'#3b3e44'));P.push(box(bw+.3,2.6,.18,x,y+3.4,bz,'#f4f4f4'),box(bw,2.3,.2,x,y+3.4,bz,AWC[(R()*5)|0]),box(bw*.7,.5,.22,x-bw*.05,y+3.8,bz,'#f4f4f4'),box(bw*.4,.3,.22,x-bw*.15,y+3.0,bz,'#f2c230'))}
   const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;m.receiveShadow=true;mapG.add(m);return m}const TOWC=['#cdbb9c','#8fa3b8','#a8553c','#e4e1da','#6f7c86'];
+// стеклянный небоскрёб: зеркальные панели, шпиль с огнём
+let GLASSM=null;function glassMat(){if(GLASSM)return GLASSM;const t=canvasTex(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,"#3d78a8");gr.addColorStop(.5,"#5f9ccb");gr.addColorStop(1,"#2f6390");g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle="rgba(255,255,255,.12)";g.beginPath();g.moveTo(40,0);g.lineTo(120,0);g.lineTo(20,256);g.lineTo(-60,256);g.fill();for(const y of [0,128]){g.fillStyle="#1b2b3b";g.fillRect(0,y,w,12);g.fillStyle="#9fb4c6";g.fillRect(0,y+12,w,2)}g.fillStyle="#c9d6e2";for(let x=0;x<w;x+=64)g.fillRect(x,0,3,h);g.fillStyle="rgba(255,236,170,.55)";for(let i=0;i<3;i++){const cx=(Math.random()*4|0)*64+3,cy=(Math.random()*2|0)*128+14;g.fillRect(cx,cy,61,114)}},1);GLASSM=new THREE.MeshStandardMaterial({map:t,roughness:.08,metalness:.85,envMap:ENV,envMapIntensity:1.5});return GLASSM}
+function glassTower(x,z,w,d,h){building(x,z,w,d,h,1);const B=BLD[BLD.length-1];B.glass=1;B.mesh.material[0]=glassMat();bldMesh(B);const H=B.h,P=[];
+  P.push(box(w*.7,6,d*.7,x,H+3,z,"#5d6167"),box(w*.45,8,d*.45,x,H+10,z,"#4a4e55"));const sp=new THREE.CylinderGeometry(.25,.9,34,10);sp.translate(x,H+31,z);P.push(colz(sp,"#b8bec6"));
+  const m=new THREE.Mesh(mergeG(P),roofDM);m.castShadow=!TOUCH;mapG.add(m);const L=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),new THREE.MeshBasicMaterial({color:0xff2a1a}));L.position.set(x,H+48.5,z);mapG.add(L);B.spire=[m,L]}
 function building(x,z,w,d,h,ti){const nx=Math.max(1,Math.round(w/2.4)),nz=Math.max(1,Math.round(d/2.4)),ny=2*Math.max(1,Math.round(h/6.4));h=ny*3.2;
   const B={x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,nx,ny,nz,sx:w/nx,sy:3.2,sz:d/nz,seg:new Uint8Array(nx*ny*nz).fill(1),hp:new Float32Array(nx*ny*nz).fill(SEG_HP),intact:true,ti,col:TOWC[ti]};
   const T=TOWT[ti];B.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[T,roofM,brokeM,SHOPM[ti],INTM,CEILM]);if(ny>=4&&nx>=2&&nz>=2){const ia=x>0?0:Math.max(0,nx-3),ib=Math.min(nx-1,ia+2),kc=Math.floor(nz/2),ka=Math.max(0,Math.min(nz-3,kc-1)),kb=Math.min(nz-1,ka+2);B.holM=new Uint8Array(nx*ny*nz);for(let jj=0;jj<2;jj++)for(let kk=ka;kk<=kb;kk++)for(let ii=ia;ii<=ib;ii++)B.holM[segI(B,ii,jj,kk)]=1;
@@ -1985,7 +1991,7 @@ function bldMesh(B){const G=[[],[],[],[],[],[]].map(()=>({p:[],n:[],u:[]}));cons
   if(B.mesh.geometry)B.mesh.geometry.dispose();B.mesh.geometry=g;bldDec(B)}
 // детали фасада: подоконники, карнизы, балконы, кондиционеры, цветы, водостоки, маркизы (пересобираются вместе с разрушением)
 const _dM=new THREE.Matrix4(),_dA=new THREE.Vector3(),_dN=new THREE.Vector3(),_dY=new THREE.Vector3(0,1,0),AWC=["#c0392b","#2f6f4f","#2b5d9e","#d98c1f","#6b3f8f"];
-function bldDec(B){if(B.dec){B.dec.removeFromParent();B.dec.geometry.dispose();B.dec=null}if(B.down)return;
+function bldDec(B){if(B.dec){B.dec.removeFromParent();B.dec.geometry.dispose();B.dec=null}if(B.down||B.glass)return;
   const P=[],al=(i,j,k)=>B.seg[segI(B,i,j,k)]&&!(B.holM&&B.holM[segI(B,i,j,k)]),sd=B.sd||(B.sd=1+Math.random()*999),hs=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233+sd)*43758.5453;return v-Math.floor(v)};
   const fc="#"+CC.set(B.col).multiplyScalar(.72).getHexString(),lt="#"+CC.set(B.col).lerp(CC2.set("#ffffff"),.4).getHexString(),aw=AWC[Math.floor(sd)%AWC.length],bal=hs(1,2)<.5,awOn=hs(3,4)<.7,MET="#2b2d31";
   for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){_dN.set(nx,0,nz);_dA.crossVectors(_dY,_dN);const fp=nx>0?B.x1:nx<0?B.x0:nz>0?B.z1:B.z0;_dM.makeBasis(_dA,_dY,_dN);_dM.setPosition(nx?fp:0,0,nz?fp:0);
@@ -2102,6 +2108,7 @@ function robDone(r){r.st='done';if(r.m){mapG.remove(r.m);r.m=null}const sum=(5+M
   for(const o of bodies)if(!o.dead&&o.kind==='rag'&&o.person&&o!==player&&o.life==='ok'){const Q=pel(o);if(Math.hypot(Q[0]-118,Q[2]-62)<45){o.cmd=null;o.wander=null;o.beh='flee';o.scared=simT+30;o.hu=0}}}
 function cityBlocks(){let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
   for(const sg of [-1,1])for(const [z0,z1] of [[-104,-56],[-44,16],[28,90]])for(const [x0,x1,hb,hr] of [[22,41,7,16],[53,78,14,32]]){let z=z0;
+    if(sg===1&&x0===53&&z0===-44){glassTower(65.5,-14,22,22,192);continue}
     while(z<z1-8){const d=Math.min(z1-z,11+R()*9);if(d<8)break;const w=(x1-x0)-1-R()*3,h=hb+R()*hr;building(sg*(x0+x1)/2,z+d/2,w,d-2.5,h,(R()*TOWT.length)|0);z+=d}}
   // фонари вдоль главной улицы (в столб можно врезаться)
   for(let z=-86;z<=70;z+=26){if(Math.abs(z-22)<7||Math.abs(z-46)<4)continue;for(const sx of [-1,1]){addProp('lamp',sx*6.9,z,sx);
