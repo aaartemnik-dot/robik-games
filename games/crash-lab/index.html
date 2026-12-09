@@ -957,7 +957,7 @@ function carDrive(b){const lo=b.low;frameBox(lo);const A=lo.ax;const rx=A[0],ry=
   b.steer+=(st*.62/(1+Math.abs(vf)/(b.hb?22:11))-b.steer)*.11;
   let grounded=0;const wl=[];for(let n=0;n<b.n;n++)if(b.wheel[n]){const i=b.p0+n;if(simT-TCH[i]<.03){grounded++;wl.push(n)}}
   if(uy<.4)grounded=0;
-  if(grounded>=2){const sport=CARS[b.model]&&CARS[b.model].sport,top=sport?58:44,acc=b.auto?13:thr>0?(vf<0?11:Math.max(0,(sport?9.5:7.2)*(1-Math.pow(Math.max(0,vf)/top,2)))):thr<0?5:0;let a=acc*thr;const hb=brk&&Math.abs(st)>.3&&vf>7;b.hb=hb;if(brk&&!hb&&vf>6)b.skid=simT;if(brk){a=hb?-3:vf>.3?-9.5:vf<-.3?9.5:0;if(Math.abs(vf)<=.3)for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;O[j]=X[j]-(X[j]-O[j])*.5;O[j+2]=X[j+2]-(X[j+2]-O[j+2])*.5}}
+  if(grounded>=2){const sport=CARS[b.model]&&CARS[b.model].sport,top=sport?58:44,acc=b.auto?13:thr>0?(vf<0?11:Math.max(0,(sport?9.5:7.2)*(1-Math.pow(Math.max(0,vf)/top,2)))):thr<0?5:0;let a=acc*thr;const hb=brk&&Math.abs(st)>.3&&vf>7;b.hb=hb;if(brk&&!hb&&vf>6)b.skid=simT;b._bk=brk?Math.min(1,(b._bk||0)+H*2.5):0;if(brk){const bf=8.5*(.3+.7*b._bk);a=hb?-3:vf>.3?-bf:vf<-.3?bf:0;if(Math.abs(vf)<=.3)for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;O[j]=X[j]-(X[j]-O[j])*.5;O[j+2]=X[j+2]-(X[j+2]-O[j+2])*.5}}
     if(a){const dv=a*H*H;for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;O[j]-=fx*dv;O[j+1]-=fy*dv;O[j+2]-=fz*dv}}
     else{const kc=b.drive_on||b.auto?.00035+Math.abs(vf)*.000022:.006;for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;const v=(X[j]-O[j])*fx+(X[j+2]-O[j+2])*fz;O[j]+=fx*v*kc;O[j+2]+=fz*v*kc}}
     // сцепление колёс: гасим боковое скольжение (передние колёса повёрнуты)
@@ -2490,7 +2490,8 @@ const K={};addEventListener('keydown',e=>{K[e.code]=1;if(e.repeat)return;const n
   if(e.code==='KeyQ')setSpd(spI+1);if(e.code==='KeyF'){follow=!follow;updFollow()}if(e.code==='KeyR')resetAll();if(e.code==='KeyE'&&ROBUI&&ROBUI.k==='take'){}else if(e.code==='KeyE'&&ROBUI&&ROBUI.k==='lift')openLift();else if(e.code==='KeyE'&&playing&&!control)useCar();else if(e.code==='Escape'||e.code==='KeyE')exitDrive();if(playing&&e.code==='Escape')selTool('dummy');if(e.code==='Enter'&&tool==='crash')crashGo()});
 addEventListener('keyup',e=>{K[e.code]=0});
 function readDrive(){if(!control||control.dead){if(control)exitDrive();return}const t=(K.KeyW||K.ArrowUp||TB.g)?1:0,b=(K.KeyS||K.ArrowDown||TB.b)?1:0,s=((K.KeyA||K.ArrowLeft||TB.l)?1:0)-((K.KeyD||K.ArrowRight||TB.r)?1:0);
-  control.in={t,b:K.Space?1:b&&control.vf>.5?1:0,s};if(b&&!(control.vf>.5)){control.in.t=-1;control.in.b=0}wakeBody(control)}
+  const C=control,v=C.vf||0;if(!b){C._sH=0;C._sB=0}else{if(!C._sH){C._sH=1;C._sB=v>.5?1:0;C._sT=0}if(C._sB){if(v>.5)C._sT=0;else{C._sT+=1/60;if(C._sT>.7)C._sB=0}}}
+  C.in={t,b:K.Space?1:b&&C._sB?1:0,s};if(b&&!C._sB){C.in.t=-1;C.in.b=0}wakeBody(control)}
 // кнопки вождения на телефоне
 const TB={};[['dL','l'],['dR','r'],['dG','g'],['dB','b']].forEach(([id,k])=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);TB[k]=1;el.classList.add('on')});
   const up=()=>{TB[k]=0;el.classList.remove('on')};['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,up))});
