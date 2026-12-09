@@ -1,6 +1,6 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
+<!DOCTYPE html><html lang="ru" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Краш-Полигон</title><script src="en.js?v=1"></script>
+<title>Краш-Полигон</title><script src="en.js?v=2"></script>
 <style>
 :root{--pn:rgba(12,15,22,.78);--ac:#ffc21a;--fg:#f2f4f8;--mut:#9aa6b8;color-scheme:dark}
 *{box-sizing:border-box}
@@ -743,7 +743,7 @@ function trafTick(){
   if(curMap!=='city')return;
   if(!optTraffic||simT<trafT||TRAF.length>=(TOUCH?3:8))return;trafT=simT+2+Math.random()*3;
   const R=pick(ROADS),dir=Math.random()<.5?1:-1,rc=R.ax==='x'?-R.c:R.c,lx=rc+dir*2,la=dir>0?R.a0:R.a1,x=R.ax==='x'?la:lx,z=R.ax==='x'?-lx:la;for(const o of bodies)if(!o.dead&&o.kind==="car"&&Math.hypot(o.low.c[0]-x,o.low.c[2]-z)<10)return;
-  const yaw=R.ax==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);const ks=Object.keys(CARS).filter(k=>!CARS[k].pol),pc=POL.on&&!TRAF.some(q=>q.cop)&&Math.random()<.4,c=addCar(x,z,yaw,pc?{awake:true,model:Math.random()<.75?'cruiser':'pjeep',kind:'person',beh:'cop',look:copLook()}:{awake:true,model:pick(ks),kind:'person',beh:'none'});if(!c)return;if(pc){c.cop=1;if(c.driver)c.driver.cop=1}c.ai={x:lx,x0:lx,rc,dir,ax:R.ax,a0:R.a0,a1:R.a1,v:9+Math.random()*4,ri:ROADS.indexOf(R)};TRAF.push(c)}
+  const yaw=R.ax==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);const ks=Object.keys(CARS).filter(k=>!CARS[k].pol),pc=POL.on&&TRAF.filter(q=>q.cop).length<3&&Math.random()<(TRAF.some(q=>q.cop)?.18:.6),c=addCar(x,z,yaw,pc?{awake:true,model:Math.random()<.75?'cruiser':'pjeep',kind:'person',beh:'cop',look:copLook()}:{awake:true,model:pick(ks),kind:'person',beh:'none'});if(!c)return;if(pc){c.cop=1;if(c.driver)c.driver.cop=1}c.ai={x:lx,x0:lx,rc,dir,ax:R.ax,a0:R.a0,a1:R.a1,v:9+Math.random()*4,ri:ROADS.indexOf(R)};TRAF.push(c)}
 // перекрёстки: водитель сам решает — прямо, налево или направо
 function trafTurn(ai,W){const R=ROADS[ai.ri];if(!R)return;const pos=R.ax==='x'?W[0]:W[2];
   if(ai.turn){const Q=ROADS[ai.turn.qi],d2=ai.turn.d2,la=Q.c+(Q.ax==='x'?-2:2)*d2,dl=(la-pos)*ai.dir;
@@ -1493,12 +1493,14 @@ function copDrive(c,T,dt){const C=c.low.c,A=c.low.ax,fx=A[6],fz=A[8],vf=c.vf||0,
   if(T.car&&d<9&&Math.abs(vf)<1&&Math.abs(T.car.vf||0)<1){ai.idle=(ai.idle||0)+dt;if(ai.idle>2.5)return 'exit'}else ai.idle=0;
   const ae=Math.abs(err),vmax=ae>1.1?5:ae>.45?9:!T.car&&d<30?Math.max(6,d*.5):ram?26:20;c.in={t:vf<vmax?1:0,b:vf>vmax+3?1:0,s:st}}
 function copBrain(b,P,dt){b.guard=1;if(b.chase||b.escort){patrolBrain(b,P,dt);return}const T=POL.on&&POL.lvl>0&&!POL.rs?polTarget():null;b._cb=T?"t":"n";
+  if(!T&&b.foot){if(b.npcW&&!POL.lvl)npcArm(b,null);if(!b.wp||Math.hypot(b.wp[0]-P[0],b.wp[1]-P[2])<1.2){const R=nearRoad(P[0],P[2]);if(R){const lat=(R.ax==="x"?P[2]:P[0])-R.c,sd=lat<0?-1:1,al=(R.ax==="x"?P[0]:P[2])+(Math.random()<.5?-1:1)*(10+Math.random()*20),a=Math.max(R.a0+4,Math.min(R.a1-4,al));b.wp=R.ax==="x"?[a,R.c+sd*7.6]:[R.c+sd*7.6,a]}else b.wp=[P[0]+(Math.random()-.5)*20,P[2]+(Math.random()-.5)*20]}const dx=b.wp[0]-P[0],dz=b.wp[1]-P[2],d=Math.hypot(dx,dz)||1;let ux=dx/d,uz=dz/d;if(AV.length){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}b.mv[0]=ux*1.35;b.mv[1]=uz*1.35;b.face=null;return}
   if(!T){if(b.copCar&&!b.copCar.dead&&!b.copCar.driver){const c=b.copCar.low.c,dx=c[0]-P[0],dz=c[2]-P[2],d=Math.hypot(dx,dz);if(d>2.2){b.mv[0]=dx/d*1.6;b.mv[1]=dz/d*1.6}}return}
   const dx=T.x-P[0],dz=T.z-P[2],d=Math.hypot(dx,dz)||1,los=d<32&&!segHitsBld(P[0],P[2],T.x,T.z);let carBlk=null;if(los)for(const o of bodies){if(o.dead||o.kind!=="car"||o===T.car)continue;const q=o.low.c,t=((q[0]-P[0])*dx+(q[2]-P[2])*dz)/(d*d);if(t<=0||t>=1)continue;const ex=P[0]+dx*t-q[0],ez=P[2]+dz*t-q[2];if(Math.hypot(ex,ez)<1.5){carBlk=q;break}}
   const lethal=POL.lvl>=3||simT-(POL.copHit||-99)<12||simT-(b.hurtT||-99)<8;
   if(!lethal){if(simT>(b.sayT||0)){b.sayT=simT+3+Math.random()*4;say(b,pick(['Стоять! Полиция!','Руки вверх!','Ни с места!','Не двигаться!','Сдавайся, хуже будет!','Лежать лицом в пол!']))}
     const near=T.car?3.4:1.3;if(d<near){b.mv[0]=b.mv[1]=0;b.face=Math.atan2(dx,dz);if(!T.car||Math.abs(T.car.vf||0)<1.2){b.bustT=(b.bustT||0)+dt;if(b.bustT>(T.car?1.6:.4))arrestPlayer(b)}else b.bustT=0;return}b.bustT=0;
     let ux=dx/d,uz=dz/d;if(!los){const w=polWaypoint(P[0],P[2],T.x,T.z);const ex=w[0]-P[0],ez=w[1]-P[2],el=Math.hypot(ex,ez)||1;ux=ex/el;uz=ez/el}if(AV.length&&d>3){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}const sp=d>5?5.2:2.2;b.mv[0]=ux*sp;b.mv[1]=uz*sp;b.face=null;return}
+  if(!b.npcW)npcArm(b,"pistol");
   if(carBlk){const sx=-dz/d,sz=dx/d,sg=((carBlk[0]-P[0])*sx+(carBlk[2]-P[2])*sz)>0?-1:1;b.mv[0]=(sx*sg*.8+dx/d*.5)*3.2;b.mv[1]=(sz*sg*.8+dz/d*.5)*3.2;b._cb="flank";return}
   if(simT>(b.sayT||0)){b.sayT=simT+4+Math.random()*5;if(Math.random()<.55)say(b,pick(COP_SAY))}
   if(!los||d>24){let ux=dx/d,uz=dz/d;if(!los){const w=polWaypoint(P[0],P[2],T.x,T.z);const ex=w[0]-P[0],ez=w[1]-P[2],el=Math.hypot(ex,ez)||1;ux=ex/el;uz=ez/el}if(AV.length){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}b.mv[0]=ux*4.3;b.mv[1]=uz*4.3;return}
@@ -1517,10 +1519,15 @@ function patrolBrain(b,P,dt){const Z=POL.pat;if(!Z||Z.cop!==b){b.chase=b.escort=
     if(d<1.3){t.cuffed=1;t.escBy=b;t.beh='none';t.scared=0;t.perp=0;b.chase=null;b.escort=t;Z.st=2;say(b,'Ты задержан. Руки за спину!');toast('🚔 Патруль задержал нарушителя');return}
     if(d>60){b.chase=null;b.escort=1;Z.st=2;return}
     let ux=dx/d,uz=dz/d;if(AV.length&&d>3){const a=avoidDir(P,ux,uz);ux=a[0];uz=a[1]}b.mv[0]=ux*5.6;b.mv[1]=uz*5.6;b.face=null;return}
+  if(Z.foot){b.mv[0]=b.mv[1]=0;return}
   const c=Z.c;if(!c||c.dead){b.escort=null;return}const w=carW(c,[-1.75,0,.3]),dx=w[0]-P[0],dz=w[2]-P[2],d=Math.hypot(dx,dz)||1;
   const C=c.low.c,dc=Math.hypot(C[0]-P[0],C[2]-P[2]);Z.t2=Z.t2||simT;if(d>1.1&&dc>3.6&&simT-Z.t2<14){b.mv[0]=dx/d*2.2;b.mv[1]=dz/d*2.2;b.face=null;return}b.mv[0]=b.mv[1]=0;Z.st=3}
+function footCops(){if(!playing||simT<(POL.fcT||0))return;POL.fcT=simT+3;let n=0;for(const b of bodies)if(!b.dead&&b.foot&&b.kind==='rag')n++;if(n>=3)return;
+  for(let tr=0;tr<25;tr++){const R=pick(ROADS),a=R.a0+5+Math.random()*(R.a1-R.a0-10),sd=Math.random()<.5?-1:1,x=R.ax==='x'?a:R.c+sd*7.6,z=R.ax==='x'?R.c+sd*7.6:a,d=Math.hypot(x-cam.position.x,z-cam.position.z);if(d<28||d>65||inBld(x,z,1)||inShelter([x,0,z]))continue;
+    const b=addDummy(x,0,z,Math.random()*6.28,'stand',null,{kind:'person',beh:'cop',up:true,look:copLook(),name:'Офицер'});if(!b)return;b.cop=1;b.foot=1;statsDirty=true;return}}
 function polPatEnd(){const Z=POL.pat;POL.pat=null;POL.patT=simT+40;if(!Z)return;if(Z.perp&&!Z.perp.dead){Z.perp.cuffed=0;Z.perp.perp=0;Z.perp.escBy=null}if(Z.cop&&!Z.cop.dead){Z.cop.chase=null;Z.cop.escort=null}}
 function patrolTick(dt){const Z=POL.pat;
+  if(Z&&Z.foot){if(!Z.cop||Z.cop.dead||simT-Z.t>60||POL.lvl){polPatEnd();return}if(Z.st>=2){if(!Z.t2)Z.t2=simT;if(simT-Z.t2>4){Z.cop.escort=null;POL.pat=null;POL.patT=simT+30+Math.random()*30}}return}
   if(Z){const c=Z.c;if(!c||c.dead||(Z.cop&&Z.cop.dead)||simT-Z.t>80||POL.lvl){polPatEnd();return}
     if(c.lb){const ph=Math.floor(simT*6)%2,on=Z.st<4;c.lb[0].material.color.setHex(on&&ph?c.lb[0].userData.on:c.lb[0].userData.off);c.lb[1].material.color.setHex(on&&!ph?c.lb[1].userData.on:c.lb[1].userData.off)}
     if(Z.st<3)c.in={t:0,b:1,s:0};
@@ -1530,6 +1537,9 @@ function patrolTick(dt){const Z=POL.pat;
     else if(Z.st===4&&simT-Z.t4>1.2){if(Z.cop&&Z.cop.inCar===c&&Z.ai){c.ai=Z.ai;if(!TRAF.includes(c))TRAF.push(c)}POL.pat=null;POL.patT=simT+35+Math.random()*30}
     return}
   if(POL.lvl||!playing||simT<(POL.patT||25))return;POL.patT=simT+6;
+  for(const f of bodies){if(f.dead||!f.foot||f.kind!=='rag'||f.state!=='up'||f.life!=='ok'||Math.random()<.5)continue;const F=pel(f);if(Math.hypot(F[0]-cam.position.x,F[2]-cam.position.z)>80)continue;
+    for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.person||b.cop||b===player||b.inCar||b.life!=='ok'||b.state!=='up'||b.cuffed||b.beh!=='none'||b.cmd)continue;const Q=pel(b),d=Math.hypot(Q[0]-F[0],Q[2]-F[2]);if(d<5||d>22||segHitsBld(F[0],F[2],Q[0],Q[2]))continue;
+      POL.pat={c:null,foot:1,cop:f,perp:b,st:1,t:simT};f.chase=b;b.perp=1;b.beh='flee';b.scared=simT+40;b.threat=[F[0],F[2]];say(b,'Я ничего не сделал!');say(f,'Стоять! Полиция!');return}}
   for(const c of TRAF){if(!c.cop||c.dead||!c.driver||c.driver.dead||!c.ai)continue;const C=c.low.c;if(Math.hypot(C[0]-cam.position.x,C[2]-cam.position.z)>85)continue;
     let best=null;for(const b of bodies){if(b.dead||b.kind!=='rag'||!b.person||b.cop||b===player||b.inCar||b.life!=='ok'||b.state!=='up'||b.cuffed||b.beh!=='none'||b.cmd)continue;const Q=pel(b),d=Math.hypot(Q[0]-C[0],Q[2]-C[2]);if(d<8||d>32||segHitsBld(C[0],C[2],Q[0],Q[2]))continue;best=b;break}
     if(!best)continue;const i=TRAF.indexOf(c);if(i>=0)TRAF.splice(i,1);POL.pat={c,perp:best,ai:c.ai,st:0,t:simT};c.ai=null;
@@ -1546,7 +1556,7 @@ let polT=0;function policeTick(dt){
   if(POL.rs&&simT>POL.rs){POL.rs=0;polRestart()}
   if(player&&player.cuffed&&!player.dead){if(!player.inCar)cuffPose(player);player.mv[0]=player.mv[1]=0;PIN.x=PIN.z=0;PIN.run=PIN.punch=PIN.jump=0}
   for(const o of bodies)if(o.cuffed&&!o.dead&&o!==player&&!o.inCar&&o.kind==='rag')cuffPose(o);
-  patrolTick(dt);
+  footCops();patrolTick(dt);
   if(!player||player.dead||player.life==='dead'){if(POL.lvl){POL.heat=0;POL.lvl=0;wantedHUD()}}
   // арест: лежишь, а коп рядом
   if(POL.lvl&&player&&!player.inCar&&player.state==='down'){let near=false;for(const b of bodies)if(!b.dead&&b.cop&&b.kind==='rag'&&!b.inCar&&b.state==='up'){const Q=pel(b),P=pel(player);if(Math.hypot(Q[0]-P[0],Q[2]-P[2])<2.4)near=true}POL.bust=near?POL.bust+dt:0;if(POL.bust>2.5){POL.bust=0;const c=bodies.find(o=>!o.dead&&o.cop&&o.kind==='rag'&&!o.inCar);if(c)arrestPlayer(c)}}
@@ -1560,7 +1570,7 @@ let polT=0;function policeTick(dt){
   POL.ph+=dt;const on=POL.lvl>0;for(const c of POL.cars){if(!c.lb)continue;const ph=Math.floor(POL.ph*6+c.id)%2;c.lb[0].material.color.setHex(on&&ph?c.lb[0].userData.on:c.lb[0].userData.off);c.lb[1].material.color.setHex(on&&!ph?c.lb[1].userData.on:c.lb[1].userData.off)}
   polSiren(on&&nd<140,near,nd);
   // уборка, когда розыска нет и копы далеко
-  if(!POL.lvl&&simT>(POL.clean||0)){POL.clean=simT+2;for(const b of [...bodies]){if(b.dead||!(b.cop))continue;if(TRAF.includes(b)||(b.inCar&&TRAF.includes(b.inCar))||(POL.pat&&(b===POL.pat.c||b===POL.pat.cop)))continue;const Q=b.kind==='car'?b.low.c:pel(b);if(Math.hypot(Q[0]-cam.position.x,Q[2]-cam.position.z)>70){if(b.kind==='car'&&b.driver)killBody(b.driver);killBody(b)}}}}
+  if(!POL.lvl&&simT>(POL.clean||0)){POL.clean=simT+2;for(const b of [...bodies]){if(!b.dead&&b.cuffed&&b!==player&&!b.inCar&&(!b.escBy||b.escBy.dead)){const Q=pel(b);if(Math.hypot(Q[0]-cam.position.x,Q[2]-cam.position.z)>60)killBody(b)}if(b.dead||!(b.cop))continue;if(TRAF.includes(b)||(b.inCar&&TRAF.includes(b.inCar))||(POL.pat&&(b===POL.pat.c||b===POL.pat.cop)))continue;const Q=b.kind==='car'?b.low.c:pel(b);if(Math.hypot(Q[0]-cam.position.x,Q[2]-cam.position.z)>70){if(b.kind==='car'&&b.driver)killBody(b.driver);killBody(b)}}}}
 // фары: 0 — классика (отражатель, 2 линзы), 1 — LED-полоса, 2 — круглые двойные, 3 — «хищные» угловатые
 function headL(hl,trim,M,sd,hs){headL0(hl,trim,M,sd,hs);const w=M.hl.s[0],h=M.hl.s[1],cx=sd*M.hl.x,y=M.hl.y,z=M.hl.z+.085,HS="#596370",CH="#e9eef3";
   trim.push(beam(cx+sd*w*1.05,y,z-.02,cx+sd*(w*1.05+.09),y-h*.15,z-.26,.035,h*2.3,HS),beam(cx+sd*w*1.05,y+h*1.18,z-.005,cx+sd*(w*1.05+.09),y+h*.95,z-.25,.012,.012,CH));
@@ -3344,7 +3354,7 @@ function robikTick(dt){const R=RBK;if(!R)return;const m=R.m,pl=playing&&player&&
 // ---------- старт ----------
 renderTools();buildWorld();renderMaps();
 $('load').remove();if(!LS.get('cl_help2',0))$('help').hidden=false;
-window.CL={POL,addHeat,launch,get TRAF(){return TRAF},get ren(){return ren},ignite:(b,s)=>ignite(b,s),FLM,BURN,vo:()=>({ok:!!(VO&&VO.mi),B:Object.keys(VOB),ch:Object.keys(VOCH).filter(k=>VOCH[k]),sr:VOB.m&&VOB.m.sampleRate}),say:(b,t)=>say(b,t),rbSay:t=>rbSay(t),audioInit:()=>audioInit(),flatTire:(b,i)=>flatTire(b,i),scene,THREE,get cam3(){return cam},get RBK(){return RBK},robikSpawn:()=>robikSpawn(true),robTalk,get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
+window.CL={get statics(){return statics},get ROADS(){return ROADS},POL,addHeat,launch,get TRAF(){return TRAF},get ren(){return ren},ignite:(b,s)=>ignite(b,s),FLM,BURN,vo:()=>({ok:!!(VO&&VO.mi),B:Object.keys(VOB),ch:Object.keys(VOCH).filter(k=>VOCH[k]),sr:VOB.m&&VOB.m.sampleRate}),say:(b,t)=>say(b,t),rbSay:t=>rbSay(t),audioInit:()=>audioInit(),flatTire:(b,i)=>flatTire(b,i),scene,THREE,get cam3(){return cam},get RBK(){return RBK},robikSpawn:()=>robikSpawn(true),robTalk,get JACK(){return JACK},enterCarX:c=>enterCar(c),nuke:(w,x,z)=>nukeStart(w,[x,0,z]),get NUKE(){return NUKE},sponge,REG,robAsk,say,breakPane,get ROBUI2(){return ROBUI},BLD,tpBody,liftGo,openLift,get ROBUI(){return ROBUI},setSpd,glueBlocks,wallRun,BRICK,setScale(v){SCALE=v},addBlock,makeBlkMesh,H,O,sim(sec){const t0=performance.now();let n=Math.round(sec/H);let fr=0;while(n>0){readDrive();const k=Math.min(2,n);for(let i=0;i<k;i++)step();n-=k;postFrame(k*H);bloodUpdate(k*H);brainAll(k*H);projUpdate(k*H);slabUpdate(k*H);fr++}drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();camApply(1);updStats();render();return Math.round(performance.now()-t0)},bodies:()=>bodies,X,step,crashGo,useTool,setTool:t=>{tool=t;renderTools()},cam:camS,explode,setW,setCam,PROJ,WPN,get camMode(){return camMode},freeAttack,addDummy,addBall,addCar,CARS,PIN,startPlay,BLD,enterCar:c=>enterCar(c),DR,bulletHit,hitPerson,camS:()=>camS,skidN:()=>SKM.count,SKM,stopPlay,get player(){return player},brainAll,get focusDummy(){return focusDummy},REC,PROPS};
 window.CL.cmd=(t,k)=>{openCmd(t);giveCmd(k)};window.CL.enterCar=c=>{useCar()};
 requestAnimationFrame(frame);
 </script>
