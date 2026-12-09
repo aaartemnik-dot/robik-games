@@ -732,7 +732,7 @@ function trafTurn(ai,W){const R=ROADS[ai.ri];if(!R)return;const pos=R.ax==='x'?W
     const opts=[];for(const d2 of [-1,1]){if(d2>0?Q.a1-R.c>25:R.c-Q.a0>25)opts.push(d2)}
     if(opts.length&&Math.random()<.6){const d2=pick(opts);const left=(R.ax==='z'?ai.dir:-ai.dir)*(Q.ax==='x'?1:-1)*d2>0;ai.turn={qi,d2,r:left?3.2:5.2};ai.vs=ai.vs||ai.v;ai.v=Math.min(ai.v,6)}break}}
 // прямые дороги города: вдоль z (c — x центра) и вдоль x (c — z центра); a0..a1 — где ездить
-const ROADS=[{ax:'z',c:0,a0:-88,a1:31},{ax:'z',c:-46,a0:-108,a1:198},{ax:'z',c:46,a0:-108,a1:198},{ax:'z',c:84,a0:-108,a1:198},{ax:'z',c:152,a0:-108,a1:198},{ax:'x',c:22,a0:-110,a1:146},{ax:'x',c:-50,a0:-110,a1:146},{ax:'x',c:106,a0:-110,a1:146},{ax:'x',c:156,a0:-110,a1:146}];
+const ROADS=[{ax:'z',c:0,a0:-88,a1:101},{ax:'z',c:-46,a0:-108,a1:198},{ax:'z',c:46,a0:-108,a1:198},{ax:'z',c:84,a0:-108,a1:198},{ax:'z',c:152,a0:-108,a1:198},{ax:'x',c:22,a0:-110,a1:146},{ax:'x',c:-50,a0:-110,a1:146},{ax:'x',c:106,a0:-110,a1:146},{ax:'x',c:156,a0:-110,a1:146}];
 const inBld=(x,z,m)=>BLD.some(B=>!B.down&&x>B.x0-m&&x<B.x1+m&&z>B.z0-m&&z<B.z1+m);
 
 // новые прохожие сами приходят в город
@@ -1817,10 +1817,10 @@ function nukeBoom(N){N.boomed=true;sndStop(N.siren);N.siren=null;const e=documen
   for(let k=0;k<5;k++)sfx('boom',1);sfx('crash',1);shake=Math.max(shake,3);
   for(const B of BLD){if(B.down)continue;const dx=Math.max(B.x0-x,0,x-B.x1),dz=Math.max(B.z0-z,0,z-B.z1),d=Math.hypot(dx,dz);if(d<R*.5&&optNukeBld)bldVapor(B,x,z,big?26:18);else if(d<R*1.1)blastWins(B,x,6,z,R)}
   if(optNukeBld)explode(x,2,z,big?42:30,big?130:100);else explode(x,2,z,big?12:9,big?55:40);
-  for(const b of bodies){if(b.dead)continue;const c=b.kind==='car'?b.low.c:b.kind==='rag'?pel(b):null;if(!c)continue;const d=Math.hypot(c[0]-x,c[2]-z);if(d>R)continue;
+  for(const b of bodies){if(b.dead)continue;const c=b.kind==='car'?b.low.c:b.kind==='rag'?pel(b):null;if(!c)continue;const d=Math.hypot(c[0]-x,c[2]-z);if(d>R||inShelter(c))continue;
     if(b.kind==='rag'&&b.person&&d<R*.55){b.brkList&&b.brkList.unshift('ядерный взрыв');setDead(b)}
     const k=(1-d/R)*(big?38:28),dx=(c[0]-x)/(d||1),dz=(c[2]-z)/(d||1);wakeBody(b,true);for(let i=b.p0;i<b.p0+b.n;i++){const j=i*3;O[j]-=dx*k*H;O[j+1]-=k*.35*H;O[j+2]-=dz*k*H}if(b.kind==='car'&&d<R*.6)carBlast(b,x,1,z,8)}
-  for(const b of bodies)if(!b.dead&&b.kind==='rag'&&b.person&&b.life!=='dead'){const Q=pel(b),d=Math.hypot(Q[0]-x,Q[2]-z);if(d<R*1.8)daze(b,Math.max(.2,1-d/(R*1.8)));if(d<R*.85)ignite(b,1-d/R);if(d<R*1.7)b.rad=(b.rad||0)+(d<R*.9?10*(1-d/(R*.9))+1.5:1.6*(1-d/(R*1.7))+.3)}
+  for(const b of bodies)if(!b.dead&&b.kind==='rag'&&b.person&&b.life!=='dead'){const Q=pel(b),d=Math.hypot(Q[0]-x,Q[2]-z);if(inShelter(Q))continue;if(d<R*1.8)daze(b,Math.max(.2,1-d/(R*1.8)));if(d<R*.85)ignite(b,1-d/R);if(d<R*1.7)b.rad=(b.rad||0)+(d<R*.9?10*(1-d/(R*.9))+1.5:1.6*(1-d/(R*1.7))+.3)}
   RADZ={x,z,R:R*1.7,t0:simT,T:big?180:120};
   const add=(m,up)=>{scene.add(m);N.fx.push({m,t:0,up})};
   // огненный шар
@@ -2316,12 +2316,64 @@ function streetProp(kind,x,z,ry,opt={}){const g=new THREE.Group(),I=new THREE.Gr
   g.position.set(x,cy,z);g.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});mapG.add(g);
   const sw=Math.abs(Math.sin(ry))>.5,hx=(sw?sz[2]:sz[0])/2,hz=(sw?sz[0]:sz[2])/2;const bx=staticBox(x,cy,z,hx,sz[1]/2,hz);
   const Q={kind,thr,sz:sw?[sz[2],sz[1],sz[0]]:sz,mass,col,hideBlk:true,x,z,cy,g,bx,ok:true};PROPS.push(Q);if(typeof AV!=='undefined')AV.push([x,z,Math.max(hx,hz)+.3]);if(sz[1]>.6){Q.rw=[x-hx,x+hx,z-hz,z+hz,cy+sz[1]/2];RW.push(Q.rw)}return Q}
+// ---------- БОМБОУБЕЖИЩЕ (северный сквер): насыпь, бетонный вход, гермодверь, нары, запасы ----------
+const SHELTER={x0:24.5,x1:33.5,z0:182.5,z1:191.5};
+const inShelter=c=>curMap==='city'&&c[0]>SHELTER.x0&&c[0]<SHELTER.x1&&c[2]>SHELTER.z0&&c[2]<SHELTER.z1&&c[1]<3;
+function cityShelter(){const S=SHELTER,cx=(S.x0+S.x1)/2,cz=(S.z0+S.z1)/2,H=2.7,T=.5,P=[],E=[];
+  const wm=new THREE.MeshStandardMaterial({color:0xc4c7cc,roughness:.95,emissive:0x202224});
+  const W=(x,y,z,sx,sy,sz,m=wm)=>{addStatic(x,y,z,sx,sy,sz,m);RW.push([x-sx/2,x+sx/2,z-sz/2,z+sz/2,y+sy/2])};
+  // стены и перекрытие
+  W(cx,H/2,S.z1+T/2,S.x1-S.x0+2*T,H,T);W(S.x0-T/2,H/2,cz,T,H,S.z1-S.z0);W(S.x1+T/2,H/2,cz,T,H,S.z1-S.z0);
+  W(S.x0+1.6,H/2,S.z0-T/2,3.2+T,H,T);W(S.x1-(S.x1-S.x0-4.6)/2+T/2,H/2,S.z0-T/2,S.x1-S.x0-4.6+T,H,T);addStatic(cx,H+.3,cz,S.x1-S.x0+2*T,.6,S.z1-S.z0+2*T,wm);
+  // земляная насыпь с травой поверх
+  {const sh=new THREE.Shape([new THREE.Vector2(-7.2,0),new THREE.Vector2(7.2,0),new THREE.Vector2(5.4,3.7),new THREE.Vector2(-5.4,3.7)]);const D=S.z1-S.z0+2*T+.06;const g=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:false});g.translate(cx,0,S.z0-T-.03);const mm=new THREE.MeshStandardMaterial({color:0x4f7d3a,roughness:1,flatShading:true});const m=new THREE.Mesh(g,mm);m.castShadow=m.receiveShadow=true;mapG.add(m);const b=new THREE.CylinderGeometry(5.4,7.2,3.7,4,1,false,0,Math.PI);b.rotateY(-Math.PI/2);b.scale(1,1,.55);b.translate(cx,1.85,S.z1+T+.03);const bm=new THREE.Mesh(b,mm);bm.castShadow=true;mapG.add(bm);S.mm=[m,bm];const fz=S.z0-T-.06,gx0=S.x0+3.2,gx1=S.x0+4.6,fm=new THREE.MeshStandardMaterial({color:0xa9adb3,roughness:.95});for(const [x0,x1,y0,y1] of [[cx-6.4,gx0,0,3.7],[gx1,cx+6.4,0,3.7],[gx0,gx1,2.25,3.7]]){const q=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,.08),fm);q.position.set((x0+x1)/2,(y0+y1)/2,fz);q.receiveShadow=true;mapG.add(q)}}
+  // бетонный портал входа
+  const dx=S.x0+3.2+.7;W(dx-1.05,1.5,S.z0-1.3,.45,3,2.2,concM);W(dx+1.05+.7,1.5,S.z0-1.3,.45,3,2.2,concM);addStatic(dx+.35,3.15,S.z0-1.3,3.1,.4,2.4,concM);
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.55),signM('УБЕЖИЩЕ','#1f5f2e'));m.position.set(dx+.35,2.62,S.z0-2.42);m.rotation.y=Math.PI;mapG.add(m)}
+  P.push(box(.5,.5,.03,dx+1.9,2,S.z0-2.42,'#f2c200'));for(let i=0;i<3;i++){const a=i*Math.PI*2/3+Math.PI/2,g=new THREE.CircleGeometry(.2,12,a-.5,1);g.rotateY(Math.PI);g.translate(dx+1.9,2,S.z0-2.44);P.push(colz(g,'#111'))}P.push(ell(.05,.05,.02,dx+1.9,2,S.z0-2.45,'#111',8,6));
+  for(let i=0;i<6;i++)P.push(box(.22,.12,.03,dx-.6+i*.38,.06,S.z0-2.42,i%2?'#111':'#f2c200'));
+  // гермодверь открыта наружу: толстая сталь, штурвал, засовы
+  {const hx=dx-.6,hz=S.z0-2.4;const D=new THREE.Group();D.position.set(hx,0,hz);D.rotation.y=-1.25;mapG.add(D);const dm=new THREE.MeshStandardMaterial({color:0x5d6b5a,roughness:.6,metalness:.5});const d=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.2,.18),dm);d.position.set(.68,1.1,0);d.castShadow=true;D.add(d);
+    const t=new THREE.Mesh(new THREE.TorusGeometry(.24,.03,6,18),new THREE.MeshStandardMaterial({color:0xb02a2a,metalness:.4,roughness:.5}));t.position.set(.68,1.15,-.12);D.add(t);for(const y of [.5,1.15,1.8]){const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.06),dm);b.position.set(1.25,y,-.1);D.add(b)}}
+  // внутри: нары, баки с водой, стеллажи с запасами, вентиляция, стол, аптечка, радио
+  const y0=0,BK='#5d6b5a';for(const [x,dir] of [[S.x0+.5,1],[S.x1-.5,-1]])for(const z of [cz-1.6,cz+2.2]){for(const yy of [.45,1.45])P.push(box(.85,.08,2,x,y0+yy,z,BK),box(.75,.12,1.9,x,y0+yy+.1,z,'#4c6a8c'),box(.5,.1,.35,x,y0+yy+.2,z-.75,'#e8e8e8'));for(const zz of [z-.95,z+.95])P.push(box(.06,1.8,.06,x+dir*.38,y0+.9,zz,'#333'),box(.06,1.8,.06,x-dir*.38,y0+.9,zz,'#333'))}
+  for(let i=0;i<3;i++){const g=new THREE.CylinderGeometry(.35,.35,1.1,14);g.translate(cx-1.4+i*.8,.55,S.z1-.45);P.push(colz(g,'#2f6fb0'))}
+  for(const x of [cx+1.8,cx+3]){P.push(box(1,2,.45,x,1,S.z1-.3,'#6d6f73'));for(let k=0;k<4;k++)for(let m=0;m<3;m++)P.push(box(.26,.3,.3,x-.33+m*.33,.25+k*.48,S.z1-.32,pick(['#8b6b3c','#a08050','#c8c8c8','#3f7a36','#b03a2e'])))}
+  P.push(box(1.2,.7,.6,cx,2.2,S.z1-.4,'#8a9098'));{const g=new THREE.CylinderGeometry(.24,.24,.05,14);g.rotateX(Math.PI/2);g.translate(cx,2.2,S.z1-.73);P.push(colz(g,'#2a2d31'))}P.push(box(.12,.12,S.z1-S.z0-.6,cx,2.55,cz,'#9aa0a6'));
+  P.push(box(1.6,.05,.8,cx,.75,cz+.3,'#8a6a45'));for(const [a,b] of [[-.7,-.3],[.7,-.3],[-.7,.3],[.7,.3]])P.push(box(.06,.73,.06,cx+a,.37,cz+.3+b,'#333'));for(const sd of [-1,1])P.push(box(1.5,.06,.35,cx,.45,cz+.3+sd*.75,'#6b4a2c'));
+  P.push(box(.3,.18,.2,cx+.4,.87,cz+.3,'#3a3d40'),box(.5,.6,.15,S.x1-.1,1.5,cz-.3,'#f0f0f0'),box(.3,.08,.02,S.x1-.18,1.5,cz-.3,'#c0392b'),box(.08,.3,.02,S.x1-.18,1.5,cz-.3,'#c0392b'));
+  for(const z of [cz-2,cz+2])E.push(box(.9,.06,.25,cx,H-.04,z,'#fff4d6'));
+  const m=new THREE.Mesh(mergeG(P),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,emissive:0x1c1c1c}));m.castShadow=!TOUCH;m.receiveShadow=true;mapG.add(m);mapG.add(new THREE.Mesh(mergeG(E),new THREE.MeshBasicMaterial({vertexColors:true})));
+  {const fl=new THREE.MeshStandardMaterial({color:0x8e9196,roughness:.9});flat(S.x1-S.x0,S.z1-S.z0,cx,cz,.04,fl);flat(3,1.9,dx+.35,S.z0-1.3,.04,fl)}
+  AV.push([cx,cz+.6,8])}
+// ---------- КАРТА ГОРОДА (клавиша M) ----------
+let CMAP=null;
+function cityMapToggle(){if(CMAP){CMAP.el.remove();CMAP=null;return}const el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(10,14,20,.78);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;font:600 14px system-ui;color:#fff';
+  el.innerHTML='<div style="font:900 20px system-ui">🗺️ Карта города <span style="opacity:.6;font-weight:600;font-size:14px">— M или клик, чтобы закрыть</span></div><canvas style="border-radius:14px;box-shadow:0 8px 40px #000;max-width:94vw;max-height:80vh"></canvas><div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;opacity:.9"><span>🔺 ты</span><span style="color:#ffd24a">● машины</span><span style="color:#ff6b6b">● люди</span><span style="color:#7ec8ff">■ высотки</span><span style="color:#6fc36a">■ парки</span><span>☢️ убежище</span><span>🛒 гипермаркет</span></div>';
+  el.onclick=()=>cityMapToggle();document.body.appendChild(el);const cv=el.querySelector('canvas');CMAP={el,cv};drawCityMap()}
+function drawCityMap(){if(!CMAP)return;const cv=CMAP.cv,X0=-118,X1=192,Z0=-112,Z1=202,sc=Math.min(innerWidth*.94/(X1-X0),innerHeight*.8/(Z1-Z0),3.2);cv.width=(X1-X0)*sc;cv.height=(Z1-Z0)*sc;const g=cv.getContext('2d');
+  // север вверху: z растёт вверх, x — вправо зеркально камере по умолчанию
+  const px=x=>(X1-x)*sc,pz=z=>(Z1-z)*sc,rect=(x0,x1,z0,z1,c)=>{g.fillStyle=c;g.fillRect(px(x1),pz(z1),(x1-x0)*sc,(z1-z0)*sc)};
+  g.fillStyle='#cfcac0';g.fillRect(0,0,cv.width,cv.height);
+  for(const [x,z,w,l] of [[117,-14,54,60],[0,180,72,30]])rect(x-w/2,x+w/2,z-l/2,z+l/2,'#8ccf7e');
+  rect(96,140,50,82,'#e4d2c4');rect(54,76,164,196,'#9a9a9a');rect(-35,35,142,150,'#e6dfd0');
+  g.fillStyle='#4a4d52';for(const R of ROADS){const w=R.c===152?9:10;if(R.ax==='z')rect(R.c-w/2,R.c+w/2,R.a0,R.a1,'#4a4d52');else rect(R.a0,R.a1,R.c-w/2,R.c+w/2,'#4a4d52')}rect(-6,6,-95,101,'#4a4d52');
+  for(const B of BLD){if(B.down)continue;rect(B.x0,B.x1,B.z0,B.z1,B.glass?'#7ec8ff':'#8b8f97');g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.strokeRect(px(B.x1),pz(B.z1),(B.x1-B.x0)*sc,(B.z1-B.z0)*sc)}
+  const S=SHELTER;rect(S.x0-1,S.x1+1,S.z0-1,S.z1+1,'#55703f');g.font=(14*Math.max(1,sc/2))+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('☢️',px((S.x0+S.x1)/2),pz((S.z0+S.z1)/2));g.fillText('🛒',px(118),pz(66));g.fillText('⛲',px(117),pz(-14));
+  g.font='700 '+(9*Math.max(1,sc/2))+'px system-ui';g.fillStyle='#123';g.fillText('ПАРК',px(117),pz(-30));g.fillText('СКВЕР',px(0),pz(172));g.fillText('УБЕЖИЩЕ',px(29),pz(179));g.fillText('ГИПЕРМАРКЕТ',px(118),pz(58));
+  for(const b of bodies){if(b.dead)continue;if(b.kind==='car'){const c=b.low.c;g.fillStyle='#ffd24a';g.beginPath();g.arc(px(c[0]),pz(c[2]),Math.max(2,sc*1.1),0,7);g.fill()}else if(b.kind==='rag'&&b.person&&b!==player){const c=pel(b);g.fillStyle='#ff6b6b';g.beginPath();g.arc(px(c[0]),pz(c[2]),Math.max(1.5,sc*.6),0,7);g.fill()}}
+  let me=null,yaw=0;if(player&&!player.dead){const c=player.inCar?player.inCar.low.c:pel(player);me=c;yaw=player.inCar?player.inCar.yaw||0:player.yaw||0}else{me=[cam.position.x,0,cam.position.z];const d=new THREE.Vector3();cam.getWorldDirection(d);yaw=Math.atan2(d.x,d.z)}
+  if(me){const x=px(me[0]),y=pz(me[2]),r=Math.max(7,sc*3);g.save();g.translate(x,y);g.rotate(Math.PI+yaw);g.fillStyle='#ff2d55';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(0,r);g.lineTo(r*.7,-r*.7);g.lineTo(0,-r*.3);g.lineTo(-r*.7,-r*.7);g.closePath();g.fill();g.stroke();g.restore()}
+  g.fillStyle='#fff';g.font='900 '+(12*Math.max(1,sc/2))+'px system-ui';g.fillText('С ↑',cv.width-24*Math.max(1,sc/2),16*Math.max(1,sc/2));setTimeout(drawCityMap,250)}
+// дальние дома без мелких деталей фасада — меньше треугольников
+let lodN=0;function lodTick(){if(++lodN%15)return;const c=cam.position;if(SHELTER.mm){const v=!(curMap==="city"&&c.x>SHELTER.x0-.6&&c.x<SHELTER.x1+.6&&c.z>SHELTER.z0-2.6&&c.z<SHELTER.z1+.6&&c.y<3.4);for(const m of SHELTER.mm)m.visible=v}const FAR=TOUCH?90:140;for(const B of BLD){if(!B.dec)continue;const v=Math.hypot(Math.max(0,Math.abs(c.x-(B.x0+B.x1)/2)-(B.x1-B.x0)/2),Math.max(0,Math.abs(c.z-(B.z0+B.z1)/2)-(B.z1-B.z0)/2))<FAR;if(B.dec.visible!==v)B.dec.visible=v}}
 // ---------- СЕВЕРНЫЙ РАЙОН: новые улицы, дома, высотка, сквер, парковка ----------
 function cityNorth(){let s=23;const R=()=>(s=(s*16807)%2147483647)/2147483647;const av=(x,z,r)=>AV.push([x,z,r]);
   {const m=cityGM.clone();const t=paveT.clone();t.needsUpdate=true;t.repeat.set(80,28);m.map=t;const g=new THREE.Mesh(new THREE.PlaneGeometry(322,112),m);g.rotation.x=-Math.PI/2;g.position.set(45,.005,152);g.receiveShadow=true;mapG.add(g)}
   for(const x of [-46,46,84,152])addRoad(x,150,x===152?9:10,108,0,.018);
   for(const z of [106,156])addRoad(18,z,10,268,Math.PI/2,.015);
   crossings([[-46,10],[46,10],[84,10],[152,9]],[[106,10],[156,10]]);
+  addRoad(0,88.5,12,27,0,.012);crossings([[0,12]],[[106,10]]);{const swM=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:.95});for(const x of [-8.5,8.5]){wall(x,.08,88,4,.16,24,swM,false);STEPS.push({x0:x-2,x1:x+2,z0:76,z1:100,h:.16});for(const sd of [-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.19,24),curbM);k.position.set(x+sd*1.9,.095,88);mapG.add(k)}}for(const z of [80,92])for(const sd of [-1,1])addProp('lamp',sd*7.2,z,-sd)}
   // тротуары с бордюром вокруг кварталов
   const swM=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8}),G=[],K=[];
   const XS=[[-112,-52],[-40,40],[52,78],[90,146],[158,186]],ZS=[[112,150],[162,198]];
@@ -2342,7 +2394,7 @@ function cityNorth(){let s=23;const R=()=>(s=(s*16807)%2147483647)/2147483647;co
   // сквер
   {const grM=new THREE.MeshStandardMaterial({map:(()=>{const t=grassT.clone();t.needsUpdate=true;t.repeat.set(16,7);return t})(),roughness:1});flat(72,30,0,180,.025,grM);
     const pathM=new THREE.MeshStandardMaterial({color:0xcbb994,roughness:1});flat(72,2.6,0,180,.03,pathM);flat(2.6,30,0,180,.031,pathM);flat(2.6,30,-22,180,.031,pathM);flat(2.6,30,22,180,.031,pathM);
-    for(let i=0;i<22;i++){const x=-34+R()*68,z=167+R()*26;if(Math.abs(z-180)<2.5||Math.abs(x)<2.5||Math.abs(Math.abs(x)-22)<2.5)continue;addProp('tree',x,z,x<0?-1:1);av(x,z,.5)}
+    for(let i=0;i<22;i++){const x=-34+R()*68,z=167+R()*26;if((x>20&&z>178)||Math.abs(z-180)<2.5||Math.abs(x)<2.5||Math.abs(Math.abs(x)-22)<2.5)continue;addProp('tree',x,z,x<0?-1:1);av(x,z,.5)}
     for(const x of [-12,12])for(const sd of [-1,1]){addBlock(x,.22,180+sd*2.2,1.7,.44,.5,0,'#7a5634',40);addBlock(x,.66,180+sd*2.42,1.7,.42,.09,0,'#6b4a2c',14);av(x,180+sd*2.2,1)}
     for(const [x,z] of [[0,180],[-22,170],[22,190]])addProp('lamp',x+1.8,z,1)}
   // парковка
@@ -2351,10 +2403,10 @@ function cityNorth(){let s=23;const R=()=>(s=(s*16807)%2147483647)/2147483647;co
     {const m=new THREE.Mesh(mergeG(L),new THREE.MeshBasicMaterial({color:0xeeeeee}));mapG.add(m)}
     for(let i=0;i<5;i++)if(R()<.75)addCar(58.8,168.8+i*5.6,Math.PI/2,{driver:false});for(let i=0;i<5;i++)if(R()<.6)addCar(71.2,168.8+i*5.6,-Math.PI/2,{driver:false})}
   // фонари, деревья, остановки и мелочи вдоль улиц
-  for(const z of [106,156])for(let x=-108;x<=146;x+=22){for(const sd of [-1,1]){const zz=z+sd*7.4;if([-46,46,84].some(c=>Math.abs(x-c)<8))continue;addProp('lamp',x,zz,sd);if(R()<.55){addProp('tree',x+11,zz,sd);av(x+11,zz,.45)}}}
+  for(const z of [106,156])for(let x=-108;x<=146;x+=22){for(const sd of [-1,1]){const zz=z+sd*7.4;if([-46,46,84].some(c=>Math.abs(x-c)<8)||(z===106&&sd<0&&Math.abs(x)<10))continue;addProp('lamp',x,zz,sd);if(R()<.55){addProp('tree',x+11,zz,sd);av(x+11,zz,.45)}}}
   for(const x of [-46,46,84])for(let z=116;z<=196;z+=20)for(const sd of [-1,1]){const xx=x+sd*7.4;if(Math.abs(z-156)<8)continue;addProp('lamp',xx,z,-sd);if(R()<.5){addProp('tree',xx,z+10,-sd);av(xx,z+10,.45)}}
   const K2=['trash','news','vend','bikes','bollard','booth','kiosk','planter'];let n=0;
-  for(const z of [106,156])for(let x=-100;x<=140;x+=30){if([-46,46,84].some(c=>Math.abs(x-c)<10))continue;const sd=n%2?1:-1;n++;const k=n%5===0?'stop':K2[(R()*K2.length)|0];streetProp(k,x+5,z+sd*7.6,sd>0?Math.PI:0)}
+  for(const z of [106,156])for(let x=-100;x<=140;x+=30){if([-46,46,84].some(c=>Math.abs(x-c)<10))continue;const sd=n%2?1:-1;n++;if(z===106&&sd<0&&Math.abs(x+5)<10)continue;const k=n%5===0?'stop':K2[(R()*K2.length)|0];streetProp(k,x+5,z+sd*7.6,sd>0?Math.PI:0)}
 }
 // уличная мебель вдоль главной улицы
 function cityStreet(){const T=['ПРОДУКТЫ','КОФЕ','ЦВЕТЫ','ШАУРМА','МОРОЖЕНОЕ'],KC=['#2f6f9e','#6b3f8f','#c0392b','#d98c1f','#2f6f4f'];let n=0;
@@ -2453,7 +2505,7 @@ const MAPS={
       addRoad(0,-10,12,170);addRoad(0,22,10,232,Math.PI/2,.014);addRoad(0,-50,10,232,Math.PI/2,.016);addRoad(-46,-10,10,212,0,.018);addRoad(46,-10,10,212,0,.018);
       cityBlocks();cityEast();crossings([[0,12],[-46,10],[46,10],[84,10],[152,9]],[[22,10],[-50,10]]);
       const swM=new THREE.MeshStandardMaterial({map:(()=>{const t=paveT.clone();t.needsUpdate=true;t.repeat.set(1,42);return t})(),roughness:.92});for(const [x,z,w,l] of [[-8.5,-75,4,40],[-8.5,-14,4,62],[-8.5,51,4,48],[8.5,-75,4,40],[8.5,-14,4,62],[8.5,51,4,48]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,l),swM);m.position.set(x,.08,z);m.receiveShadow=true;mapG.add(m);staticMeshes.push(m);staticBox(x,.08,z,w/2,.08,l/2);for(const sd of [-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.19,l+.02),curbM);k.position.set(x+sd*(w/2-.1),.095,z);k.receiveShadow=true;mapG.add(k)}STEPS.push({x0:x-w/2,x1:x+w/2,z0:z-l/2,z1:z+l/2,h:.16})}
-      cityStreet();cityNorth();
+      cityStreet();cityNorth();cityShelter();
       for(const [x,z,y] of [[4.6,-30,0],[4.6,-20,0],[-4.6,-4,Math.PI],[4.6,10,0],[-4.6,30,Math.PI]])addCar(x,z,y,{driver:false});
       crate(-11.6,-40);crate(-11.6,-39.2);crate(-11.6,-39.6,.7);
       // прохожие гуляют по тротуарам
@@ -2473,7 +2525,7 @@ const MAPS={
       addStatic(-16,1.6,-10,6,.6,12,rampM,-.28,0);addStatic(-16,1.6,10,6,.6,12,rampM,.28,0);// «горка» на соседней полосе
       addStatic(16,3,0,8,6,8,concM);for(let r=0;r<4;r++)for(let i=0;i<4;i++)addBlock(13.8+i*.85,6.2+r*.4+.01,-2,.8,.4,.4,0,pick(BRICK))}},
 };
-let curMap=LS.get('cl_map','poly');if(!MAPS[curMap])curMap='poly';
+let curMap=LS.get('cl_mapv2',0)?LS.get('cl_map','city'):'city';LS.set('cl_mapv2',1);if(!MAPS[curMap])curMap='poly';
 function buildWorld(){bloodClear();
   for(const b of bodies)if(!b.dead){if(b.mesh)scene.remove(b.mesh);b.dead=true}
   for(const b of BURN)if(b.fireG)scene.remove(b.fireG);BURN.length=0;for(const f of FLM)scene.remove(f.m);FLM.length=0;RADZ=null;
@@ -2807,7 +2859,7 @@ function renderSet(){$('setL').innerHTML=chip('traf',1,ic('car',1)+'Машины
 $('setL').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;if(b.dataset.o==='lang'){setLang(window.CL_LANG==='en'?'ru':'en');return}if(b.dataset.o==='traf'){optTraffic=!optTraffic;LS.set('cl_traf',optTraffic?'1':'0')}else if(b.dataset.o==='voice'){optVoice=!optVoice;LS.set('cl_voice',optVoice?'1':'0')}else if(b.dataset.o==='nukeb'){optNukeBld=!optNukeBld;LS.set('cl_nukeb',optNukeBld?'1':'0');toast(optNukeBld?'Бомбы рушат дома':'Бомбы не рушат дома — только стёкла')}else{optAggr=!optAggr;LS.set('cl_aggr',optAggr?'1':'0')}renderSet()});
 $('mapList').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;curMap=b.dataset.m;LS.set('cl_map',curMap);$('maps').hidden=true;resetAll();renderMaps()});
 $('bMap').onclick=()=>{renderMaps();$('maps').hidden=false};$('mapX').onclick=()=>$('maps').hidden=true;
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){renderMaps();$('maps').hidden=!$('maps').hidden}});
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat){if(curMap==='city'&&$('maps').hidden){cityMapToggle();return}if(CMAP)cityMapToggle();renderMaps();$('maps').hidden=!$('maps').hidden}});
 $('bReset').onclick=resetAll;$('bRestore').onclick=resetAll;$('bRestI').innerHTML=ic('reset',1);
 $('bHelp').onclick=()=>$('help').hidden=false;function startGame(){$('help').hidden=true;LS.set('cl_help2',1);audioInit()}$('helpOk').onclick=startGame;
 
@@ -2975,7 +3027,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   for(const f of flashes){f.t+=dt;const k=f.t/.5;f.m.scale.setScalar((2+k*12)*(f.sz||1));f.m.material.opacity=Math.max(0,.9-k);f.l.intensity=Math.max(0,60*(1-k*1.5))}for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.6){scene.remove(flashes[i].m);flashes[i].l.intensity=0;flashes.splice(i,1)}
   drawBlocks();jcBegin();for(const b of bodies){if(b.dead)continue;if(b.kind==='rag'){drawDummy(b);jcDraw(b)}else if(b.kind==='car')drawCar(b);else if(b.kind==='ball')PX(b.p0,b.mesh.position)}jcEnd();
   if(focusDummy&&focusDummy.inCar===null&&focus===crashCar&&focusDummy.ejected&&simT-focusDummy.ejected<.05)focus=focusDummy;
-  sawTick(dt);burnTick(dt);flameTick(dt);radTick(dt);fireLights();aptGlassTick();robikTick(dt);nanGuard(dt);camApply(dt);camGuard();updStats();render()}
+  sawTick(dt);burnTick(dt);flameTick(dt);radTick(dt);fireLights();aptGlassTick();lodTick();robikTick(dt);nanGuard(dt);camApply(dt);camGuard();updStats();render()}
 let STC=1;
 let SAWA=null;function sawTick(dt){{const q=player;if(playing&&q&&!q.dead&&q.life==='ok'&&!q.inCar&&optW==='chainsaw'&&PIN.hold&&simT-(q.punchT||-9)>.34)PIN.punch=1}const p=player,on=playing&&p&&!p.dead&&p.life==='ok'&&p.wm&&p.wk==='chainsaw'&&!muted&&AC&&aBus(),rev=on&&simT-(p.punchT||-9)<.6;
   if(SAWCM)SAWCM.map.offset.y-=dt*(on?(rev?9:3):0);
