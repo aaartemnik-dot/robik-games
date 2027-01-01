@@ -24,6 +24,35 @@ window.SITE = {
 
 window.GAMES = [
   {
+    "id": "physic-simulator-2",
+    "title": "Physic Simulator 2",
+    "desc": "Езди по зимнему и летнему городу, испытай подвеску на М-4 и проверь, как удар меняет кузов и фасады домов. Можно выйти из машины и прокатиться на автобусе № 52.",
+    "tags": [
+      "Симулятор",
+      "Физика",
+      "3D"
+    ],
+    "emoji": "🚘",
+    "deco": [
+      "🌉",
+      "🚌",
+      "🚧"
+    ],
+    "colors": [
+      "#ff793b",
+      "#294e70"
+    ],
+    "cover": "media/physic-simulator-2/cover-1.jpg",
+    "media": [
+      "media/physic-simulator-2/cover-1.jpg",
+      "media/physic-simulator-2/1.jpg",
+      "media/physic-simulator-2/2.jpg",
+      "media/physic-simulator-2/3.jpg",
+      "media/physic-simulator-2/4.jpg"
+    ],
+    "device": "all"
+  },
+  {
     id: "day-city",
     title: "Day City",
     desc: "Гоняй по городу на машине: сюжет, заезды с соперником и свободная езда. Скоро — онлайн-гонки 1 на 1 с другом.",
@@ -116,6 +145,14 @@ window.GAMES = [
 
 /* type: "release" — новая игра, "update" — обновление, "announce" — анонс */
 window.NEWS = [
+  {
+    "id": "2027-01-01-physic-simulator-2",
+    "date": "2027-01-01",
+    "game": "physic-simulator-2",
+    "type": "release",
+    "title": "На каникулах за руль! Вышел Physic Simulator 2 🚗",
+    "text": "Начни с зимнего города, загляни на площадь к большой ёлке или отправляйся по М-4 через Озёрное и Берёзки. На карте по клавише M видно всю трассу. В песочнице можно проверить, как мнётся кузов и как по частям обрушиваются дома. А если надоест водить, выходи на остановке и садись в автобус № 52. Для радио можно выбрать свои треки с устройства. С Новым годом!"
+  },
   {
     id: "2026-12-08-crashlab-beta",
     date: "2026-12-08",
