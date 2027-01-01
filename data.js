@@ -25,8 +25,8 @@ window.SITE = {
 window.GAMES = [
   {
     "id": "physic-simulator-2",
-    "title": "Physic Simulator 2",
-    "desc": "Езди по зимнему и летнему городу, испытай подвеску на М-4 и проверь, как удар меняет кузов и фасады домов. Можно выйти из машины и прокатиться на автобусе № 52.",
+    "title": "Physic Simulator 2.1",
+    "desc": "Выбирай машину, испытай подвеску на М-4 и проверь кузов на краш-полигоне. Скачай игру на Android или Windows либо играй в браузере.",
     "tags": [
       "Симулятор",
       "Физика",
@@ -45,6 +45,7 @@ window.GAMES = [
     "cover": "media/physic-simulator-2/cover-1.jpg",
     "media": [
       "media/physic-simulator-2/cover-1.jpg",
+      "media/physic-simulator-2/kaze.jpg",
       "media/physic-simulator-2/1.jpg",
       "media/physic-simulator-2/2.jpg",
       "media/physic-simulator-2/3.jpg",
@@ -145,6 +146,15 @@ window.GAMES = [
 
 /* type: "release" — новая игра, "update" — обновление, "announce" — анонс */
 window.NEWS = [
+  {
+    "id": "2027-01-01-physic-simulator-21",
+    "date": "2027-01-01",
+    "ts": 1798828646405,
+    "game": "physic-simulator-2",
+    "type": "update",
+    "title": "Physic Simulator 2.1 теперь можно скачать на Android и Windows",
+    "text": "Выбирай, где играть. Установи игру на телефон или компьютер для поездок без интернета или запускай прямо в браузере. В версии 2.1 обновились фары, колёса и салоны. На полигоне сравни, как мнётся кузов при ударе о стену и о столб. В дороге включай «Матрёшку FM» или Drive FM и добавляй свои треки."
+  },
   {
     "id": "2027-01-01-physic-simulator-2",
     "date": "2027-01-01",

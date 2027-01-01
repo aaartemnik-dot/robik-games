@@ -547,7 +547,7 @@ html,body{max-width:100%;overflow-x:clip}
 <script src="vendor/lenis-1.1.13/lenis.min.js"></script>
 <script src="online/firebase-config.js"></script>
 <script src="online/net.js?v=8"></script>
-<script src="data.js?v=20270101-ps2"></script>
+<script src="data.js?v=20270101-ps21"></script>
 <script src="robik-px.js"></script>
 <script src="robik.js?v=2"></script>
 <script>
@@ -557,7 +557,7 @@ html,body{max-width:100%;overflow-x:clip}
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
-  const url = g => `games/${encodeURIComponent(g.id)}/index.html`;
+  const url = g => `games/${encodeURIComponent(g.id)}/index.html` + (g.id === "physic-simulator-2" ? "?v=21" : "");
   const pad = n => String(n).padStart(2, "0");
   const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const daysAgo = s => Math.floor((Date.now() - parseDate(s)) / 864e5);
@@ -889,7 +889,7 @@ html,body{max-width:100%;overflow-x:clip}
 </script>
 <script>
 (function(){
-  var NEWS=(window.NEWS||[]).slice().sort(function(a,b){return a.date<b.date?1:-1}),GAMES=window.GAMES||[];
+  var NEWS=(window.NEWS||[]).slice().sort(function(a,b){return b.date.localeCompare(a.date)||String(b.ts||"").localeCompare(String(a.ts||""))}),GAMES=window.GAMES||[];
   var K={release:'Новая игра',update:'Обновление',event:'Событие'},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var fmt=function(d){var x=new Date(d+'T12:00:00'),n=Math.round((Date.now()-x)/864e5);return n<=0?'сегодня':n===1?'вчера':n<5?n+' дн. назад':x.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})};
   var fn=document.getElementById('freshNews');

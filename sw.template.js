@@ -30,6 +30,13 @@ self.addEventListener("activate", e => {
 
 const skip = url => /\.(mp4|zip|exe)$/i.test(url.pathname) || /\/(media\/videos|downloads|tools)\//.test(url.pathname) || url.pathname.endsWith("/trailer.mp4");
 async function fromCache(req) {
+  // Страницу выбора нельзя подменять старой игрой из общего кэша.
+  const address = new URL(req.url);
+  if (/\/games\/physic-simulator-2\/(?:index\.html|play\.html)?$/.test(address.pathname)) {
+    if (address.pathname.endsWith("/")) address.pathname += "index.html";
+    const freshPS2 = await caches.match(address.href, { cacheName: CACHE, ignoreSearch: true });
+    if (freshPS2) return freshPS2;
+  }
   return (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
 }
 async function put(cacheName, req, res) {
