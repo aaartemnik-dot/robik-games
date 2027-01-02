@@ -113,7 +113,7 @@ window.GAMES = [
     cover: "media/my-city/cover-1.jpg", // обложка на сайте
     trailer: "media/my-city/trailer.mp4",
     media: ["media/my-city/1.jpg", "media/my-city/2.jpg", "media/my-city/3.jpg", "media/my-city/4.jpg"], // 1-й кадр — обложка, остальные — трейлер
-    version: "v12",
+    version: "v12.1",
     device: "all",
   },
   {
@@ -146,6 +146,7 @@ window.GAMES = [
 
 /* type: "release" — новая игра, "update" — обновление, "announce" — анонс */
 window.NEWS = [
+  {"id":"city-facades-1","date":"2027-01-02","ts":1798917094392,"game":"my-city","type":"update","title":"«Мой город» — новые фасады жилых домов","text":"Загляни в свой квартал поближе. У домов появились оконные рамы, жалюзи и подоконники, у балконов — объёмные ограждения. На кирпичной семиэтажке теперь видна кладка."},
   {
     "id": "2027-01-01-physic-simulator-21",
     "date": "2027-01-01",

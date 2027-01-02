@@ -632,7 +632,7 @@ body .ra-toasts .ra-t b{font-size:13px}
 
 <script src="online/firebase-config.js"></script>
 <script src="online/net.js?v=8"></script>
-<script src="data.js?v=robik-videos-12b"></script>
+<script src="data.js?v=city-facades1"></script>
 <script src="robik-px.js"></script>
 <script src="robik.js?v=2"></script>
 <script>
@@ -642,7 +642,7 @@ body .ra-toasts .ra-t b{font-size:13px}
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
-  const url = g => `games/${encodeURIComponent(g.id)}/index.html` + (g.id === "physic-simulator-2" ? "?v=21" : "");
+  const url = g => `games/${encodeURIComponent(g.id)}/index.html` + (g.id === "physic-simulator-2" ? "?v=21" : g.id === "my-city" ? "?v=facades1" : "");
   const pad = n => String(n).padStart(2, "0");
   const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const daysAgo = s => Math.floor((Date.now() - parseDate(s)) / 864e5);
