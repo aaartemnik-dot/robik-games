@@ -417,7 +417,124 @@ html,body{max-width:100%;overflow-x:clip}
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#121722"><link rel="apple-touch-icon" href="media/icons/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-</head>
+<style>
+/* Компактная библиотека */
+main>section[hidden],.grain,.cursor,.progress,.announce,.toast,.copy{display:none!important}
+body{background:radial-gradient(ellipse at 75% -20%,#202e45,transparent 58%),#111620;min-height:100svh}
+html{scroll-padding-top:80px}
+.nav{background:#121722f5;border-bottom:1px solid #ffffff13;backdrop-filter:blur(16px)}
+.nav .wrap{height:66px;display:flex;gap:24px}
+.nav .links{display:flex;align-items:center;gap:24px}
+.nav .links a{font-size:14px;font-weight:600;white-space:nowrap;line-height:42px}
+.nav .links a:after{display:none}
+.nav .links a[aria-current]{color:var(--acc)}
+.nav .links a[aria-current]:after{display:block;right:0;bottom:-12px;height:2px}
+.nav .app-nav{width:auto;background:#25364e;color:#b8d7ff;border:0;border-radius:12px;display:flex;align-items:center;gap:7px;padding:10px 14px;font-weight:600;font-size:14px}
+main>section,main #games,main #fresh{padding:30px 0 0;margin:0}
+main #fresh .wrap{display:block}
+#fresh #vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin:0;padding:0}
+#fresh #fhV{margin:0 0 18px}
+#fresh #fhV h3,.sh h2{font-size:32px;letter-spacing:-.04em}
+.browse,.game-title,.gtools,.find,#gRand{display:flex;align-items:center}
+.browse{justify-content:space-between;gap:16px}
+.game-title h1{font-size:clamp(30px,3vw,42px);line-height:1.15;letter-spacing:-.045em;font-weight:800;margin:0}
+#heroRobik{position:relative;margin-left:12px;display:grid;place-items:center}
+#heroRobik .rb{--rb-w:64px;cursor:pointer}
+#heroHi:not(:empty){position:absolute;top:80%;background:#edf4ff;color:#152239;font-size:13px;font-weight:700;width:max-content;max-width:180px;padding:9px 14px;z-index:6;border-radius:12px}
+.gtools{margin:0;gap:9px;flex-wrap:nowrap}
+.gtools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.find{position:relative;min-width:0}
+.find svg{position:absolute;left:14px;color:var(--ink-2)}
+.gtools #gq,#gRand{font-size:14px;border:1px solid #344057;border-radius:12px;height:42px;background:#1a2231;color:var(--ink)}
+.gtools #gq{width:clamp(220px,23vw,320px);padding:0 12px 0 42px}
+.gtools #gq::placeholder{color:#99a9c2}
+#gRand{gap:9px;padding:0 15px;white-space:nowrap}
+#gRand:hover,.gtools #gq:focus{border-color:var(--acc)}
+#gRand svg{color:var(--acc)}
+#filters{margin:18px 0 22px;gap:7px;display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding:0}
+#filters .filter{flex:none;padding:8px 14px;font-size:13px;color:#b4c1d5;background:#1d2737}
+#filters .filter[aria-pressed=true]{color:#102038;background:var(--acc)}
+#filters .filter:hover{box-shadow:inset 0 0 0 1px var(--acc)}
+#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px}
+#grid .card{min-width:0;gap:11px}
+#grid .media{clip-path:none;border-radius:15px;aspect-ratio:16/9}
+#grid .media .fav{width:32px;height:32px;left:auto;top:8px;right:8px;bottom:auto;font-size:21px}
+#grid .badge{top:10px;left:10px;font-size:10px;border-radius:6px}
+#grid .meta{display:block;padding:0 1px}
+#grid .meta .num,#grid .meta .tg{display:none}
+#grid .meta h3{font-size:clamp(16px,1.32vw,20px);line-height:1.2}
+#grid .meta p{display:-webkit-box;-webkit-line-clamp:1;font-size:13px;line-height:1.5;margin:4px 0 0}
+#grid .mono{grid-column:1/-1}
+.rv{transform:none;opacity:1;transition:none}
+body>footer{padding:0;margin:30px 0 0;border:0}
+footer .fr-top{border-top:1px solid var(--line);padding:18px 0;font-size:13px;gap:16px;align-items:center}
+footer .fr-top>span{display:none}
+footer .fr-top nav{gap:20px;display:flex;flex-wrap:wrap;font-size:13px}
+footer .fr-top a{color:var(--ink-2);font-size:13px}
+footer #ymInformer{margin:0 0 12px}
+@media(max-width:1020px){
+.nav .links{gap:16px;margin-left:0}.nav .wrap{gap:16px}.nav .app-nav span{display:none}
+#grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#gRand span{display:none}
+}
+@media(max-width:760px){
+html{scroll-padding-top:105px}
+.wrap{padding-inline:16px}
+.nav .wrap{height:auto;flex-wrap:wrap;gap:0;justify-content:space-between;padding-top:6px}
+.nav .logo .lt{display:inline}
+.nav .nav-r{height:40px}
+.nav .app-nav{padding:9px 10px;height:34px}
+.nav .app-nav span{display:inline;font-size:12px}
+.nav .links{order:3;flex:0 0 100%;gap:0;justify-content:space-between}
+.nav .links a{font-size:clamp(11px,3.55vw,14px);line-height:40px}
+.nav .links a[aria-current]:after{bottom:0}
+main>section,main #games,main #fresh{padding-top:16px}
+.game-title h1{font-size:26px}
+#heroRobik .rb{--rb-w:44px}
+#heroRobik{margin-left:7px}
+#heroHi:not(:empty){right:-24px}
+#filters{margin:12px -16px 16px;padding:0 16px;gap:6px}
+#filters .filter{padding:8px 12px;font-size:12px}
+#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}
+#grid .media{border-radius:11px}
+#grid .card{gap:8px}
+#grid .meta h3{font-size:clamp(13px,3.5vw,16px)}
+#grid .meta p{display:none}
+#grid .media .fav{top:5px;right:5px;width:29px;height:29px;font-size:18px}
+#grid .badge{top:6px;left:6px;font-size:9px;padding:3px 6px}
+#fresh #vids{grid-template-columns:1fr 1fr}
+footer .fr-top nav{gap:12px}
+.sh .mono{display:none}
+.gtools #gq{width:180px}
+#gRand{padding:0 12px}
+}
+@media(max-width:560px){
+.browse{flex-direction:column;align-items:stretch;gap:10px}
+.game-title h1{font-size:24px}
+.find{flex:1}
+.gtools #gq{width:100%;font-size:16px;height:38px}
+#gRand{height:38px}
+.nav .panel{position:fixed;top:52px;right:10px;width:calc(100vw - 20px)}
+}
+@media(max-width:360px){.nav .app-nav span{display:none}}
+
+</style>
+<style>
+.game-title h1{text-transform:none}
+#grid .media .ver{right:auto;left:8px;top:auto;bottom:7px;line-height:1.1;border-radius:6px;padding:4px 6px;font-size:10px}
+#grid .fav{background:#101827c9}
+body .ra-toasts{top:auto!important;bottom:14px!important}
+body #pwaBar{display:none}
+body .ra-toasts .ra-t{padding:6px 10px;font-size:12px;gap:8px}
+body .ra-toasts .ra-t small{font-size:9px}
+body .ra-toasts .ra-t b{font-size:13px}
+#grid .meta p{color:#97a9c2}
+#grid .fav[aria-pressed=true]{color:#ffdc5f}
+#grid .media .fav:focus-visible{outline:2px solid white}
+#filters .filter:focus-visible{outline-offset:-2px}
+#ach #ymInformer{margin:24px 0 0;max-width:480px}
+@media(max-width:760px){#grid .media .ver{font-size:9px;bottom:5px;left:6px}}
+</style></head>
 <body>
 <div class="grain" aria-hidden="true"></div>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -430,13 +547,10 @@ html,body{max-width:100%;overflow-x:clip}
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="#top" aria-label="Игры Робика — наверх"><i>R</i><span class="lt">ROBIK GAMES</span></a>
-    <nav class="links" aria-label="Разделы"><a href="#games">Игры</a><a href="#ach">Награды</a><a href="#news">Новости</a><a href="#soon">Скоро</a></nav>
+    <nav class="links" aria-label="Разделы"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#fresh">Видео</a><a href="#ach">Награды</a><a href="#soon">Скоро</a></nav>
     <div class="nav-r">
       <button class="bell" id="bell" type="button" aria-label="Уведомления" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
-      <a class="soc-mini" data-soc="max" href="#" target="_blank" rel="noopener" aria-label="Наш канал в Max" title="Канал в Max"></a>
-      <a class="soc-mini" data-soc="tg" href="#" target="_blank" rel="noopener" aria-label="Наш канал в Telegram" title="Канал в Telegram"></a>
-      <a class="soc-mini" data-soc="tt" href="#" target="_blank" rel="noopener" aria-label="Наш TikTok" title="TikTok"></a>
-      <button type="button" class="app-nav" data-app aria-label="Скачать приложение">📲<span> Приложение</span></button><a class="cta-s" id="navPlay" href="#games">Играть</a>
+      <button type="button" class="app-nav" data-app aria-label="Скачать приложение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span> Приложение</span></button>
       <div class="panel" id="panel" role="dialog" aria-label="Уведомления">
         <header><b>Уведомления</b><button type="button" id="markRead">Прочитать все</button></header>
         <ul id="panelList"></ul>
@@ -446,63 +560,35 @@ html,body{max-width:100%;overflow-x:clip}
 </header>
 
 <main id="top">
-  <section class="hero" style="padding-bottom:0">
-    <div class="hero-media" id="heroMedia" aria-hidden="true"></div>
+  <section class="fresh" id="fresh" aria-label="Видео" hidden>
     <div class="wrap">
-      <div class="over"><span class="dot"></span><span class="mono" id="heroOver"></span></div>
-      <div class="h1wrap"><h1><span class="ln"><span>Игры</span></span><span class="ln"><span><em>Робика</em></span></span></h1><div class="hero-robik" id="heroRobik" data-robik-hero><span class="glow"></span><span class="hi" id="heroHi">Привет! Я Робик 👋</span></div></div>
-      <div class="hero-row">
-        <p id="tagline"></p>
-        <div class="hero-ctas">
-          <a class="btn btn-acc" id="heroPlay" href="#" target="_blank" rel="noopener"><span id="heroPlayT">Играть</span><span class="arr">→</span></a>
-          <a class="btn btn-line" href="#games">Все игры <span class="arr">↓</span></a>
-          <button type="button" class="btn app-hero" data-app>📲 Скачать приложение <small>Android · iPhone · ПК</small></button>
-          <div class="socials" style="flex-basis:100%">
-            <a class="sbtn max" data-soc="max" href="#" target="_blank" rel="noopener">Канал в Max</a>
-            <a class="sbtn tg" data-soc="tg" href="#" target="_blank" rel="noopener">Канал в Telegram</a>
-            <a class="sbtn tt" data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="fresh" id="fresh" aria-label="Свежее">
-    <div class="wrap">
-      <div class="ym-badge" id="ymInformer" hidden></div>
-      <div class="fh" id="fhN"><h3>🆕 Свежие обновления</h3><a href="#news">Все новости →</a></div>
-      <div class="hs" id="freshNews"></div>
-      <div class="fh" id="fhV"><h3>🎬 Ролики Робика</h3><a data-soc="tt" href="#" target="_blank" rel="noopener">Ещё в TikTok →</a></div>
+      <div class="fh" id="fhV"><h3>Ролики Робика</h3><a data-soc="tt" href="#" target="_blank" rel="noopener">Ещё в TikTok →</a></div>
       <div class="hs" id="vids"></div>
     </div>
   </section>
   <div class="vmodal" id="vmodal" hidden><div class="vbox"><button type="button" class="vx" aria-label="Закрыть">✕</button><video playsinline controls preload="none"></video><p class="vt"></p></div></div>
 
-  <div class="marquee" aria-hidden="true"><div class="track" id="marq"></div></div>
-
-  <section class="intro">
-    <div class="wrap"><p class="manifesto rv">Небольшие игры, которые я делаю сам. <span>Гонки по ночному городу, битвы за остров, свой 3D-город, племя, которое становится королевством, и <b>Боб</b>, которого надо спасти. Всё работает в браузере — на телефоне и компьютере.</span></p></div>
-  </section>
-
   <section id="games">
     <div class="wrap">
-      <div class="sh rv">
-        <h2>Игры<sup id="gCount"></sup></h2>
-        <div class="filters" id="filters" role="group" aria-label="Жанры"></div>
+      <div class="browse">
+        <div class="game-title"><h1>Игры Робика</h1><div id="heroRobik" data-robik-hero><span id="heroHi" role="status"></span></div></div>
+        <div class="gtools"><label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input id="gq" type="search" placeholder="Найти игру" aria-label="Поиск игр" autocomplete="off"></label>
+        <button type="button" id="gRand" title="Случайная игра" aria-label="Случайная игра"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 4-3m5-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg><span>Случайная игра</span></button></div>
       </div>
-      <div class="gtools"><input id="gq" type="search" placeholder="Поиск игр…" aria-label="Поиск игр" autocomplete="off"><button type="button" id="gRand">🎲 Случайная игра</button></div>
+      <div class="filters" id="filters" role="group" aria-label="Жанры"></div>
       <div class="grid" id="grid"></div>
     </div>
   </section>
 
-  <section id="ach">
+  <section id="ach" hidden>
     <div class="wrap">
       <div class="sh rv"><h2>Достижения</h2><span class="mono">Собирай награды на сайте и в играх</span></div>
       <div id="achBox"><p class="mono">Загружаем достижения…</p></div>
+      <div class="ym-badge" id="ymInformer" hidden></div>
     </div>
   </section>
 
-  <section id="news">
+  <section id="news" hidden>
     <div class="wrap">
       <div class="sh rv"><h2>Новости</h2><span class="mono">Что вышло и что поменялось</span></div>
       <div class="news" id="newsList"></div>
@@ -510,13 +596,13 @@ html,body{max-width:100%;overflow-x:clip}
     </div>
   </section>
 
-  <section id="soon">
+  <section id="soon" hidden>
     <div class="wrap">
       <div class="sh rv"><h2>Скоро</h2><span class="mono">Над чем я сейчас работаю</span></div>
       <div class="soon" id="soonList"></div>
     </div>
   </section>
-  <section id="follow">
+  <section id="follow" hidden>
     <div class="wrap">
       <div class="sh rv"><h2>Следи за играми</h2><span class="mono">Новости, обновления и анонсы — первыми</span></div>
       <div class="follow">
@@ -532,9 +618,9 @@ html,body{max-width:100%;overflow-x:clip}
   <div class="wrap">
     <div class="fr-top">
       <span>Небольшие игры, которые я делаю сам.<br>Играй в браузере — бесплатно и без установки.</span>
-      <nav aria-label="Подвал"><a href="#games">Игры</a><a href="#news">Новости</a><a href="#soon">Скоро</a><a data-soc="max" href="#" target="_blank" rel="noopener">Max</a><a data-soc="tg" href="#" target="_blank" rel="noopener">Telegram</a><a data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a><a href="stats.html">Статистика</a><span id="onlineLinks" hidden><a href="online/check.html">Проверка связи</a> · <a href="admin.html">Админ</a></span></nav>
+      <nav aria-label="Подвал"><a href="#follow">Все каналы</a><a data-soc="max" href="#" target="_blank" rel="noopener">Max</a><a data-soc="tg" href="#" target="_blank" rel="noopener">Telegram</a><a data-soc="tt" href="#" target="_blank" rel="noopener">TikTok</a><a href="stats.html">Статистика</a><span id="onlineLinks" hidden><a href="online/check.html">Проверка связи</a> · <a href="admin.html">Админ</a></span></nav>
     </div>
-    <div class="huge" aria-hidden="true">Robik<span>.</span></div>
+
     <div class="copy mono"><span>© <span id="year"></span> Робик</span><span>Прогресс в играх хранится в твоём браузере</span></div>
   </div>
 </footer>
@@ -544,10 +630,9 @@ html,body{max-width:100%;overflow-x:clip}
   <a href="#news" id="toastBtn">Смотреть</a>
 </div>
 
-<script src="vendor/lenis-1.1.13/lenis.min.js"></script>
 <script src="online/firebase-config.js"></script>
 <script src="online/net.js?v=8"></script>
-<script src="data.js?v=20270101-ps21"></script>
+<script src="data.js?v=20270102-compact"></script>
 <script src="robik-px.js"></script>
 <script src="robik.js?v=2"></script>
 <script>
@@ -604,55 +689,15 @@ html,body{max-width:100%;overflow-x:clip}
     const LINES = ["Ура, ты тут! 💙", "Щекотно! 😆", "Во что сыграем?", "Я Робик-аксолотль!", "Ещё разок!", "Нужна помощь? Я в углу ↘"];
     let li = 0;
     const SECRET = ["🤫 Пс-с… по ночам я сам гоняю в Day City!", "🤫 Секрет: я умею отращивать лапки заново!", "🤫 Только никому: следующая игра уже в разработке…"];
-    let taps = 0;
+    let bubbleTimer, taps = 0;
     const say = () => { taps++; if (taps >= 12 && (Math.random() < 0.05 || taps === 77)) { RA("secret"); return SECRET[Math.floor(Math.random() * SECRET.length)]; } const i = li++ % LINES.length; RA("line", i); return LINES[i]; };
-    const tap = () => { Robik.react(hr); $("heroHi").textContent = say(); $("heroHi").style.animation = "none"; void $("heroHi").offsetWidth; $("heroHi").style.animation = ""; };
+    const tap = () => { Robik.react(hr); clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>$("heroHi").textContent="",2400); $("heroHi").textContent = say(); $("heroHi").style.animation = "none"; void $("heroHi").offsetWidth; $("heroHi").style.animation = ""; };
     hr.el.addEventListener("click", tap);
     hr.el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } });
     Robik.mount();
   }
 
-  /* --- Плавная прокрутка --- */
-  let lenis = null;
-  if (window.Lenis && !reduce) {
-    lenis = new Lenis({ duration: 1.15, easing: t => 1 - Math.pow(1 - t, 4), smoothWheel: true });
-    const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
-    document.addEventListener("click", e => {
-      const a = e.target.closest('a[href^="#"]'); if (!a) return;
-      const id = a.getAttribute("href"); if (id.length < 2) return;
-      const el = document.querySelector(id); if (!el) return;
-      e.preventDefault(); lenis.scrollTo(el, { offset: -70 });
-    });
-  }
-
-  /* --- Навигация: прячется при прокрутке вниз --- */
-  const nav = $("nav"); let lastY = 0;
-  const onScroll = () => {
-    const y = scrollY;
-    nav.classList.toggle("solid", y > 40);
-    nav.classList.toggle("hide", y > 300 && y > lastY && !$("panel").classList.contains("open"));
-    lastY = y;
-  };
-  addEventListener("scroll", onScroll, { passive: true }); onScroll();
-
-  /* --- Hero --- */
-  const feat = byId[SITE.featured] || GAMES[0];
-  $("tagline").textContent = SITE.tagline || "";
   $("year").textContent = new Date().getFullYear();
-  if (feat) {
-    const covers = GAMES.map(g => g.cover || (g.media || [])[0]).filter(Boolean);
-    const col = k => { const l = covers.slice(k).concat(covers.slice(0, k)); const imgs = l.map(c => `<img src="${esc(c)}" alt="" loading="eager">`).join(""); return `<div class="col">${imgs}${imgs}</div>`; };
-    $("heroMedia").innerHTML = `<div class="rail">${col(0)}${col(2)}${col(4)}</div>`;
-    $("heroPlay").href = url(feat);
-    $("heroPlayT").textContent = `Играть в ${feat.title}`;
-    $("navPlay").href = url(feat); $("navPlay").target = "_blank"; $("navPlay").rel = "noopener";
-    const fn = lastNews[feat.id];
-    $("heroOver").textContent = `${fn && daysAgo(fn.date) <= 14 ? (fn.type === "release" ? "Новинка" : "Обновление") : "Рекомендую"} — ${feat.title}${feat.version ? " · " + feat.version : ""}`;
-    // параллакс фона
-    if (!reduce) addEventListener("scroll", () => { const y = Math.min(scrollY, innerHeight); $("heroMedia").style.transform = `translateY(${y * .25}px)`; $("heroMedia").style.opacity = String(1 - y / innerHeight * .7); }, { passive: true });
-  }
-  const names = GAMES.map(g => `<span>${esc(g.title)}</span>`).join("");
-  $("marq").innerHTML = names + names + names + names;
 
   /* --- Трейлеры из кадров при наведении --- */
   const ARM_MS = 1800, FRAME_MS = 2600, canHover = matchMedia("(hover: hover)").matches;
@@ -689,27 +734,27 @@ html,body{max-width:100%;overflow-x:clip}
     };
     return api;
   }
-  const touchIO = !canHover && "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { const t = e.target._t; if (t) e.intersectionRatio >= .8 ? t.arm() : t.stop(); }), { threshold: [0, .8] }) : null;
+
   function bindTrailer(card) {
     const media = card.querySelector(".media"); const t = makeTrailer(media, byId[card.dataset.id]); if (!t) return;
     media._t = t;
     if (canHover) { card.addEventListener("mouseenter", t.arm); card.addEventListener("mouseleave", t.stop); }
-    else if (touchIO) touchIO.observe(media);
+
   }
 
   /* --- Игры --- */
   const RA = (...a) => (window.RA = window.RA || []).push(a);
   let favs = []; try { favs = JSON.parse(store.get("rg-fav") || "[]").filter(id => byId[id]); } catch (e) {}
   const FAVT = "★ Избранное";
-  const allTags = ["Все", FAVT, ...new Set(GAMES.flatMap(g => g.tags))];
+  const allTags = [...new Set(["Все", FAVT, "2 игрока", ...GAMES.flatMap(g => g.tags)])];
   let query = "";
   let filter = store.get("rg-filter"); if (!allTags.includes(filter)) filter = "Все";
   $("filters").innerHTML = allTags.map(t => `<button class="filter" type="button" data-tag="${esc(t)}">${esc(t)}</button>`).join("");
   const playIcon = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>`;
   function gameCard(g, i, list) {
     const n = lastNews[g.id], fresh = n && daysAgo(n.date) <= 14;
-    const big = i === 0 && list.length >= 3;
-    return `<a class="card rv rv-img${big ? " big" : ""}" style="--d:${(i % 3) * .08}s" href="${url(g)}" target="_blank" rel="noopener" data-id="${esc(g.id)}">
+
+    return `<a class="card rv rv-img" style="--d:${(i % 3) * .08}s" href="${url(g)}" target="_blank" rel="noopener" data-id="${esc(g.id)}" title="${esc(g.desc)}">
       <div class="media">
         <img class="poster" src="${esc(g.cover || (g.media || [])[0] || "")}" alt="${esc(g.title)} — обложка" loading="lazy">
         <div class="trailer" aria-hidden="true"></div>
@@ -719,11 +764,11 @@ html,body{max-width:100%;overflow-x:clip}
         <svg class="arm" viewBox="0 0 58 58" aria-hidden="true"><circle class="bg" cx="29" cy="29" r="27"/><circle cx="29" cy="29" r="27"/></svg>
         <span class="play" aria-hidden="true">${playIcon}</span>
       </div>
-      <div class="meta"><span class="num">${pad(GAMES.indexOf(g) + 1)}</span><h3>${esc(g.title)}</h3><span class="tg">${g.tags.map(esc).join(" / ")}</span><p>${esc(g.desc)}</p></div>
+      <div class="meta"><h3>${esc(g.title)}</h3><p>${g.tags.map(esc).join(" · ")}</p></div>
     </a>`;
   }
   function renderGames() {
-    if (active) active.stop(); if (touchIO) touchIO.disconnect();
+    if (active) active.stop();
     const q = query.trim().toLowerCase();
     const list = (filter === "Все" ? GAMES : filter === FAVT ? GAMES.filter(g => favs.includes(g.id)) : GAMES.filter(g => g.tags.includes(filter)))
       .filter(g => !q || (g.title + " " + g.desc + " " + g.tags.join(" ")).toLowerCase().includes(q));
@@ -733,7 +778,7 @@ html,body{max-width:100%;overflow-x:clip}
     observe($("grid"));
   }
   $("filters").addEventListener("click", e => { const b = e.target.closest(".filter"); if (!b) return; filter = b.dataset.tag; store.set("rg-filter", filter); renderGames(); });
-  $("gCount").textContent = `(${pad(GAMES.length)})`;
+
   // избранное: звёздочка на карточке
   const favClick = e => {
     const b = e.target.closest("[data-fav]"); if (!b) return;
@@ -838,39 +883,29 @@ html,body{max-width:100%;overflow-x:clip}
     }
   }
 
-  /* --- Плавные мелочи: прогресс, курсор, наклон карточек, магнитные кнопки, буквы заголовков --- */
-  document.querySelectorAll(".sh h2").forEach(h => {
-    const sup = h.querySelector("sup"); if (sup) sup.remove();
-    let i = 0;
-    h.innerHTML = h.textContent.split(" ").map(w => `<span class="w">${[...w].map(c => `<span class="ch" style="--i:${i++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
-    if (sup) h.appendChild(sup);
-  });
-  if (!reduce) {
-    const pr = $("progress");
-    const upd = () => { const m = document.documentElement.scrollHeight - innerHeight; pr.style.transform = `scaleX(${m > 0 ? scrollY / m : 0})`; };
-    addEventListener("scroll", upd, { passive: true }); upd();
-    if (canHover) {
-      const cu = $("cursor"); let tx = 0, ty = 0, cx = 0, cy = 0;
-      addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; cu.classList.add("on"); cu.classList.toggle("big", !!e.target.closest("a, button, .rb")); }, { passive: true });
-      document.addEventListener("pointerleave", () => cu.classList.remove("on"));
-      (function tick() { cx += (tx - cx) * .2; cy += (ty - cy) * .2; cu.style.transform = `translate(${cx}px, ${cy}px)`; requestAnimationFrame(tick); })();
-      $("grid").addEventListener("pointermove", e => {
-        const m = e.target.closest(".media"); if (!m) return;
-        const r = m.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-        m.style.setProperty("--ry", ((px - .5) * 8).toFixed(2) + "deg"); m.style.setProperty("--rx", ((.5 - py) * 8).toFixed(2) + "deg");
-        m.style.setProperty("--mx", px * 100 + "%"); m.style.setProperty("--my", py * 100 + "%");
-      });
-      $("grid").addEventListener("pointerout", e => { const m = e.target.closest(".media"); if (m && !m.contains(e.relatedTarget)) { m.style.setProperty("--rx", "0deg"); m.style.setProperty("--ry", "0deg"); } });
-      document.querySelectorAll(".btn, .sbtn, .cta-s").forEach(b => {
-        b.style.transition += ", translate .5s var(--ease)";
-        b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.translate = `${(e.clientX - r.left - r.width / 2) * .18}px ${(e.clientY - r.top - r.height / 2) * .3}px`; });
-        b.addEventListener("pointerleave", () => { b.style.translate = ""; });
-      });
-    }
-  }
-
   renderGames(); renderNews(); renderSoon(); renderBell(); observe(document);
   if (firstVisit) saveSeen();
+  const views = ["games","news","ach","fresh","soon","follow"];
+  function switchView(){
+    const hash=location.hash.slice(1);
+    const item=hash.startsWith("n-") ? news.findIndex(n=>n.id===hash.slice(2)) : -1;
+    const id=item>=0 ? "news" : views.includes(hash) ? hash : "games";
+    if(item>=shown){shown=item+1;renderNews()}
+    views.forEach(key=>{if($(key))$(key).hidden=key!==id});
+    document.querySelectorAll(".links a").forEach(a=>{
+      if(a.hash==="#"+id)a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    });
+    togglePanel(false);
+    if(active)active.stop();
+    window.scrollTo(0,0);
+    if(item>=0)$(hash)?.scrollIntoView({block:"start"});
+  }
+  window.addEventListener("hashchange",switchView);
+  document.querySelectorAll(".links a, .logo").forEach(a=>a.addEventListener("click",e=>{
+    if(a.hash===location.hash){e.preventDefault();switchView()}
+  }));
+  switchView();
 
   /* --- Новости из онлайн-базы (когда включён онлайн) --- */
   const onlineOn = !!(window.RobikNet && RobikNet.mode === "firebase");
@@ -889,11 +924,7 @@ html,body{max-width:100%;overflow-x:clip}
 </script>
 <script>
 (function(){
-  var NEWS=(window.NEWS||[]).slice().sort(function(a,b){return b.date.localeCompare(a.date)||String(b.ts||"").localeCompare(String(a.ts||""))}),GAMES=window.GAMES||[];
-  var K={release:'Новая игра',update:'Обновление',event:'Событие'},esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-  var fmt=function(d){var x=new Date(d+'T12:00:00'),n=Math.round((Date.now()-x)/864e5);return n<=0?'сегодня':n===1?'вчера':n<5?n+' дн. назад':x.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})};
-  var fn=document.getElementById('freshNews');
-  if(fn)fn.innerHTML=NEWS.slice(0,4).map(function(n){var g=GAMES.find(function(q){return q.id===n.game})||{};return '<a class="fn" href="#n-'+n.id+'">'+(g.cover?'<img src="'+g.cover+'" alt="" loading="lazy">':'')+'<span><span class="k">'+(K[n.type]||'Новость')+' · '+fmt(n.date)+'</span><b>'+esc(n.title)+'</b><small>'+esc(g.title||'')+'</small></span></a>'}).join('');
+  var esc=t=>String(t).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
   var V=window.VIDEOS||[],vs=document.getElementById('vids'),M=document.getElementById('vmodal'),mv=M&&M.querySelector('video');
   if(vs)vs.innerHTML=V.map(function(v,i){return '<button type="button" class="vc" data-i="'+i+'"><img src="'+v.poster+'" alt="" loading="lazy"><span class="pl">▶</span><span class="cap">'+esc(v.title)+'<small>'+esc(v.sub||'')+'</small></span></button>'}).join('');
   var close=function(){if(!M)return;mv.pause();mv.removeAttribute('src');mv.load();M.hidden=true;document.body.style.overflow=''};
