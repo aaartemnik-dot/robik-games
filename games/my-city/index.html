@@ -71,7 +71,7 @@ canvas{display:block;touch-action:none}html,body{overscroll-behavior:none}body{u
 #trm{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}#rbar button{background:#2a3441;color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
 </style>
 <link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#121722"><link rel="apple-touch-icon" href="../../media/icons/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-</head>
+<style>#atlas{background:#121f2b;color:#eff8ff;border:1px solid #516477;border-radius:20px;padding:14px;max-width:95vw}#atlas::backdrop{background:#061122a8}#atlas canvas{display:block;width:min(78vh,calc(100dvh - 112px),83vw,660px);height:auto;cursor:crosshair;margin:10px auto;touch-action:manipulation;border-radius:8px}#atlas button{background:#324354;color:white;border:0;border-radius:9px;padding:6px 12px}#atlas small{font-size:12px;color:#b5c8d8}</style></head>
 <body>
 <div id="top">
  <div class="st" id="mb" style="cursor:pointer;font-weight:600">💾<span class="lb"> Города</span></div>
@@ -99,7 +99,7 @@ canvas{display:block;touch-action:none}html,body{overscroll-behavior:none}body{u
 <div id="info"></div>
 <div id="toast"></div>
 <div id="chat"><div id="chlog"></div><div id="chin"><input id="chmsg" placeholder="Сообщение…" maxlength="120"><button id="chsend">➤</button></div></div>
-<div id="fab"><button id="fold">▾</button><button id="rot">⟳ 0°</button><button id="okb">✔ Строить</button><button id="zin">＋</button><button id="zout">－</button><button id="snd">🔊</button><button id="chbtn">💬</button></div>
+<div id="fab"><button id="fold">▾</button><button id="rot">⟳ 0°</button><button id="okb">✔ Строить</button><button id="zin">＋</button><div style="display:flex;gap:4px"><button id="atlasBtn" title="Карта города (M)" aria-label="Карта города">🗺️</button><button id="zout">－</button></div><button id="snd">🔊</button><button id="chbtn">💬</button></div>
 <div id="pzv" style="display:none;position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:15;background:rgba(15,20,26,.88);border:1px solid var(--bd);border-radius:10px;padding:6px 14px;font-weight:700;pointer-events:none">⏸ ПАУЗА — время остановлено</div>
 <div id="rbar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,190px) + 14px);z-index:16;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px)"><span id="rbt" style="font-size:13px"></span><button id="rbu">↶ Назад</button><button id="rbd">✔ Готово</button><button id="rbc">✖ Отмена</button></div>
 <div id="trm"><div class="mp" style="width:min(680px,100%)"><h3>🚍 Общественный транспорт</h3><div id="trc"></div><div class="mr"><button id="trx">Закрыть</button></div></div></div>
@@ -193,15 +193,16 @@ canvas{display:block;touch-action:none}html,body{overscroll-behavior:none}body{u
 <div class="mr"><button id="mnew">🆕 Новый город</button><button id="mexp">📤 Код сохранения</button><button id="mimp">📥 Загрузить из кода</button></div>
 <div class="mr"><button id="mcs" style="background:#1d3b57;border-color:#4ea1e0">☁ Сохранить в облако</button><button id="mcl" style="background:#1d3b57;border-color:#4ea1e0">☁ Загрузить по облачному коду</button></div>
 <small id="mcst" style="color:#8fc6ef;display:block;min-height:16px;margin-bottom:6px">Облако: короткий код, по которому город откроется на любом устройстве.</small>
-<small style="color:#9aa8b6;display:block;margin-top:6px">Новый город — выбери тип карты (текущий город сохранится как «Предыдущий город»):</small><div class="mr" id="maps" style="display:flex"></div>
+<small style="color:#9aa8b6;display:block;margin-top:6px">Новый город · 192 × 192 клетки — выбери тип карты (текущий город сохранится как «Предыдущий город»):</small><div class="mr" id="maps" style="display:flex"></div>
 <textarea id="mcode" placeholder="Здесь появится код сохранения. Чтобы загрузить, вставь код и нажми «Загрузить из кода»."></textarea>
 <div class="mr"><button id="mx">Закрыть</button></div><small style="color:#9aa8b6">Игра сама сохраняется каждые 15 секунд.</small></div></div>
+<dialog id="atlas"><div style="display:flex;align-items:center;justify-content:space-between"><strong>Мой город</strong><small>192 × 192</small><button aria-label="Закрыть" id="atlasClose">✕</button></div><canvas id="atlasCanvas"></canvas><small>Выбери точку для перехода · M — закрыть</small></dialog>
 <script src="../../vendor/three-r128/three.min.js"></script>
 <script src="../../online/firebase-config.js"></script>
 <script src="../../online/net.js?v=8"></script>
 <script>
 (function(){
-const N=96,OX=N+30,FH=.3,LN=.24;
+const N=192,OX=N+30,FH=.3,LN=.24;
 const CATS=[['road','🛣 Дороги'],['nature','🌳 Природа'],['home','🏠 Дома'],['shop','🛍 Магазины'],['ind','🏭 Заводы'],['util','⚡ Коммуналка'],['civic','🏛 Гражданские'],['trans','🚌 Транспорт'],['transit','🚍 Общественный транспорт']];
 const B={
  road:{n:'Дорога',c:10,u:0,col:0x3a3d42,h:.05,w:1,d:1,k:'road',rd:1},
@@ -463,7 +464,7 @@ const ENVI={arr:[],n:[]};
   else{dm.position.set(x,1.5*scl,z);dm.scale.set(scl,scl*(.9+Math.random()*.4),scl);dm.updateMatrix();if(rr<.82)S1.setMatrixAt(n1++,dm.matrix);else S2.setMatrixAt(n2++,dm.matrix)}}
  [T,C,S1,S2].forEach((m,i)=>{m.frustumCulled=false;m.castShadow=i>0;m.count=[nt,nc,n1,n2][i];env.add(m)});ENVI.arr=[T,C,S1,S2];ENVI.n=[nt,nc,n1,n2]}
 {const hm=new THREE.MeshLambertMaterial({color:0x5f9150}),mm=new THREE.MeshLambertMaterial({color:0x6d7a8c}),sm=new THREE.MeshLambertMaterial({color:0xf2f5f8});
- for(let i=0;i<24;i++){const a=i/24*6.283+Math.random()*.3,r=N/2+30+Math.random()*40,s=14+Math.random()*16,m=new THREE.Mesh(new THREE.SphereGeometry(1,16,8,0,6.283,0,1.57),hm);m.scale.set(s,s*.35,s);m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);m.receiveShadow=true;env.add(m)}
+ for(let i=0;i<24;i++){const a=i/24*6.283+Math.random()*.3,r=N/Math.SQRT2+31+Math.random()*35,s=14+Math.random()*16,m=new THREE.Mesh(new THREE.SphereGeometry(1,16,8,0,6.283,0,1.57),hm);m.scale.set(s,s*.35,s);m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);m.receiveShadow=true;env.add(m)}
  for(let i=0;i<18;i++){const a=i/18*6.283+Math.random()*.2,r=N/2+120+Math.random()*30,s=18+Math.random()*22,m=new THREE.Mesh(new THREE.ConeGeometry(1,1,7),mm);m.scale.set(s,s*1.5,s);m.position.set(Math.cos(a)*r,s*.75,Math.sin(a)*r);env.add(m);const c=new THREE.Mesh(new THREE.ConeGeometry(.3,.3,7),sm);c.scale.set(s,s*1.5,s);c.position.set(m.position.x,s*1.275,m.position.z);env.add(c)}}
 const sunM=new THREE.Mesh(new THREE.SphereGeometry(7,16,12),new THREE.MeshBasicMaterial({color:0xfff2c0,fog:false})),moonM=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xdde6ff,fog:false}));scene.add(sunM,moonM);
 
@@ -494,8 +495,9 @@ const pos=(i,j)=>[i-N/2+.5,j-N/2+.5];
 const WALL=[0xe3c39c,0xd9d2c4,0xc9d9e3,0xe8c9c0],ROOF=[0xa6402e,0x6a4a3a,0x44556a,0x7a2f2f],TOWN=[0xd98f6b,0xe6c36a,0x8fb3c9];
 const fp=(t,r)=>r%2?[B[t].d,B[t].w]:[B[t].w,B[t].d];
 function fits(i,j,fw,fd,self,t){if(i<0||j<0||i+fw>N||j+fd>N)return false;for(let a=i;a<i+fw;a++)for(let c=j;c<j+fd;c++)if((grid[a][c]&&grid[a][c]!==self)||(WT[a][c]&&!(t&&B[t].wok)))return false;return true}
-function fill(k){const f=fp(k.t,k.r);for(let a=k.i;a<k.i+f[0];a++)for(let c=k.j;c<k.j+f[1];c++)grid[a][c]=k}
-function clr(k){const f=fp(k.t,k.r);for(let a=k.i;a<k.i+f[0];a++)for(let c=k.j;c<k.j+f[1];c++)if(grid[a][c]===k)grid[a][c]=null}
+const occupied=new Set();
+function fill(k){if(grid!==RG)occupied.add(k);const f=fp(k.t,k.r);for(let a=k.i;a<k.i+f[0];a++)for(let c=k.j;c<k.j+f[1];c++)grid[a][c]=k}
+function clr(k){if(grid!==RG)occupied.delete(k);const f=fp(k.t,k.r);for(let a=k.i;a<k.i+f[0];a++)for(let c=k.j;c<k.j+f[1];c++)if(grid[a][c]===k)grid[a][c]=null}
 function put3(g,t,i,j,r){const f=fp(t,r),q=pos(i,j);g.position.set(q[0]+(f[0]-1)/2,0,q[1]+(f[1]-1)/2);g.rotation.y=B[t].rd?0:r*Math.PI/2}
 function rotateAt(k){if(k.cb>0){toast('Идёт строительство');return}if(B[k.t].rd){toast('Дороги поворачиваются сами');return}const nr=(k.r+1)%4,f=fp(k.t,nr);if(!fits(k.i,k.j,f[0],f[1],k,k.t)){toast('Нет места для поворота');return}clr(k);k.r=nr;fill(k);put3(k.g,k.t,k.i,k.j,nr)}
 const UN={value:0},UP={value:1},WP=[];
@@ -1099,7 +1101,7 @@ let TRID=0,RB=null,prevTool='house',trT=0,pfI=0;scene.add(railG);
 const trName=r=>(r.k==='tram'?'Трамвай №':'Автобус №')+r.num,fleetN=()=>Object.values(PF).reduce((a,b)=>a+b,0);
 function trWipe(){STOPS.splice(0).forEach(s=>s.g&&scene.remove(s.g));ROUTES.length=0;TX.n=0;for(const t in PF)PF[t]=0;TRID=0;if(RB){RB.marks.forEach(m=>scene.remove(m));RB=null;rbUpd()}trRails()}
 function trSnap(){return{id:TRID,s:STOPS.map(s=>[s.id,s.k,s.i,s.j,s.s]),r:ROUTES.map(r=>({id:r.id,k:r.k,num:r.num,col:r.col,stops:r.stops,veh:r.veh.map(v=>v.t)})),tx:TX.n,pf:Object.assign({},PF)}}
-function trLoad(d){if(!d)return;TRID=d.id||0;(d.s||[]).forEach(a=>{if(!cr(a[2],a[3]))return;const s={id:a[0],k:a[1],i:a[2],j:a[3],s:a[4]};STOPS.push(s);stopMesh(s)});
+function trLoad(d,off=0){if(!d)return;TRID=d.id||0;(d.s||[]).forEach(row=>{const a=row.slice();a[2]+=off;a[3]+=off;if(!cr(a[2],a[3]))return;const s={id:a[0],k:a[1],i:a[2],j:a[3],s:a[4]};STOPS.push(s);stopMesh(s)});
  (d.r||[]).forEach(o=>{const r={id:o.id,k:o.k,num:o.num,col:o.col,stops:o.stops.filter(id=>STOPS.some(s=>s.id===id)),veh:o.veh.filter(t=>TT[t]).map(t=>({t,live:null}))};ROUTES.push(r);trBuild(r)});
  TX.n=d.tx||0;Object.assign(PF,d.pf||{})}
 // --- модели транспорта ---
@@ -1305,22 +1307,23 @@ function audioUpd(dt){if(!AC||mute)return;const t=AC.currentTime,close=Math.max(
 const WT=Array.from({length:N},()=>Array(N).fill(false));let MAP={type:'plain',seed:1},waterMesh=null;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function wetAt(i,j,f){for(let a=i;a<i+f[0];a++)for(let c=j;c<j+f[1];c++)if(WT[a]&&WT[a][c])return true;return false}
-function genMap(type,seed){MAP={type,seed};const R=rng(seed),a=R()*6.28,b=R()*6.28,c=R()*6.28,nz=(x,z)=>Math.sin(x*.21+a)*.5+Math.sin(z*.17+b)*.5+Math.sin((x+z)*.11+c)*.5;
- for(let i=0;i<N;i++)for(let j=0;j<N;j++){let w=false;const K=N/48,x=(i-N/2+.5)/K,z=(j-N/2+.5)/K;
+function genMap(type,seed,span=N){MAP={type,seed,span};const R=rng(seed),a=R()*6.28,b=R()*6.28,c=R()*6.28,nz=(x,z)=>Math.sin(x*.21+a)*.5+Math.sin(z*.17+b)*.5+Math.sin((x+z)*.11+c)*.5;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){let w=false;const K=span/48,x=(i-N/2+.5)/K,z=(j-N/2+.5)/K;
   if(type==='river'){const cz=-9+Math.sin(x*.18+a)*4+nz(x,0)*1.5;w=Math.abs(z-cz)<2.8+Math.sin(x*.3+b)*.8}
   else if(type==='island'){w=Math.hypot(x,z)>17.3+nz(x,z)*3.2}
   else if(type==='lake'){w=Math.hypot(x+10,z+9)<7.5+nz(x,z)*2||Math.hypot(x-13,z+14)<3+nz(z,x)}
   else if(type==='coast'){w=z<-10.6+nz(x,z)*3.2+Math.sin(x*.25+a)*2}
+  if(type==='island'&&span===96&&Math.max(Math.abs(x),Math.abs(z))>24){const u=Math.abs(x),v=Math.abs(z);if(Math.hypot(u-34,v-16)<8+nz(x,z)||Math.hypot(u-10,v-35)<7+nz(z,x))w=false}
   WT[i][j]=w}
  buildWater()}
-function buildWater(){if(waterMesh){scene.remove(waterMesh);waterMesh.material.map.dispose();waterMesh=null}
+function buildWater(){if(waterMesh){scene.remove(waterMesh);waterMesh.material.map.dispose();waterMesh.material.dispose();waterMesh.geometry.dispose();waterMesh=null}
  outer.material.color.set(MAP.type==='island'?0x2f6f9f:0x6a9a58);env.visible=MAP.type!=='island'&&!ONLINE;
  if(!WT.some(r=>r.some(Boolean)))return;
- const S=10,c=document.createElement('canvas');c.width=c.height=N*S;const g=c.getContext('2d');
+ const S=8,c=document.createElement('canvas');c.width=c.height=N*S;const g=c.getContext('2d');
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(WT[i][j])continue;let near=false;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++)if(WT[i+di]&&WT[i+di][j+dj])near=true;if(near){g.fillStyle='#d9cfa0';g.fillRect(i*S-1,j*S-1,S+2,S+2)}}
  for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(WT[i][j]){g.fillStyle='#3f86c4';g.fillRect(i*S,j*S,S,S)}
  g.strokeStyle='rgba(255,255,255,.25)';for(let k=0;k<700;k++){const x=Math.random()*N*S,y=Math.random()*N*S,i=x/S|0,j=y/S|0;if(WT[i]&&WT[i][j]){g.beginPath();g.moveTo(x,y);g.lineTo(x+4,y);g.stroke()}}
- waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(N,N),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),transparent:true,emissive:0x06223d}));waterMesh.rotation.x=-Math.PI/2;waterMesh.position.y=.02;scene.add(waterMesh)}
+ waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(N,N),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c),transparent:true,emissive:0x06223d}));waterMesh.material.map.minFilter=THREE.LinearFilter;waterMesh.material.map.generateMipmaps=false;waterMesh.rotation.x=-Math.PI/2;waterMesh.position.y=.02;scene.add(waterMesh)}
 let fireTex=null;const fcone=new THREE.ConeGeometry(.1,.5,6);
 function mkFire(k){const d=B[k.t],w=d.w||1,dp=d.d||1,h=d.h||1,g=new THREE.Group(),n=Math.min(16,4+Math.round(w*dp*3)),tg=[];
  if(!fireTex){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,215,130,1)');gr.addColorStop(.4,'rgba(255,110,30,.55)');gr.addColorStop(1,'rgba(255,60,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);fireTex=new THREE.CanvasTexture(c)}
@@ -1544,7 +1547,7 @@ function batMerge(list){let nv=0,ni=0;const hasUV=!!list[0].geometry.attributes.
 function batClear(cur){cur.meshes.forEach(m=>{scene.remove(m);m.geometry.dispose()});cur.hidden.forEach(o=>{o.visible=true})}
 function batTick(){
  const want=new Map();
- for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(!k||k.i!==a||k.j!==c||!k.g||!k.g.parent||k.cb>0||k.fire)continue;const id=(a/BAT.CS|0)+'_'+(c/BAT.CS|0);let w=want.get(id);if(!w)want.set(id,w=[]);w.push(k)}
+ for(const k of occupied){const a=k.i,c=k.j;if(!k.g||!k.g.parent||k.cb>0||k.fire)continue;const id=(a/BAT.CS|0)+'_'+(c/BAT.CS|0);let w=want.get(id);if(!w)want.set(id,w=[]);w.push(k)}
  let budget=2;
  for(const id of new Set([...want.keys(),...BAT.ch.keys()])){
   const ks=want.get(id)||[],sig=ks.map(k=>k.g.id+':'+k.r).join(';'),cur=BAT.ch.get(id);
@@ -1566,7 +1569,7 @@ setInterval(()=>{if(!document.hidden)try{batTick()}catch(e){console.warn('batTic
 
 // ---- camera ----
 const tg=new THREE.Vector3(0,0,0);let yaw=.8,pit=.9,dist=55;
-function camUp(){cam.position.set(tg.x+dist*Math.cos(pit)*Math.sin(yaw),tg.y+dist*Math.sin(pit),tg.z+dist*Math.cos(pit)*Math.cos(yaw));cam.lookAt(tg)}
+function camUp(){scene.fog.near=Math.max(120,dist);scene.fog.far=scene.fog.near+300;gh.visible=dist<145;cam.position.set(tg.x+dist*Math.cos(pit)*Math.sin(yaw),tg.y+dist*Math.sin(pit),tg.z+dist*Math.cos(pit)*Math.cos(yaw));cam.lookAt(tg)}
 const cv=renderer.domElement,ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 let rd=false,ld=false;const keys={};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1588,7 +1591,7 @@ addEventListener('pointermove',e=>{lastEv=e;if(e.pointerType==='touch'){tMove(e)
  if(rd){yaw-=e.movementX*.006;pit=Math.max(.2,Math.min(1.4,pit+e.movementY*.005))}
  if(e.target===cv){hov(e);if(ld&&(B[tool].rd||tool==='bulldoze'))place(hi,hj)}
 });
-cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(170,dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(320,dist*(e.deltaY>0?1.1:.9)))},{passive:false});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;keys[e.code]=true;if((e.code==='Space'||e.code==='KeyP')&&!e.repeat){e.preventDefault();togglePause()}if(e.code==='KeyX'){tool='bulldoze';ui()}if(e.code==='KeyE'){tool='rotate';ui()}if(e.code==='KeyR'){rot=(rot+1)%4;rl()}if(/^Digit[1-9]$/.test(e.code)){cat=CATS[+e.code[5]-1][0];ui()}if(lastEv)hov(lastEv);});addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 const tp=new Map();let tMoved=0,pinch=0,pcx=0,pcy=0,pang=0,ghost=null,gKey='';
@@ -1598,7 +1601,7 @@ function applyQ(rebuild){Q=QS[QN];DET=Q.det;try{localStorage.setItem('cityq',QN)
  ENVI.arr.forEach((m,i)=>m.count=Math.floor(ENVI.n[i]*Q.tr));
  if(rebuild){TL.keep=1;const d=snap();loadData(d);TL.keep=0}}
 function tlRenderer(){if(TL.r!==undefined)return TL.r;try{const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(960,544,false);r.toneMapping=renderer.toneMapping;r.toneMappingExposure=renderer.toneMappingExposure;r.outputEncoding=renderer.outputEncoding;r.shadowMap.enabled=false;TL.r=r}catch(e){TL.r=null}return TL.r}
-function tlCapture(force){if(TL.busy&&!force&&performance.now()-(TL.bt||0)<4000)return;let i0=N,i1=-1,j0=N,j1=-1;for(let a=0;a<N;a++)for(let c=0;c<N;c++){if(grid[a][c]){if(a<i0)i0=a;if(a>i1)i1=a;if(c<j0)j0=c;if(c>j1)j1=c}}
+function tlCapture(force){if(TL.busy&&!force&&performance.now()-(TL.bt||0)<4000)return;let i0=N,i1=-1,j0=N,j1=-1;for(const k of occupied){const [w,h]=fp(k.t,k.r);i0=Math.min(i0,k.i);i1=Math.max(i1,k.i+w-1);j0=Math.min(j0,k.j);j1=Math.max(j1,k.j+h-1)}
  if(i1<0)return;const R=tlRenderer(),dom=renderer.domElement,TW=960,TH=544,asp=TW/TH,
  cx=(i0+i1)/2-N/2+.5,cz=(j0+j1)/2-N/2+.5,RR=Math.max(i1-i0,j1-j0,8)/2+4,C=TL.cam;C.aspect=asp;C.updateProjectionMatrix();
  const dist=RR/.4142*1.15*Math.max(1,1/asp);C.position.set(cx+Math.sin(.8)*Math.cos(.85)*dist,Math.sin(.85)*dist,cz+Math.cos(.8)*Math.cos(.85)*dist);C.lookAt(cx,0,cz);
@@ -1798,7 +1801,7 @@ function tMove(e){const o=tp.get(e.pointerId);if(!o)return;const dx=e.clientX-o.
   else if(tMoved>8){yaw-=dx*.006;pit=Math.max(.2,Math.min(1.4,pit+dy*.005))}}
  else if(tp.size===2){const[a,b]=[...tp.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,s=dist*.0025,an=Math.atan2(b.y-a.y,b.x-a.x);
   let da=an-pang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;yaw+=da;pang=an;
-  dist=Math.max(6,Math.min(170,dist*pinch/dd));pinch=dd;
+  dist=Math.max(6,Math.min(320,dist*pinch/dd));pinch=dd;
   tg.x=Math.max(-N/2,Math.min(ONLINE?OX+N/2:N/2,tg.x-Math.cos(yaw)*(cx-pcx)*s-Math.sin(yaw)*(cy-pcy)*s));
   tg.z=Math.max(-N/2,Math.min(N/2,tg.z+Math.sin(yaw)*(cx-pcx)*s-Math.cos(yaw)*(cy-pcy)*s));pcx=cx;pcy=cy}}
 function tUp(e){if(!tp.has(e.pointerId))return;if(tp.size===1&&tMoved<=6){hov(e);if(imm())place(hi,hj)}tp.delete(e.pointerId)}
@@ -1814,7 +1817,34 @@ $('pzb').onclick=togglePause;
 // start: a few roads
 $('rot').onclick=()=>{rot=(rot+1)%4;rl();if(lastEv)hov(lastEv)};
 $('okb').onclick=()=>{if(hi>=0)place(hi,hj);else toast('Сначала коснись карты')};
-$('zin').onclick=()=>{dist=Math.max(6,dist*.8)};$('zout').onclick=()=>{dist=Math.min(170,dist*1.25)};
+const atlas=$('atlas'),chart=$('atlasCanvas'),scale=4;
+function openAtlas(){
+ if(atlas.open){atlas.close();return}
+ chart.width=chart.height=N*scale;
+ const ctx=chart.getContext('2d');
+ ctx.fillStyle='#779f69';ctx.fillRect(0,0,chart.width,chart.height);
+ ctx.fillStyle='#3484b0';
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(WT[i][j])ctx.fillRect(i*scale,j*scale,scale,scale);
+ for(let u=0;u<N;u+=16){ctx.fillStyle='#ffffff24';ctx.fillRect(0,u*scale,chart.width,1);ctx.fillRect(u*scale,0,1,chart.height)}
+ for(const k of occupied){const b=B[k.t],[w,h]=fp(k.t,k.r);ctx.fillStyle=b.rd?'#273347':b.k==='home'?'#ffebc5':b.k==='nature'?'#286544':'#ffc059';ctx.fillRect(k.i*scale,k.j*scale,w*scale,h*scale)}
+ for(const s of STOPS){ctx.fillStyle='#72fafa';ctx.fillRect(s.i*scale,s.j*scale,scale,scale)}
+ ctx.translate((tg.x-(ONLINE&&tg.x>OX/2?OX:0)+N/2)*scale,(tg.z+N/2)*scale);
+ ctx.rotate(-yaw);ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(12,12);ctx.lineTo(0,7);ctx.lineTo(-12,12);ctx.closePath();ctx.strokeStyle='#1b2b40';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#fff';ctx.fill();
+ atlas.showModal()
+}
+$('atlasBtn').onclick=openAtlas;
+$('atlasClose').onclick=()=>atlas.close();
+chart.onclick=e=>{
+ const b=chart.getBoundingClientRect();
+ tg.set(((e.clientX-b.left)/b.width-.5)*N,0,((e.clientY-b.top)/b.height-.5)*N);
+ if(ONLINE&&VIEW){VIEW=0;$('vwb').innerHTML='👥<span class="lb"> Город друга</span>'}
+ dist=Math.min(40,dist);cur.visible=false;atlas.close()
+};
+addEventListener('keydown',e=>{
+ if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(!e.repeat)openAtlas();e.stopImmediatePropagation()}
+ else if(atlas.open)e.stopImmediatePropagation()
+},true);
+$('zin').onclick=()=>{dist=Math.max(6,dist*.8)};$('zout').onclick=()=>{dist=Math.min(320,dist*1.25)};
 CATS.forEach(c=>{const b=document.createElement('button');b.className='tb';b.textContent=c[1];b.dataset.c=c[0];b.onclick=()=>{cat=c[0];ui()};$('tabs').appendChild(b)});
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
 const IC={};
@@ -1834,12 +1864,12 @@ function icons(){try{
  step()}catch(e){}}
 function wipe(){if(!TL.keep)TL.frames.length=0;for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(k){clr(k);scene.remove(k.g)}}cars.splice(0).forEach(c=>scene.remove(c.m));crowd.splice(0).forEach(c=>scene.remove(c.m));dying.splice(0).forEach(y=>scene.remove(y.g));cons.splice(0).forEach(k=>scene.remove(k.site));evs.splice(0).forEach(e=>scene.remove(e.m));walkers.splice(0).forEach(w=>scene.remove(w.m));incs.length=0;PLN.splice(0).forEach(k=>{if(k.plane)scene.remove(k.plane.m);k.plane=null});fires=[];trWipe()}
 function roadsRefresh(){for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(k&&B[k.t].rd&&k.i===a&&k.j===c)refreshRoads(a,c)}}
-function newCity(type,seed){wipe();genMap(type||'plain',seed||Math.floor(Math.random()*1e9));money=1000;pop=0;maxPop=0;tax=10;tod=.08;$('tax').value=10;tool='house';cat='home';for(const k in seen)delete seen[k];
+function newCity(type,seed){wipe();tg.set(0,0,0);dist=55;genMap(type||'plain',seed||Math.floor(Math.random()*1e9));money=1000;pop=0;maxPop=0;tax=10;tod=.08;$('tax').value=10;tool='house';cat='home';for(const k in seen)delete seen[k];
  for(let i=N/2-4;i<N/2+4;i++){const n={t:'road',i,j:N/2,r:0,h:0};n.g=mk('road',i,N/2,0);fill(n)}roadsRefresh();calc()}
-function snap(){const b=[];for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(k&&k.i===a&&k.j===c)b.push({t:k.t,i:a,j:c,r:k.r})}return{v:4,map:MAP,money,pop,maxPop,tax,tod,cam:[yaw,pit,dist,tg.x,tg.z],b,tr:trSnap()}}
-function loadData(d){wipe();const off=(d.v>=4)?0:N/4;if(d.map&&d.v>=4)genMap(d.map.type,d.map.seed);else genMap('plain',1);money=d.money;pop=d.pop;maxPop=d.maxPop;tax=d.tax;tod=d.tod;$('tax').value=tax;
- d.b.forEach(e=>{if(!B[e.t])return;if(!B[e.t])return;e.i+=off;e.j+=off;const f=fp(e.t,e.r);if(!fits(e.i,e.j,f[0],f[1],null,e.t))return;const n={t:e.t,i:e.i,j:e.j,r:e.r,h:0};n.g=mk(e.t,e.i,e.j,e.r);fill(n)});
- roadsRefresh();for(const t in B)if(B[t].u<=maxPop)seen[t]=1;curLv=curLevel();trLoad(d.tr);
+function snap(){const b=[];for(let a=0;a<N;a++)for(let c=0;c<N;c++){const k=grid[a][c];if(k&&k.i===a&&k.j===c)b.push({t:k.t,i:a,j:c,r:k.r})}return{v:5,size:N,map:MAP,money,pop,maxPop,tax,tod,cam:[yaw,pit,dist,tg.x,tg.z],b,tr:trSnap()}}
+function loadData(d){const size=d.v>=5?d.size:d.v>=4?96:48,off=(N-size)/2;if(![48,96,N].includes(size)||!Array.isArray(d.b))throw Error('Размер карты');wipe();if(d.map&&d.v>=4)genMap(d.map.type,d.map.seed,d.map.span===96||d.v===4?96:N);else genMap('plain',1);money=d.money;pop=d.pop;maxPop=d.maxPop;tax=d.tax;tod=d.tod;$('tax').value=tax;
+ d.b.forEach(src=>{if(!B[src.t])return;const e={...src,i:src.i+off,j:src.j+off};const f=fp(e.t,e.r);if(!fits(e.i,e.j,f[0],f[1],null,e.t))return;const n={t:e.t,i:e.i,j:e.j,r:e.r,h:0};n.g=mk(e.t,e.i,e.j,e.r);fill(n)});
+ roadsRefresh();for(const t in B)if(B[t].u<=maxPop)seen[t]=1;curLv=curLevel();trLoad(d.tr,off);
  if(d.cam){yaw=d.cam[0];pit=d.cam[1];dist=d.cam[2];tg.set(d.cam[3],0,d.cam[4])}calc()}
 function saveAs(name,id){id=id||'c'+Date.now();const l=JSON.parse(LS.get('cityb:list')||'[]'),e={id,name,t:Date.now(),pop:Math.floor(pop)},ix=l.findIndex(x=>x.id===id);if(ix>=0)l[ix]=e;else l.push(e);
  if(LS.set('cityb:'+id,JSON.stringify(snap()))&&LS.set('cityb:list',JSON.stringify(l))){toast('Сохранено: '+name);return true}
@@ -1905,7 +1935,7 @@ function mkPeer(){const p=new Peer('mgorod-'+NET.code);NET.peer=p;
  p.on('error',e=>{if(e.type==='unavailable-id'){clearTimeout(tm);p.destroy();NET.code=genCode();mkPeer()}else if(e.type==='peer-unavailable'){NET.conn=null;setSt('Игрок с таким кодом не найден — проверьте код')}else{setSt('Ошибка сети: '+e.type+'. Нажмите «Повторить».');$('oretry').style.display=''}});
  p.on('connection',c=>{if(NET.conn&&NET.conn.open){c.close();return}attach(c,true)})}
 function attach(c,isHost){NET.conn=c;NET.host=isHost;
- c.on('open',()=>{setSt('✅ Друг подключён!');mst('✅ Друг подключён! Теперь хост может запустить игру.');toast('Друг подключён!');netSend({t:'hi'});if(isHost)netSend({t:'cfg',cfg:NET.cfg});lobbyUI();if(ONLINE){netSend({t:'f',b:fullList()})}});
+ c.on('open',()=>{setSt('✅ Друг подключён!');mst('✅ Друг подключён! Теперь хост может запустить игру.');toast('Друг подключён!');netSend({t:'hi',size:N});if(isHost)netSend({t:'cfg',cfg:NET.cfg});lobbyUI();if(ONLINE){netSend({t:'f',b:fullList()})}});
  c.on('data',onNet);
  c.on('close',()=>{NET.conn=null;setSt('Соединение закрыто');mst('Соединение закрыто');if(ONLINE)toast('Друг отключился');lobbyUI()});
  c.on('error',()=>{setSt('Ошибка соединения');mst('Ошибка соединения')})}
@@ -2011,8 +2041,9 @@ async function manFinish(){const o=await unpack($('ma').value);if(o.k!=='a'||!MA
 async function manAccept(){mst('Готовим ответ…');const o=await unpack($('mi').value);if(o.k!=='o')throw new Error('это не приглашение');const pc=manNew();pc.ondatachannel=e=>attach(dcAdapter(e.channel),false);await pc.setRemoteDescription({type:'offer',sdp:o.s});await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);$('mr').value=await pack({k:'a',s:pc.localDescription.sdp});mst('✅ Ответ готов! Нажмите «Копировать ответ» и отправьте другу. Подключение произойдёт само.')}
 const manRun=f=>()=>f().catch(e=>mst('Ошибка: '+(e&&e.message||e)));
 function onNet(m){if(!m||typeof m.t!=='string')return;
+ if(m.t==='hi'&&m.size!==N){setSt('Обновите страницу игры у обоих игроков');toast('Версии карт не совпадают');NET.conn.close();return}
  if(m.t==='cfg'&&m.cfg){NET.cfg=m.cfg;lobbyUI()}
- else if(m.t==='start'&&m.cfg)beginGame(m.cfg);
+ else if(m.t==='start'&&m.cfg){if(m.cfg.size!==N)return toast('Обновите игру у обоих игроков');beginGame(m.cfg)}
  else if(m.t==='s'){NET.rs={pop:+m.pop||0,lv:+m.lv||0,money:+m.money||0}}
  else if(m.t==='p'&&Array.isArray(m.b))remPlace(m.b[0],m.b[1]|0,m.b[2]|0,m.b[3]|0);
  else if(m.t==='d')remDel(m.i|0,m.j|0);
@@ -2036,7 +2067,7 @@ function netTick(){if(!ONLINE)return;const open=NET.conn&&NET.conn.open;
 setInterval(netTick,1000);
 {const cfgNow=()=>{const [mode,target]=$('ogoal').value.split(':');return{type:$('omap').value,mode,target:+target}};
  const push=()=>{NET.cfg=Object.assign({seed:0},cfgNow());netSend({t:'cfg',cfg:NET.cfg})};$('omap').onchange=push;$('ogoal').onchange=push;
- $('ostart').onclick=()=>{if(!(NET.conn&&NET.conn.open)){setSt('Друг не подключён');return}const cfg=Object.assign(cfgNow(),{seed:Math.floor(Math.random()*1e9)});netSend({t:'start',cfg});beginGame(cfg)};
+ $('ostart').onclick=()=>{if(!(NET.conn&&NET.conn.open)){setSt('Друг не подключён');return}const cfg=Object.assign(cfgNow(),{size:N,seed:Math.floor(Math.random()*1e9)});netSend({t:'start',cfg});beginGame(cfg)};
  $('oretry').onclick=()=>{try{NET.peer&&NET.peer.destroy()}catch(e){}NET.peer=null;netStart()};
  $('mcre').onclick=manRun(manCreate);$('mfin').onclick=manRun(manFinish);$('macc').onclick=manRun(manAccept);
  $('mcp1').onclick=()=>{try{navigator.clipboard.writeText($('mo').value);toast('Приглашение скопировано')}catch(e){}};$('mcp2').onclick=()=>{try{navigator.clipboard.writeText($('mr').value);toast('Ответ скопирован')}catch(e){}};
@@ -2048,7 +2079,7 @@ $('mrand').onclick=startRandomSearch;$('mcancel').onclick=()=>stopRandomSearch()
   setSt('Подключаемся…');const c=NET.peer.connect('mgorod-'+code,{reliable:true,serialization:'json'});attach(c,false);setTimeout(()=>{if(!c.open&&NET.conn===c){NET.conn=null;setSt('Не удалось подключиться — проверьте код и интернет')}},12000)};
  $('vwb').onclick=()=>{VIEW=VIEW?0:1;tg.set(VIEW?OX:0,0,0);$('vwb').innerHTML=VIEW?'🏙<span class="lb"> Мой город</span>':'👥<span class="lb"> Город друга</span>'};
  $('oxb').onclick=$('oex').onclick=()=>{location.reload()};
- $('orm').onclick=()=>{const cfg=Object.assign({},NET.cfg,{seed:Math.floor(Math.random()*1e9)});netSend({t:'start',cfg});beginGame(cfg)};
+ $('orm').onclick=()=>{const cfg=Object.assign({},NET.cfg,{size:N,seed:Math.floor(Math.random()*1e9)});netSend({t:'start',cfg});beginGame(cfg)};
  $('chbtn').onclick=()=>$('chat').classList.toggle('on');
  $('chsend').onclick=chatSend;
  $('chmsg').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();chatSend()}e.stopPropagation()});
