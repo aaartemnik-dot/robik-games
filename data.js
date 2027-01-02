@@ -286,6 +286,8 @@ window.UPCOMING = [
 
 // Ролики Робика на главной (вертикальные, 9:16)
 window.VIDEOS = [
+  { id: "serost", title: "Робик и Серость", sub: "Подарок для ChatGPT · 0:48", src: "media/videos/robik-serost.mp4", poster: "media/videos/robik-serost.jpg" },
+  { id: "ai-crab", title: "Робик знакомится с нейросетями", sub: "Claude, Gemini и ChatGPT · 0:41", src: "media/videos/robik-ai.mp4", poster: "media/videos/robik-ai.jpg" },
   { id: "doctor", title: "Доктор Робик", sub: "Боб на приёме у врача 🩺", src: "media/videos/doctor-robik.mp4", poster: "media/videos/doctor-robik.jpg" },
   { id: "letsplay", title: "Робик играет в «Мой город»", sub: "Летсплей: строим мегаполис", src: "media/videos/robik-letsplay.mp4", poster: "media/videos/robik-letsplay.jpg" },
   { id: "promo", title: "Игры Робика", sub: "Что есть на сайте", src: "media/videos/robik-promo.mp4", poster: "media/videos/robik-promo.jpg" },
